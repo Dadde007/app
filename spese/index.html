@@ -152,6 +152,7 @@ let TAB = 'home';
 let viewMonth = null;
 let listFilter = 'all';
 let listGroup = 'cat';
+let listKind = 'all';   // Spese: 'all' | 'extra' | 'fixed'
 
 function clone(o){ return JSON.parse(JSON.stringify(o)); }
 function load(){ try{ const r = localStorage.getItem(KEY); if(!r) return clone(DEF); const s = JSON.parse(r); return Object.assign(clone(DEF), s); }catch(e){ return clone(DEF); } }
@@ -227,7 +228,7 @@ function itemRow(it, M, showMonthAmt){
   const c = cat(it.cat), cd = card(it.cardId);
   const amt = showMonthAmt ? chargeIn(it, M) : num(it.amount);
   const r = rataInfo(it, M);
-  const ended = endOf(it) && ymIdx(endOf(it)) < ymIdx(ym(new Date()));
+  const ended = it.freq !== 'una' && endOf(it) && ymIdx(endOf(it)) < ymIdx(ym(new Date()));
   return `<button class="item" data-edit="${it.id}">
     <div class="ico">${c[1]}</div>
     <div class="grow">
@@ -311,22 +312,24 @@ function vHome(){
 
 function vList(){
   const M = ym(new Date());
-  let items = S.items.filter(it => it.freq !== 'una');
-  if(listFilter !== 'all') items = items.filter(it => it.cardId === listFilter);
-  items.sort((a,b) => monthlyAvg(b) - monthlyAvg(a) || a.name.localeCompare(b.name));
+  const byCard = it => listFilter === 'all' || it.cardId === listFilter;
+  // --- spese (una tantum: bar, dashcam, acquisti…) raggruppate per mese, le più recenti in alto
+  const extras = S.items.filter(it => it.freq === 'una' && byCard(it)).sort((a,b) => String(b.date || b.start).localeCompare(String(a.date || a.start)));
+  const months = [...new Set(extras.map(it => String(it.date || it.start).slice(0,7)))];
+  const extraHtml = months.length ? months.map(m => { const its = extras.filter(it => String(it.date || it.start).slice(0,7) === m); return `
+    <div class="row between" style="margin:18px 0 8px"><b class="sm">📅 ${mLabel(m)}</b><span class="sm mut">${eur(its.reduce((s,it) => s + num(it.amount), 0))}</span></div>
+    <div class="card" style="padding:4px 16px">${its.map(it => itemRow(it, m, false)).join('')}</div>`; }).join('')
+    : `<div class="card empty"><div class="e">🛍️</div>Nessuna spesa ancora.<br>Premi ＋ → Spesa veloce per segnare bar, acquisti, regali…</div>`;
+  // --- spese fisse (abbonamenti, rate, bollette…)
+  let fixed = S.items.filter(it => it.freq !== 'una' && byCard(it));
+  fixed.sort((a,b) => monthlyAvg(b) - monthlyAvg(a) || a.name.localeCompare(b.name));
   let groups;
-  if(listGroup === 'cat') groups = CATS.map(c => ({ title: `${c[1]} ${c[2]}`, items: items.filter(it => (it.cat||'altro') === c[0]) }));
-  else if(listGroup === 'card') groups = [...S.cards, { id:'', name:'Senza carta', color:'#555' }].map(c => ({ title: c.name, color: c.color, items: items.filter(it => c.id ? it.cardId === c.id : !S.cards.some(x => x.id === it.cardId)) }));
-  else groups = FREQ.map(f => ({ title: f[1], items: items.filter(it => it.freq === f[0]) }));
+  if(listGroup === 'cat') groups = CATS.map(c => ({ title: `${c[1]} ${c[2]}`, items: fixed.filter(it => (it.cat||'altro') === c[0]) }));
+  else if(listGroup === 'card') groups = [...S.cards, { id:'', name:'Senza carta', color:'#555' }].map(c => ({ title: c.name, color: c.color, items: fixed.filter(it => c.id ? it.cardId === c.id : !S.cards.some(x => x.id === it.cardId)) }));
+  else groups = FREQ.filter(f => f[0] !== 'una').map(f => ({ title: f[1], items: fixed.filter(it => it.freq === f[0]) }));
   groups = groups.filter(g => g.items.length);
-  return `
-  <h1>Spese fisse</h1>
-  <p class="mut sm" style="margin:4px 0 12px">${items.length} voci · tocca una voce per modificarla · le spese extra sono nel Riepilogo</p>
-  <div class="chips">
-    <button class="chip ${listFilter === 'all' ? 'on' : ''}" data-filter="all">Tutte</button>
-    ${S.cards.map(c => `<button class="chip ${listFilter === c.id ? 'on' : ''}" data-filter="${c.id}"><span class="dot" style="display:inline-block;width:8px;height:8px;border-radius:3px;background:${c.color};margin-right:5px"></span>${esc(c.name)}</button>`).join('')}
-  </div>
-  <div class="seg" style="margin-bottom:14px">
+  const fixedHtml = `
+  <div class="seg" style="margin:4px 0 6px">
     <button class="${listGroup === 'cat' ? 'on' : ''}" data-group="cat">Categoria</button>
     <button class="${listGroup === 'card' ? 'on' : ''}" data-group="card">Carta</button>
     <button class="${listGroup === 'freq' ? 'on' : ''}" data-group="freq">Frequenza</button>
@@ -334,7 +337,21 @@ function vList(){
   ${groups.length ? groups.map(g => `
     <div class="row between" style="margin:18px 0 8px"><b class="sm row" style="gap:6px">${g.color ? `<span class="dot" style="background:${g.color}"></span>` : ''}${esc(g.title)}</b><span class="sm mut">${eur(g.items.reduce((s,it) => s + monthlyAvg(it), 0))}/mese</span></div>
     <div class="card" style="padding:4px 16px">${g.items.map(it => itemRow(it, M, false)).join('')}</div>`).join('')
-  : `<div class="card empty"><div class="e">🧾</div>Ancora niente qui.<br>Premi ＋ e aggiungi Netflix, palestra, telefono, rate…</div>`}`;
+  : `<div class="card empty"><div class="e">🔁</div>Nessuna spesa fissa.<br>Premi ＋ → Spesa fissa per abbonamenti, rate, telefono…</div>`}`;
+  const tab = (k, l, n) => `<button class="${listKind === k ? 'on' : ''}" data-kind="${k}">${l} <span class="xs" style="opacity:.6">${n}</span></button>`;
+  return `
+  <h1>Spese</h1>
+  <p class="mut sm" style="margin:4px 0 12px">Tocca una voce per modificarla o eliminarla</p>
+  <div class="seg" style="margin-bottom:12px">
+    ${tab('all', 'Tutte', extras.length + fixed.length)}${tab('extra', 'Spese', extras.length)}${tab('fixed', 'Spese fisse', fixed.length)}
+  </div>
+  <div class="chips">
+    <button class="chip ${listFilter === 'all' ? 'on' : ''}" data-filter="all">Tutte le carte</button>
+    ${S.cards.map(c => `<button class="chip ${listFilter === c.id ? 'on' : ''}" data-filter="${c.id}"><span class="dot" style="display:inline-block;width:8px;height:8px;border-radius:3px;background:${c.color};margin-right:5px"></span>${esc(c.name)}</button>`).join('')}
+  </div>
+  ${listKind === 'extra' ? extraHtml
+    : listKind === 'fixed' ? fixedHtml
+    : `<h2>🛍️ Spese</h2>${extraHtml}<h2>🔁 Spese fisse</h2>${fixedHtml}`}`;
 }
 
 function vCards(){
@@ -854,7 +871,7 @@ function calcKey(k){
 }
 function render(){
   const v = { home: vHome, list: vList, goal: vGoal, conto: vConto, cards: vCards }[TAB] || vHome;
-  $('#app').innerHTML = v() + `<button class="fab2" data-act="calc" aria-label="Calcolatrice">🧮</button><button class="fab" data-act="new">＋</button>`;
+  $('#app').innerHTML = v() + `<div style="height:80px"></div><button class="fab2" data-act="calc" aria-label="Calcolatrice">🧮</button><button class="fab" data-act="new">＋</button>`;
   const tabs = [['home','📊','Riepilogo'],['list','🧾','Spese'],['goal','🎯','Obiettivo'],['conto','🏦','Conto'],['cards','💳','Carte']];
   $('#nav').innerHTML = tabs.map(([k,e,l]) => `<button class="${TAB === k ? 'on' : ''}" data-tab="${k}"><span class="e">${e}</span>${l}</button>`).join('');
   const b = $('#budget'); if(b) b.addEventListener('change', () => { S.budget = num(b.value); save(); });
@@ -864,7 +881,7 @@ function render(){
 function go(t){ TAB = t; render(); window.scrollTo(0,0); }
 
 document.addEventListener('click', e => {
-  const t = e.target.closest('[data-act],[data-tab],[data-edit],[data-filter],[data-group],[data-color],[data-calc]');
+  const t = e.target.closest('[data-act],[data-tab],[data-edit],[data-filter],[data-group],[data-color],[data-calc],[data-kind]');
   if(!t) return;
   const D = t.dataset;
   if(D.calc){ calcKey(D.calc); return; }
@@ -872,6 +889,7 @@ document.addEventListener('click', e => {
   if(D.edit){ itemForm(D.edit); return; }
   if(D.filter){ listFilter = D.filter; render(); return; }
   if(D.group){ listGroup = D.group; render(); return; }
+  if(D.kind){ listKind = D.kind; render(); return; }
   if(D.color){ document.querySelectorAll('#f-colors button').forEach(b => b.classList.toggle('on', b === t)); return; }
   switch(D.act){
     case 'm-prev': viewMonth = addM(viewMonth, -1); render(); break;
