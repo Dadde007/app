@@ -123,7 +123,10 @@ const DEF = {
   goal: { name: 'Macchina nuova', target: 20000, deadline: '2029-11' },
   deposits: [],      // soldi messi da parte {id, date, amount, note}
   bonus: 200,        // bonus fisso che NON è in busta paga: si aggiunge sempre al netto
-  payslips: {}       // {'YYYY-MM': {netto, bonus, file}} buste paga caricate
+  payslips: {},      // {'YYYY-MM': {netto, bonus, file}} buste paga caricate
+  extraIncome: [],   // soldi in più: regali, rimborsi… {id, date, amount, note}
+  balance: null,     // saldo del conto scritto a mano {amount, date}
+  payDay: ''         // giorno del mese in cui arriva lo stipendio
 };
 let S = load();
 // Benzina: media calcolata dai rifornimenti di novembre 2026 (aggiunta una volta sola)
@@ -396,7 +399,9 @@ function cardForm(id){
 /* ---------- render ---------- */
 /* ---------- entrate, spese extra e obiettivo ---------- */
 const isExtra = it => it.freq === 'una';
-const incomeIn = M => num(S.incomeMonths && S.incomeMonths[M] !== undefined ? S.incomeMonths[M] : S.income);
+const baseIncomeIn = M => num(S.incomeMonths && S.incomeMonths[M] !== undefined ? S.incomeMonths[M] : S.income);
+const extraIncIn = M => (S.extraIncome || []).filter(x => String(x.date).slice(0,7) === M).reduce((s,x) => s + num(x.amount), 0);
+const incomeIn = M => baseIncomeIn(M) + extraIncIn(M);
 const fixedIn = M => S.items.filter(it => !isExtra(it)).reduce((s,it) => s + chargeIn(it, M), 0);
 const extraIn = M => S.items.filter(isExtra).reduce((s,it) => s + chargeIn(it, M), 0);
 const fixedAvg = () => S.items.reduce((s,it) => s + monthlyAvg(it), 0);
@@ -420,11 +425,12 @@ function goalInfo(){
 function moneyCard(M){
   const inc = incomeIn(M), fx = fixedIn(M), ex = extraIn(M), rest = inc - fx - ex, avgF = fixedAvg(), yi = num(S.income) * 12;
   return `<div class="card">
-    <div class="row between"><b>💶 Entrate e uscite</b><button class="btn sm" data-act="income-edit" data-m="${M}">✏️ Entrate</button></div>
+    <div class="row between"><b>💶 Entrate e uscite</b><div class="row" style="gap:6px"><button class="btn sm" data-act="payslip-quick" data-m="${M}">📄 Busta</button><button class="btn sm" data-act="income-edit" data-m="${M}">✏️</button></div></div>
     <div class="grid2" style="margin:12px 0 0">
-      <div><div class="xs mut">ENTRANO</div><b style="font-size:21px;color:var(--a1)">${eur(inc)}</b><div class="xs mut">${S.payslips && S.payslips[M] ? '📄 busta ' + eur(S.payslips[M].netto) + ' + bonus' : S.incomeMonths[M] !== undefined ? 'cifra reale del mese' : 'media stimata'}</div></div>
+      <div><div class="xs mut">ENTRANO</div><b style="font-size:21px;color:var(--a1)">${eur(inc)}</b><div class="xs mut">${S.payslips && S.payslips[M] ? '📄 busta ' + eur(S.payslips[M].netto) + ' + bonus' : S.incomeMonths[M] !== undefined ? 'cifra reale del mese' : 'media stimata'}${extraIncIn(M) ? ' · 🎁 +' + eur(extraIncIn(M)) : ''}</div></div>
       <div><div class="xs mut">ESCONO</div><b style="font-size:21px;color:var(--red)">${eur(fx + ex)}</b><div class="xs mut">fisse ${eur(fx)} · extra ${eur(ex)}</div></div>
     </div>
+    ${(S.extraIncome || []).filter(x => String(x.date).slice(0,7) === M).map(x => `<div class="row between sm" style="margin:6px 0"><span>🎁 ${esc(x.note || 'Soldi in più')} <span class="xs mut">${esc(String(x.date).split('-').reverse().join('/'))}</span></span><span class="row" style="gap:8px"><b style="color:var(--a1)">+${eur(num(x.amount))}</b><button class="btn sm danger" style="padding:4px 9px" data-act="xinc-del" data-id="${x.id}">✕</button></span></div>`).join('')}
     <div class="row between" style="padding-top:10px;border-top:1px solid var(--line)"><span>Ti restano questo mese</span><b style="font-size:21px;${rest < 0 ? 'color:var(--red)' : ''}">${eur(rest)}</b></div>
     <div style="margin-top:10px;padding-top:8px;border-top:1px solid var(--line)">
       ${R('All\'anno entrano', eur(yi))}
@@ -565,7 +571,7 @@ function incomeForm(M){
     else $('#i-tot').textContent = '';
   };
   $('#i-netto').addEventListener('input', upd); $('#i-bonus').addEventListener('input', upd); upd();
-  $('#i-pdf').addEventListener('change', e => { const f = e.target.files[0]; if(f) readPayslip(f, upd); });
+  $('#i-pdf').addEventListener('change', e => { const f = e.target.files[0]; if(f) readPayslip(f, M); });
 }
 /* ---------- lettura busta paga (PDF) ---------- */
 let pdfjsReady = null;
@@ -575,7 +581,13 @@ function loadPdfJs(){
   pdfjsReady = new Promise((res, rej) => {
     const sc = document.createElement('script');
     sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
-    sc.onload = () => { window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'; res(window.pdfjsLib); };
+    sc.onload = async () => {
+      const W = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+      // su iPhone il worker da un altro sito può non partire: lo carico come blob locale
+      try{ const code = await (await fetch(W)).text(); window.pdfjsLib.GlobalWorkerOptions.workerSrc = URL.createObjectURL(new Blob([code], { type: 'text/javascript' })); }
+      catch(e){ window.pdfjsLib.GlobalWorkerOptions.workerSrc = W; }
+      res(window.pdfjsLib);
+    };
     sc.onerror = () => { pdfjsReady = null; rej(new Error('pdf.js')); };
     document.head.appendChild(sc);
   });
@@ -600,27 +612,112 @@ function findNetto(text){
   const mm = t.match(new RegExp('(' + months.join('|') + ')\\s*(20\\d\\d)', 'i'));
   return { netto: found.length ? found[0] : null, cands, month: mm ? mm[1].toLowerCase() + ' ' + mm[2] : '' };
 }
-async function readPayslip(file, upd){
+function applyPayslip(M, netto, file, monthTxt){
+  const bonus = S.bonus !== undefined ? num(S.bonus) : 200;
+  S.payslips = S.payslips || {};
+  S.payslips[M] = { netto, bonus, file: file || '' };
+  S.incomeMonths[M] = Math.round((netto + bonus) * 100) / 100;   // la busta paga vince sulla cifra scritta a mano
+  save(); closeModal(); viewMonth = M; render();
+  toast(`📄 Busta paga caricata${monthTxt ? ' (' + esc(monthTxt) + ')' : ''}<br>Netto ${eur(netto)} + bonus ${eur(bonus)} = <b>${eur(netto + bonus)}</b> su ${esc(mLabel(M).toLowerCase())}`, 4500);
+}
+async function readPayslip(file, M){
+  if(!$('#i-pdf-info')) incomeForm(M);
   const info = $('#i-pdf-info'), cands = $('#i-cands');
   info.textContent = '⏳ Leggo la busta paga…'; cands.innerHTML = '';
+  let r;
   try{
     const lib = await loadPdfJs();
-    const pdf = await lib.getDocument({ data: await file.arrayBuffer() }).promise;
+    const pdf = await lib.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
     let text = '';
     for(let i = 1; i <= Math.min(pdf.numPages, 4); i++){
       const c = await (await pdf.getPage(i)).getTextContent();
       text += c.items.map(it => it.str + (it.hasEOL ? '\n' : ' ')).join('') + '\n';
     }
-    const r = findNetto(text);
-    window.__payslipFile = file.name;
-    if(r.netto){ $('#i-netto').value = String(r.netto).replace('.', ','); info.textContent = `✅ Netto trovato: ${eur(r.netto)}${r.month ? ' · busta di ' + r.month : ''}. Controlla che sia giusto.`; }
-    else info.textContent = r.cands.length ? '🤔 Non ho trovato la voce "netto": tocca quella giusta qui sotto o scrivila tu.' : '⚠️ Non riesco a leggere i numeri da questo PDF (forse è una foto scansionata): scrivi tu il netto.';
-    cands.innerHTML = r.cands.map(v => `<button class="chip" data-netto="${v}">${eur(v)}</button>`).join('');
-    cands.querySelectorAll('[data-netto]').forEach(b => b.addEventListener('click', ev => { ev.stopPropagation(); $('#i-netto').value = String(b.dataset.netto).replace('.', ','); upd(); }));
-    upd();
+    r = findNetto(text);
   }catch(e){
-    info.textContent = '⚠️ Non riesco ad aprire il PDF (serve internet la prima volta): scrivi tu il netto.';
+    info.textContent = '⚠️ Non riesco ad aprire questo PDF (serve internet la prima volta). Scrivi tu il netto qui sotto e premi Salva.';
+    return;
   }
+  if(r.netto){ applyPayslip(M, r.netto, file.name, r.month); return; }
+  info.textContent = r.cands.length ? '🤔 Non ho trovato la voce "netto": tocca l\'importo giusto qui sotto.' : '⚠️ In questo PDF non ci sono numeri leggibili (forse è una foto scansionata): scrivi tu il netto e premi Salva.';
+  cands.innerHTML = r.cands.map(v => `<button class="chip" data-netto="${v}">${eur(v)}</button>`).join('');
+  cands.querySelectorAll('[data-netto]').forEach(b => b.addEventListener('click', ev => { ev.stopPropagation(); applyPayslip(M, Number(b.dataset.netto), file.name, r.month); }));
+}
+function payslipQuick(M){
+  let inp = document.getElementById('pay-file');
+  if(!inp){
+    inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'application/pdf,.pdf'; inp.id = 'pay-file'; inp.style.display = 'none';
+    inp.addEventListener('change', () => { const f = inp.files[0]; inp.value = ''; if(f) readPayslip(f, inp.dataset.m); });
+    document.body.appendChild(inp);
+  }
+  inp.dataset.m = M; inp.click();
+}
+function extraIncomeForm(){
+  openModal(`<h3 style="font-size:20px">🎁 Soldi in più</h3>
+    <div class="xs mut" style="margin-top:4px">Regali, rimborsi, lavoretti… si aggiungono alle entrate di quel mese.</div>
+    <div class="inline"><div><label>Importo (€)</label><input id="x-amount" inputmode="decimal" placeholder="Es. 100"></div><div><label>Data</label><input id="x-date" type="date" value="${todayStr()}"></div></div>
+    <label>Da cosa</label><input id="x-note" placeholder="Es. regalo di Natale dei nonni">
+    <button class="btn pri full" style="margin-top:16px" data-act="xinc-save">Salva</button>`);
+  setTimeout(() => { const a = $('#x-amount'); if(a) a.focus(); }, 250);
+}
+/* ---------- conto corrente ---------- */
+const dStr = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+function contoInfo(){
+  const b = S.balance; if(!b) return null;
+  const from = b.date, to = todayStr(), mv = [];
+  const inRange = d => d > from && d <= to;
+  for(let M = from.slice(0,7); ymIdx(M) <= ymIdx(to.slice(0,7)); M = addM(M, 1)){
+    const last = new Date(ymParse(M).y, ymParse(M).m, 0).getDate();
+    for(const it of S.items){
+      if(isExtra(it)){ const d = it.date || (it.start + '-' + pad(it.day || 1)); if(String(d).slice(0,7) === M && inRange(d)) mv.push({ d, name: it.name, v: -num(it.amount) }); continue; }
+      const c = chargeIn(it, M); if(!c || !it.day) continue;
+      const d = `${M}-${pad(Math.min(it.day, last))}`; if(inRange(d)) mv.push({ d, name: it.name, v: -c });
+    }
+    if(S.payDay){ const d = `${M}-${pad(Math.min(+S.payDay, last))}`; if(inRange(d)) mv.push({ d, name: 'Stipendio', v: baseIncomeIn(M) }); }
+  }
+  for(const x of S.extraIncome || []) if(inRange(x.date)) mv.push({ d: x.date, name: '🎁 ' + (x.note || 'Soldi in più'), v: num(x.amount) });
+  for(const x of S.deposits || []) if(inRange(x.date)) mv.push({ d: x.date, name: '💰 Messi da parte (macchina)', v: -num(x.amount) });
+  mv.sort((a,b) => b.d.localeCompare(a.d));
+  const est = num(b.amount) + mv.reduce((s,m) => s + m.v, 0);
+  return { b, mv, est };
+}
+function vConto(){
+  const C = contoInfo(), G = goalInfo();
+  const fmtD = d => String(d).split('-').reverse().join('/');
+  return `
+  <h1>Conto</h1>
+  ${C ? `
+  <div class="card hero" style="margin-top:12px">
+    <div class="mut sm">🏦 Saldo stimato oggi</div>
+    <div class="amt" style="${C.est < 0 ? 'color:var(--red)' : ''}">${eur(C.est)}</div>
+    <div class="mut sm">l'ultima volta (${fmtD(C.b.date)}) avevi ${eur(num(C.b.amount))}</div>
+    <button class="btn pri full" style="margin-top:14px" data-act="bal-edit">🔄 Aggiorna saldo dall'app della banca</button>
+  </div>
+  <div class="grid2">
+    <div class="mini"><b>${eur(G.saved)}</b><span>Messi da parte (macchina)</span></div>
+    <div class="mini"><b>${eur(C.est + G.saved)}</b><span>Tutti i tuoi soldi</span></div>
+  </div>
+  <h2>📒 Movimenti dall'ultimo aggiornamento</h2>
+  <div class="card" style="padding:4px 16px">
+    ${C.mv.length ? C.mv.map(m => `<div class="item"><div class="grow"><b>${esc(m.name)}</b><div class="xs mut">${fmtD(m.d)}</div></div><div class="price" style="color:${m.v >= 0 ? 'var(--a1)' : 'var(--txt)'}">${m.v >= 0 ? '+' : '−'}${eur(Math.abs(m.v))}</div></div>`).join('')
+      : '<div class="empty" style="padding:18px 6px">Nessun movimento da allora. Quando segni spese, soldi in più o risparmi, li vedi qui.</div>'}
+  </div>`
+  : `<div class="card empty" style="margin-top:12px"><div class="e">🏦</div>Apri l'app della tua banca, guarda il saldo e scrivilo qui.<br>Da lì l'app lo aggiorna da sola con le spese e le entrate che segni.<button class="btn pri full" style="margin-top:14px" data-act="bal-edit">＋ Inserisci il saldo del conto</button></div>`}
+  <h2>⚙️ Impostazioni</h2>
+  <div class="card">
+    <label style="margin-top:0">In che giorno del mese ti arriva lo stipendio?</label>
+    <input id="payday" inputmode="numeric" placeholder="Es. 10" value="${esc(S.payDay)}">
+    <div class="xs mut" style="margin-top:6px">Così nel saldo stimato lo stipendio entra il giorno giusto.</div>
+  </div>
+  <div class="card sm mut">ℹ️ Il saldo è una <b style="color:var(--txt)">stima</b>: parte da quello che scrivi tu e toglie o aggiunge le spese e le entrate segnate nell'app. Le spese che non segni non le vede, quindi ogni tanto (es. una volta a settimana) aggiornalo guardando l'app della banca.</div>`;
+}
+function balanceForm(){
+  const b = S.balance || {};
+  openModal(`<h3 style="font-size:20px">🏦 Saldo del conto</h3>
+    <div class="xs mut" style="margin-top:4px">Guarda il saldo nell'app della banca e scrivilo qui.</div>
+    <div class="inline"><div><label>Saldo (€)</label><input id="b-amount" inputmode="decimal" value="${b.amount !== undefined ? esc(String(b.amount).replace('.', ',')) : ''}" placeholder="Es. 2350,00"></div><div><label>Data</label><input id="b-date" type="date" value="${todayStr()}"></div></div>
+    <button class="btn pri full" style="margin-top:16px" data-act="bal-save">Salva</button>`);
+  setTimeout(() => { const a = $('#b-amount'); if(a) a.select(); }, 250);
 }
 function goalForm(){
   const g = S.goal;
@@ -631,11 +728,12 @@ function goalForm(){
 }
 
 function render(){
-  const v = { home: vHome, list: vList, goal: vGoal, cards: vCards }[TAB] || vHome;
+  const v = { home: vHome, list: vList, goal: vGoal, conto: vConto, cards: vCards }[TAB] || vHome;
   $('#app').innerHTML = v() + `<button class="fab" data-act="new">＋</button>`;
-  const tabs = [['home','📊','Riepilogo'],['list','🧾','Spese'],['goal','🎯','Obiettivo'],['cards','💳','Carte']];
+  const tabs = [['home','📊','Riepilogo'],['list','🧾','Spese'],['goal','🎯','Obiettivo'],['conto','🏦','Conto'],['cards','💳','Carte']];
   $('#nav').innerHTML = tabs.map(([k,e,l]) => `<button class="${TAB === k ? 'on' : ''}" data-tab="${k}"><span class="e">${e}</span>${l}</button>`).join('');
   const b = $('#budget'); if(b) b.addEventListener('change', () => { S.budget = num(b.value); save(); });
+  const pd = $('#payday'); if(pd) pd.addEventListener('change', () => { const v = parseInt(pd.value); S.payDay = v >= 1 && v <= 31 ? v : ''; save(); render(); });
   const imp = $('#imp-file'); if(imp) imp.addEventListener('change', importData);
 }
 function go(t){ TAB = t; render(); window.scrollTo(0,0); }
@@ -655,7 +753,20 @@ document.addEventListener('click', e => {
     case 'new': openModal(`<h3 style="font-size:20px">Cosa vuoi aggiungere?</h3>
       <button class="btn pri full" style="margin-top:14px;justify-content:flex-start" data-act="quick-new">🛍️ Spesa veloce <span class="xs" style="font-weight:600;opacity:.75">· una cosa che hai comprato</span></button>
       <button class="btn full" style="margin-top:8px;justify-content:flex-start" data-act="fixed-new">🔁 Spesa fissa <span class="xs mut" style="font-weight:600">· abbonamento, rata, bolletta</span></button>
+      <button class="btn full" style="margin-top:8px;justify-content:flex-start" data-act="xinc-new">🎁 Soldi in più <span class="xs mut" style="font-weight:600">· regali, rimborsi</span></button>
       <button class="btn full" style="margin-top:8px;justify-content:flex-start" data-act="dep-new">💰 Soldi messi da parte</button>`); break;
+    case 'payslip-quick': payslipQuick(D.m); break;
+    case 'xinc-new': extraIncomeForm(); break;
+    case 'xinc-save': {
+      const amount = num($('#x-amount').value); if(!amount){ toast('Inserisci un importo'); break; }
+      const date = $('#x-date').value || todayStr();
+      (S.extraIncome = S.extraIncome || []).push({ id: uid(), date, amount, note: $('#x-note').value.trim() });
+      save(); closeModal(); viewMonth = date.slice(0,7); TAB = TAB === 'conto' ? 'conto' : 'home'; render(); toast(`🎁 +${eur(amount)} aggiunti alle entrate`); break; }
+    case 'xinc-del': if(confirm('Eliminare questa entrata?')){ S.extraIncome = S.extraIncome.filter(x => x.id !== D.id); save(); render(); } break;
+    case 'bal-edit': balanceForm(); break;
+    case 'bal-save': {
+      const v = $('#b-amount').value.trim(); if(v === ''){ toast('Scrivi il saldo'); break; }
+      S.balance = { amount: num(v), date: $('#b-date').value || todayStr() }; save(); closeModal(); render(); toast('🏦 Saldo aggiornato'); break; }
     case 'fixed-new': itemForm(); setTimeout(() => $('#f-name') && $('#f-name').focus(), 250); break;
     case 'quick-new': quickForm(); break;
     case 'paste-pay': pastePay(); break;
@@ -676,6 +787,7 @@ document.addEventListener('click', e => {
       const avg = num($('#i-avg').value); if(avg) S.income = avg;
       const im = $('#i-month'); if(D.m && im){ if(im.value.trim() === '') delete S.incomeMonths[D.m]; else S.incomeMonths[D.m] = num(im.value); }
       const ib = $('#i-bonus'); if(ib) S.bonus = num(ib.value);
+      if(D.m && $('#i-netto') && num($('#i-netto').value)) S.incomeMonths[D.m] = Math.round((num($('#i-netto').value) + num(ib.value)) * 100) / 100;
       const inn = $('#i-netto'); S.payslips = S.payslips || {};
       if(D.m && inn){ if(num(inn.value)) S.payslips[D.m] = { netto: num(inn.value), bonus: num(ib.value), file: window.__payslipFile || (S.payslips[D.m] || {}).file || '' }; else delete S.payslips[D.m]; }
       window.__payslipFile = '';
