@@ -121,7 +121,9 @@ const DEF = {
   income: 1525,      // stipendio medio al mese (con bonus)
   incomeMonths: {},  // {'YYYY-MM': quanto preso davvero quel mese}
   goal: { name: 'Macchina nuova', target: 20000, deadline: '2029-11' },
-  deposits: []       // soldi messi da parte {id, date, amount, note}
+  deposits: [],      // soldi messi da parte {id, date, amount, note}
+  bonus: 200,        // bonus fisso che NON è in busta paga: si aggiunge sempre al netto
+  payslips: {}       // {'YYYY-MM': {netto, bonus, file}} buste paga caricate
 };
 let S = load();
 // Benzina: media calcolata dai rifornimenti di novembre 2026 (aggiunta una volta sola)
@@ -420,7 +422,7 @@ function moneyCard(M){
   return `<div class="card">
     <div class="row between"><b>💶 Entrate e uscite</b><button class="btn sm" data-act="income-edit" data-m="${M}">✏️ Entrate</button></div>
     <div class="grid2" style="margin:12px 0 0">
-      <div><div class="xs mut">ENTRANO</div><b style="font-size:21px;color:var(--a1)">${eur(inc)}</b></div>
+      <div><div class="xs mut">ENTRANO</div><b style="font-size:21px;color:var(--a1)">${eur(inc)}</b><div class="xs mut">${S.payslips && S.payslips[M] ? '📄 busta ' + eur(S.payslips[M].netto) + ' + bonus' : S.incomeMonths[M] !== undefined ? 'cifra reale del mese' : 'media stimata'}</div></div>
       <div><div class="xs mut">ESCONO</div><b style="font-size:21px;color:var(--red)">${eur(fx + ex)}</b><div class="xs mut">fisse ${eur(fx)} · extra ${eur(ex)}</div></div>
     </div>
     <div class="row between" style="padding-top:10px;border-top:1px solid var(--line)"><span>Ti restano questo mese</span><b style="font-size:21px;${rest < 0 ? 'color:var(--red)' : ''}">${eur(rest)}</b></div>
@@ -537,11 +539,88 @@ function depositForm(){
     <button class="btn pri full" style="margin-top:16px" data-act="dep-save">Salva</button>`);
 }
 function incomeForm(M){
+  const ps = M && S.payslips ? S.payslips[M] : null;
+  const bonus = S.bonus !== undefined ? S.bonus : 200;
   openModal(`<h3 style="font-size:20px">💶 Entrate</h3>
     <label>Stipendio medio al mese (con i bonus)</label><input id="i-avg" inputmode="decimal" value="${esc(S.income)}">
     <div class="xs mut" style="margin-top:6px">Lo uso per i calcoli di ogni mese e dell'anno.</div>
-    ${M ? `<label>Quanto hai preso davvero a ${mLabel(M).toLowerCase()}? (vuoto = usa la media)</label><input id="i-month" inputmode="decimal" value="${S.incomeMonths[M] !== undefined ? esc(S.incomeMonths[M]) : ''}">` : ''}
+    ${M ? `<label>Quanto hai preso davvero a ${mLabel(M).toLowerCase()}? (vuoto = usa la media)</label><input id="i-month" inputmode="decimal" value="${S.incomeMonths[M] !== undefined ? esc(S.incomeMonths[M]) : ''}">
+    <div class="card" style="margin:16px 0 0;background:var(--card2)">
+      <b>📄 Dalla busta paga</b>
+      <div class="xs mut" style="margin-top:4px">Carica il PDF e trovo io il netto, oppure scrivilo tu. Il bonus lo aggiungo sempre, perché in busta non c'è.</div>
+      <label class="btn full sm" style="margin:12px 0 0;color:var(--txt)">📎 Carica busta paga (PDF)<input type="file" id="i-pdf" accept="application/pdf,.pdf" style="display:none"></label>
+      <div id="i-pdf-info" class="xs mut" style="margin-top:8px">${ps && ps.file ? '📄 ' + esc(ps.file) : ''}</div>
+      <div id="i-cands" class="row wrap" style="gap:6px;margin-top:6px"></div>
+      <div class="inline">
+        <div><label>Netto in busta (€)</label><input id="i-netto" inputmode="decimal" value="${ps ? esc(String(ps.netto).replace('.', ',')) : ''}" placeholder="Es. 1325,50"></div>
+        <div><label>Bonus fisso (€)</label><input id="i-bonus" inputmode="decimal" value="${esc(String(bonus).replace('.', ','))}"></div>
+      </div>
+      <div id="i-tot" class="sm" style="margin-top:10px;font-weight:700"></div>
+    </div>` : ''}
     <button class="btn pri full" style="margin-top:16px" data-act="income-save" data-m="${M || ''}">Salva</button>`);
+  if(!M) return;
+  const upd = () => {
+    const n = num($('#i-netto').value), b = num($('#i-bonus').value);
+    if(n){ $('#i-month').value = String(Math.round((n + b) * 100) / 100).replace('.', ','); $('#i-tot').textContent = `Totale del mese: ${eur(n)} + ${eur(b)} bonus = ${eur(n + b)}`; }
+    else $('#i-tot').textContent = '';
+  };
+  $('#i-netto').addEventListener('input', upd); $('#i-bonus').addEventListener('input', upd); upd();
+  $('#i-pdf').addEventListener('change', e => { const f = e.target.files[0]; if(f) readPayslip(f, upd); });
+}
+/* ---------- lettura busta paga (PDF) ---------- */
+let pdfjsReady = null;
+function loadPdfJs(){
+  if(window.pdfjsLib) return Promise.resolve(window.pdfjsLib);
+  if(pdfjsReady) return pdfjsReady;
+  pdfjsReady = new Promise((res, rej) => {
+    const sc = document.createElement('script');
+    sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
+    sc.onload = () => { window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'; res(window.pdfjsLib); };
+    sc.onerror = () => { pdfjsReady = null; rej(new Error('pdf.js')); };
+    document.head.appendChild(sc);
+  });
+  return pdfjsReady;
+}
+const itNum = s => parseFloat(String(s).replace(/\./g, '').replace(',', '.'));
+function findNetto(text){
+  // cerca l'importo vicino a "netto" (netto del mese, netto a pagare, netto in busta...)
+  const t = String(text).replace(/\s+/g, ' ');
+  const amountRe = /(\d{1,3}(?:\.\d{3})*,\d{2}|\d{3,5},\d{2})/g;
+  const found = [];
+  const kw = /netto\s*(?:del\s*mese|a\s*pagare|da\s*pagare|in\s*busta|busta|mensile|pagato|corrisposto|competenze)?/gi;
+  let m;
+  while((m = kw.exec(t))){
+    const after = t.slice(m.index + m[0].length, m.index + m[0].length + 160);
+    const am = after.match(amountRe);
+    if(am){ for(const a of am){ const v = itNum(a); if(v >= 300 && v <= 10000){ found.push(v); break; } } }
+  }
+  const all = (t.match(amountRe) || []).map(itNum).filter(v => v >= 500 && v <= 6000);
+  const cands = [...new Set(all)].sort((a,b) => b - a).slice(0, 6);
+  const months = ['gennaio','febbraio','marzo','aprile','maggio','giugno','luglio','agosto','settembre','ottobre','novembre','dicembre'];
+  const mm = t.match(new RegExp('(' + months.join('|') + ')\\s*(20\\d\\d)', 'i'));
+  return { netto: found.length ? found[0] : null, cands, month: mm ? mm[1].toLowerCase() + ' ' + mm[2] : '' };
+}
+async function readPayslip(file, upd){
+  const info = $('#i-pdf-info'), cands = $('#i-cands');
+  info.textContent = '⏳ Leggo la busta paga…'; cands.innerHTML = '';
+  try{
+    const lib = await loadPdfJs();
+    const pdf = await lib.getDocument({ data: await file.arrayBuffer() }).promise;
+    let text = '';
+    for(let i = 1; i <= Math.min(pdf.numPages, 4); i++){
+      const c = await (await pdf.getPage(i)).getTextContent();
+      text += c.items.map(it => it.str + (it.hasEOL ? '\n' : ' ')).join('') + '\n';
+    }
+    const r = findNetto(text);
+    window.__payslipFile = file.name;
+    if(r.netto){ $('#i-netto').value = String(r.netto).replace('.', ','); info.textContent = `✅ Netto trovato: ${eur(r.netto)}${r.month ? ' · busta di ' + r.month : ''}. Controlla che sia giusto.`; }
+    else info.textContent = r.cands.length ? '🤔 Non ho trovato la voce "netto": tocca quella giusta qui sotto o scrivila tu.' : '⚠️ Non riesco a leggere i numeri da questo PDF (forse è una foto scansionata): scrivi tu il netto.';
+    cands.innerHTML = r.cands.map(v => `<button class="chip" data-netto="${v}">${eur(v)}</button>`).join('');
+    cands.querySelectorAll('[data-netto]').forEach(b => b.addEventListener('click', ev => { ev.stopPropagation(); $('#i-netto').value = String(b.dataset.netto).replace('.', ','); upd(); }));
+    upd();
+  }catch(e){
+    info.textContent = '⚠️ Non riesco ad aprire il PDF (serve internet la prima volta): scrivi tu il netto.';
+  }
 }
 function goalForm(){
   const g = S.goal;
@@ -596,6 +675,10 @@ document.addEventListener('click', e => {
     case 'income-save': {
       const avg = num($('#i-avg').value); if(avg) S.income = avg;
       const im = $('#i-month'); if(D.m && im){ if(im.value.trim() === '') delete S.incomeMonths[D.m]; else S.incomeMonths[D.m] = num(im.value); }
+      const ib = $('#i-bonus'); if(ib) S.bonus = num(ib.value);
+      const inn = $('#i-netto'); S.payslips = S.payslips || {};
+      if(D.m && inn){ if(num(inn.value)) S.payslips[D.m] = { netto: num(inn.value), bonus: num(ib.value), file: window.__payslipFile || (S.payslips[D.m] || {}).file || '' }; else delete S.payslips[D.m]; }
+      window.__payslipFile = '';
       save(); closeModal(); render(); toast('✅ Entrate aggiornate'); break; }
     case 'goal-edit': goalForm(); break;
     case 'goal-save': {
