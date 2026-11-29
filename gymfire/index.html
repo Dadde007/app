@@ -63,7 +63,7 @@ h3{margin:0;font-size:16px;font-weight:800}
 .chal.ok .t{text-decoration:line-through;color:var(--mut)}
 .xp{font-size:12px;font-weight:800;color:var(--warn);white-space:nowrap}
 .nav{position:fixed;left:0;right:0;bottom:0;background:rgba(14,14,19,.92);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border-top:1px solid var(--line);display:flex;padding:8px 6px calc(var(--sb) + 8px);z-index:20}
-.nav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10.5px;font-weight:700;color:var(--mut);padding:4px 0}
+.nav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10px;font-weight:700;color:var(--mut);padding:4px 0}
 .nav button .e{font-size:22px;filter:grayscale(1);opacity:.6}
 .nav button.on{color:var(--txt)}.nav button.on .e{filter:none;opacity:1}
 .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;text-align:center}
@@ -147,17 +147,20 @@ canvas#conf{position:fixed;inset:0;pointer-events:none;z-index:70}
 const KEY = 'gymfire_v1';
 const REBIBBIA = { lat: 41.92583, lng: 12.57306 };
 const DEF = {
-  settings: { name: 'Maresciá', goal: 3, gym: { lat: REBIBBIA.lat, lng: REBIBBIA.lng, radius: 400, label: 'Metro Rebibbia' }, autoCheck: true, autoFrom: 17 },
+  settings: { name: 'Maresciá', goal: 4, gym: { lat: REBIBBIA.lat, lng: REBIBBIA.lng, radius: 400, label: 'Metro Rebibbia' }, autoCheck: true, autoFrom: 17 },
   checkins: [],      // {date:'YYYY-MM-DD', ts, gps:bool, dist:number|null, crowd:1|2|3|null}
   plan: { days: [] },// {id, name, exercises:[{id,name,sets,reps,weight,rest,notes}]}
   logs: [],          // {id, date, dayId, dayName, duration, notes, entries:[{name, notes, sets:[{reps,weight,done}]}]}
   seenBadges: [],
+  cal: {},          // {'YYYY-MM-DD': [{id, kcal, note, ts}]}
   draft: null
 };
 
 let S = load();
 let TAB = 'home';
 let calMonth = new Date(); calMonth.setDate(1);
+let kcalDay = null;      // giorno selezionato nella sezione Calorie
+let kcalMonth = null;    // mese mostrato nella sezione Calorie ('YYYY-MM')
 
 function clone(o){ return JSON.parse(JSON.stringify(o)); }
 function load(){
@@ -168,7 +171,9 @@ function load(){
     const out = Object.assign(clone(DEF), s);
     out.settings = Object.assign(clone(DEF.settings), s.settings || {});
     out.settings.gym = Object.assign(clone(DEF.settings.gym), (s.settings||{}).gym || {});
+    if(!out.settings.goalV2){ out.settings.goal = 4; out.settings.goalV2 = true; } // obiettivo 4 a settimana
     out.plan = s.plan && Array.isArray(s.plan.days) ? s.plan : { days: [] };
+    out.cal = s.cal && typeof s.cal === 'object' && !Array.isArray(s.cal) ? s.cal : {};
     return out;
   }catch(e){ return clone(DEF); }
 }
@@ -518,6 +523,7 @@ function vHome(st){
       <p class="mut xs" style="margin:0">Tocca quando arrivi: verifico la posizione (${esc(s.gym.label)})</p>`}
   </div>
   <div class="card" style="padding:12px 16px"><div class="sm" style="font-weight:700">${contextLine(st)}</div></div>
+  ${calCard()}
   <div class="stats3">
     <div class="stat"><b class="${w.count >= st.g ? '' : 'grad-txt'}" style="${w.count >= st.g ? 'color:var(--ok)' : ''}">${w.count}/${st.g}</b><span>Settimana</span></div>
     <div class="stat"><b>${st.curStreak}🔥</b><span>Giorni di fila</span></div>
@@ -697,6 +703,92 @@ function vTrofei(st){
   ${st.prList.length ? `<h2>🏆 Ultimi record</h2><div class="card">${st.prList.slice(-6).reverse().map(p => `<div class="list-item"><span style="font-size:22px">🏆</span><div class="grow"><b>${esc(p.name)}</b> ${p.weight} kg<div class="xs mut">${esc(fmtDate(p.date))} · prima ${p.prev} kg</div></div></div>`).join('')}</div>` : ''}`;
 }
 
+
+/* ---------- calorie ---------- */
+const kcalOf = d => (S.cal[d] || []).reduce((s,e) => s + (+e.kcal || 0), 0);
+const fmtK = n => Math.round(n).toLocaleString('it-IT');
+function addKcal(date, kcal, note){
+  kcal = Math.round(num(kcal));
+  if(!kcal || kcal < 0 || kcal > 20000){ toast('Scrivi un numero di calorie valido'); return false; }
+  (S.cal[date] = S.cal[date] || []).push({ id: uid(), kcal, note: (note || '').trim().slice(0,40), ts: Date.now() });
+  save(); return true;
+}
+function weekKcal(mon){
+  const days = Array.from({ length: 7 }, (_, i) => { const k = ymd(addDays(mon, i)); return { k, v: kcalOf(k) }; });
+  const logged = days.filter(d => d.v > 0);
+  const tot = logged.reduce((s,d) => s + d.v, 0);
+  return { days, tot, n: logged.length, avg: logged.length ? tot / logged.length : 0 };
+}
+function calCard(){
+  const td = today(), w = weekKcal(mondayOf(new Date()));
+  return `<div class="card">
+    <div class="row between"><b>🍽️ Calorie di oggi</b><button class="btn sm" data-act="go-cal">Riepilogo ›</button></div>
+    <div class="row" style="margin-top:10px;gap:8px">
+      <input id="kcal-home" inputmode="numeric" placeholder="Quante kcal? Es. 650" enterkeyhint="done">
+      <button class="btn pri" style="flex-shrink:0" data-act="kcal-home-add">＋ Aggiungi</button>
+    </div>
+    <div class="row between sm" style="margin-top:10px"><span>Oggi: <b>${fmtK(kcalOf(td))} kcal</b></span><span class="mut">Settimana: ${fmtK(w.tot)} kcal</span></div>
+  </div>`;
+}
+function vCalorie(){
+  const td = today();
+  if(!kcalDay) kcalDay = td;
+  if(!kcalMonth) kcalMonth = td.slice(0,7);
+  const entries = S.cal[kcalDay] || [];
+  const w = weekKcal(mondayOf(parseD(kcalDay)));
+  const wMax = Math.max(1, ...w.days.map(d => d.v));
+  const wEnd = addDays(mondayOf(parseD(kcalDay)), 6);
+  const wLabel = `${parseD(w.days[0].k).getDate()} ${MESI[parseD(w.days[0].k).getMonth()].slice(0,3).toLowerCase()} – ${wEnd.getDate()} ${MESI[wEnd.getMonth()].slice(0,3).toLowerCase()}`;
+  // mese: settimane (lun-dom) che toccano il mese, contando solo i giorni del mese
+  const [y, m] = kcalMonth.split('-').map(Number);
+  const first = new Date(y, m-1, 1), last = new Date(y, m, 0);
+  const weeks = [];
+  for(let mon = mondayOf(first); mon <= last; mon = addDays(mon, 7)){
+    let tot = 0, n = 0;
+    const from = mon < first ? first : mon, toD = addDays(mon, 6) > last ? last : addDays(mon, 6);
+    for(let d = new Date(from); d <= toD; d = addDays(d, 1)){ const v = kcalOf(ymd(d)); if(v){ tot += v; n++; } }
+    weeks.push({ label: `${from.getDate() === toD.getDate() ? from.getDate() : from.getDate() + '–' + toD.getDate()} ${MESI[m-1].slice(0,3).toLowerCase()}`, tot, n, cur: ymd(mondayOf(new Date())) === ymd(mon) });
+  }
+  const mTot = weeks.reduce((s,x) => s + x.tot, 0), mN = weeks.reduce((s,x) => s + x.n, 0);
+  const wkMax = Math.max(1, ...weeks.map(x => x.tot));
+  return `
+  <h1>Calorie</h1>
+  <p class="mut sm" style="margin:4px 0 14px">Segna quello che mangi quando ti va: puoi aggiungere più volte nello stesso giorno (colazione, pranzo…), si sommano da sole.</p>
+  <div class="card">
+    <div class="row between" style="margin-bottom:10px">
+      <button class="btn sm" data-act="kd-prev">‹</button>
+      <div style="text-align:center"><b style="text-transform:capitalize">${kcalDay === td ? 'Oggi' : esc(fmtDate(kcalDay))}</b><div class="xs mut">${kcalDay === td ? esc(fmtDate(td)) : ''}</div></div>
+      <button class="btn sm" data-act="kd-next" ${kcalDay >= td ? 'disabled style="opacity:.3"' : ''}>›</button>
+    </div>
+    <div style="text-align:center;margin:6px 0 12px"><span style="font-size:40px;font-weight:900">${fmtK(kcalOf(kcalDay))}</span> <span class="mut">kcal</span></div>
+    <div class="row" style="gap:8px">
+      <input id="kcal-in" inputmode="numeric" placeholder="kcal" style="flex:1" enterkeyhint="done">
+      <input id="kcal-note" placeholder="Nota (es. pranzo)" style="flex:1.4">
+    </div>
+    <button class="btn pri full" style="margin-top:8px" data-act="kcal-add">＋ Aggiungi a ${kcalDay === td ? 'oggi' : 'questo giorno'}</button>
+    ${entries.length ? `<div style="margin-top:10px">${entries.map(e => `<div class="list-item"><div class="grow"><b>${fmtK(e.kcal)} kcal</b>${e.note ? ` <span class="mut sm">· ${esc(e.note)}</span>` : ''}<div class="xs mut">${new Date(e.ts).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})}</div></div><button class="btn sm danger" data-act="kcal-del" data-id="${e.id}">✕</button></div>`).join('')}</div>` : ''}
+  </div>
+  <h2>📅 Settimana ${wLabel}</h2>
+  <div class="card">
+    ${w.days.map((d,i) => `<button class="row" style="width:100%;margin:7px 0" data-act="kd-pick" data-date="${d.k}"><span class="sm" style="width:34px;text-align:left;${d.k === kcalDay ? 'color:var(--a1)' : ''}"><b>${GIORNI[i]}</b></span><div class="bar grow" style="height:8px"><i style="width:${d.v/wMax*100}%"></i></div><span class="sm" style="width:72px;text-align:right">${d.v ? fmtK(d.v) : (d.k > td ? '' : '—')}</span></button>`).join('')}
+    <div class="grid2" style="margin-top:12px">
+      <div class="mini"><b>${fmtK(w.tot)}</b><span>Totale settimana (kcal)</span></div>
+      <div class="mini"><b>${fmtK(w.avg)}</b><span>Media al giorno (${w.n} ${w.n === 1 ? 'giorno segnato' : 'giorni segnati'})</span></div>
+    </div>
+  </div>
+  <h2>🗓️ Mese</h2>
+  <div class="card">
+    <div class="row between" style="margin-bottom:10px">
+      <button class="btn sm" data-act="km-prev">‹</button><h3>${MESI[m-1]} ${y}</h3><button class="btn sm" data-act="km-next" ${kcalMonth >= td.slice(0,7) ? 'disabled style="opacity:.3"' : ''}>›</button>
+    </div>
+    ${weeks.map(x => `<div style="margin:10px 0"><div class="row between sm" style="margin-bottom:5px"><span>${x.cur ? '👉 ' : ''}Settimana ${x.label}</span><b>${x.tot ? fmtK(x.tot) + ' kcal' : '—'}</b></div><div class="bar" style="height:7px"><i style="width:${x.tot/wkMax*100}%"></i></div></div>`).join('')}
+    <div class="grid2" style="margin-top:14px">
+      <div class="mini"><b>${fmtK(mTot)}</b><span>Totale del mese (kcal)</span></div>
+      <div class="mini"><b>${fmtK(mN ? mTot/mN : 0)}</b><span>Media al giorno (${mN} giorni segnati)</span></div>
+    </div>
+  </div>`;
+}
+
 function vSettings(){
   const s = S.settings;
   return `
@@ -737,10 +829,10 @@ function vSettings(){
 /* ---------- render ---------- */
 function render(){
   const st = computeAll();
-  const views = { home: vHome, storico: vStorico, scheda: vScheda, workout: vWorkout, trofei: vTrofei, settings: vSettings };
+  const views = { home: vHome, storico: vStorico, scheda: vScheda, workout: vWorkout, calorie: vCalorie, trofei: vTrofei, settings: vSettings };
   if(TAB === 'workout' && !S.draft) TAB = 'scheda';
   $('#app').innerHTML = (views[TAB] || vHome)(st);
-  const tabs = [['home','🔥','Home'],['storico','📅','Storico'],[S.draft ? 'workout' : 'scheda','🏋️',S.draft ? 'In corso' : 'Scheda'],['trofei','🏆','Trofei'],['settings','⚙️','Altro']];
+  const tabs = [['home','🔥','Home'],['storico','📅','Storico'],[S.draft ? 'workout' : 'scheda','🏋️',S.draft ? 'In corso' : 'Scheda'],['calorie','🍽️','Calorie'],['trofei','🏆','Trofei'],['settings','⚙️','Altro']];
   $('#nav').innerHTML = tabs.map(([k,e,l]) => `<button class="${TAB === k || (k === 'scheda' && TAB === 'workout') ? 'on' : ''}" data-tab="${k}"><span class="e">${e}</span>${l}</button>`).join('');
   bindInputs();
 }
@@ -871,6 +963,14 @@ document.addEventListener('click', async e => {
   const day = D.day ? S.plan.days.find(x => x.id === D.day) : null;
   switch(a){
     case 'checkin': doCheckin(); break;
+    case 'go-cal': kcalDay = today(); kcalMonth = null; go('calorie'); break;
+    case 'kcal-home-add': { const i = $('#kcal-home'); if(addKcal(today(), i.value, '')){ render(); toast(`🍽️ Aggiunte ${fmtK(num(i.value))} kcal · oggi ${fmtK(kcalOf(today()))} kcal`); } break; }
+    case 'kcal-add': if(addKcal(kcalDay, $('#kcal-in').value, $('#kcal-note').value)) render(); break;
+    case 'kcal-del': S.cal[kcalDay] = (S.cal[kcalDay] || []).filter(e => e.id !== D.id); if(!S.cal[kcalDay].length) delete S.cal[kcalDay]; save(); render(); break;
+    case 'kd-prev': kcalDay = ymd(addDays(parseD(kcalDay), -1)); kcalMonth = kcalDay.slice(0,7); render(); break;
+    case 'kd-next': if(kcalDay < today()){ kcalDay = ymd(addDays(parseD(kcalDay), 1)); kcalMonth = kcalDay.slice(0,7); render(); } break;
+    case 'kd-pick': if(D.date <= today()){ kcalDay = D.date; render(); } break;
+    case 'km-prev': case 'km-next': { const [yy, mm] = kcalMonth.split('-').map(Number); const nd = new Date(yy, mm - 1 + (a === 'km-prev' ? -1 : 1), 1); kcalMonth = ymd(nd).slice(0,7); render(); break; }
     case 'cele-close': $('#cele') && $('#cele').remove(); checkNewBadges(); break;
     case 'cele-workout': $('#cele') && $('#cele').remove(); checkNewBadges(); pickDay(); break;
     case 'start-workout': if(S.draft) go('workout'); else pickDay(); break;
@@ -950,6 +1050,7 @@ Leg press 4x12 120kg 2min</pre>
 });
 
 function bindInputs(){
+  [['#kcal-home','kcal-home-add'],['#kcal-in','kcal-add'],['#kcal-note','kcal-add']].forEach(([sel, act]) => { const el = $(sel); if(el) el.addEventListener('keydown', ev => { if(ev.key === 'Enter'){ ev.preventDefault(); const b = document.querySelector(`[data-act="${act}"]`); if(b) b.click(); } }); });
   document.querySelectorAll('[data-in]').forEach(el => {
     el.addEventListener('input', () => {
       if(!S.draft) return;
