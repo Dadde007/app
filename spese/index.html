@@ -87,6 +87,65 @@ h3{margin:0;font-size:16px;font-weight:800}
 .colors button{width:36px;height:36px;border-radius:12px;border:3px solid transparent}
 .colors button.on{border-color:#fff}
 .inline{display:flex;gap:10px}.inline>*{flex:1}
+
+/* ===== effetti grafici ===== */
+.btn,.chip,.item,.nav button,.seg button,.fab,.fab2,.calc-keys button{transition:transform .15s ease,background .2s,box-shadow .2s}
+.btn:active,.chip:active,.seg button:active,.calc-keys button:active{transform:scale(.95)}
+.item:active{transform:scale(.98)}
+.fab{animation:fabGlow 3s ease-in-out infinite}
+.fab:active{transform:scale(.88) rotate(90deg)}
+.fab2:active{transform:scale(.88) rotate(-12deg)}
+@keyframes fabGlow{0%,100%{box-shadow:0 10px 30px rgba(25,227,161,.35)}50%{box-shadow:0 10px 40px rgba(11,181,255,.55),0 0 0 6px rgba(25,227,161,.08)}}
+.hero{position:relative;overflow:hidden}
+.hero::before{content:"";position:absolute;inset:-40%;background:conic-gradient(from 0deg,transparent 0 70%,rgba(25,227,161,.10) 80%,rgba(11,181,255,.12) 90%,transparent 100%);animation:spin 9s linear infinite;pointer-events:none}
+.hero>*{position:relative}
+@keyframes spin{to{transform:rotate(360deg)}}
+.hero .amt{background:linear-gradient(90deg,#fff 0%,#fff 40%,#b9ffe6 50%,#fff 60%,#fff 100%);background-size:250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 4s ease-in-out infinite}
+.hero .amt[style*="--red"]{background:none;-webkit-text-fill-color:var(--red);color:var(--red)}
+@keyframes shine{0%,60%{background-position:100% 0}100%{background-position:-50% 0}}
+/* entrata della pagina */
+#app.in-r>*{animation:pinR .45s cubic-bezier(.2,.8,.2,1) both}
+#app.in-l>*{animation:pinL .45s cubic-bezier(.2,.8,.2,1) both}
+#app.in-u>*{animation:pinU .4s cubic-bezier(.2,.8,.2,1) both}
+#app.in-r>*:nth-child(2),#app.in-l>*:nth-child(2),#app.in-u>*:nth-child(2){animation-delay:.04s}
+#app.in-r>*:nth-child(3),#app.in-l>*:nth-child(3),#app.in-u>*:nth-child(3){animation-delay:.08s}
+#app.in-r>*:nth-child(4),#app.in-l>*:nth-child(4),#app.in-u>*:nth-child(4){animation-delay:.12s}
+#app.in-r>*:nth-child(5),#app.in-l>*:nth-child(5),#app.in-u>*:nth-child(5){animation-delay:.16s}
+#app.in-r>*:nth-child(n+6),#app.in-l>*:nth-child(n+6),#app.in-u>*:nth-child(n+6){animation-delay:.2s}
+#app>.fab,#app>.fab2{animation-delay:0s!important}
+@keyframes pinR{from{opacity:0;transform:translateX(28px)}}
+@keyframes pinL{from{opacity:0;transform:translateX(-28px)}}
+@keyframes pinU{from{opacity:0;transform:translateY(16px)}}
+#app.in-r .bar>i,#app.in-l .bar>i,#app.in-u .bar>i,#app.in-r .stack i,#app.in-l .stack i,#app.in-u .stack i{animation:grow 1s cubic-bezier(.2,.8,.2,1) both .15s}
+@keyframes grow{from{width:0}}
+/* barra di navigazione */
+.nav button{position:relative}
+.nav button.on::before{content:"";position:absolute;top:-8px;left:30%;right:30%;height:3px;border-radius:0 0 4px 4px;background:var(--grad);box-shadow:0 0 12px rgba(25,227,161,.7)}
+.nav.bump button.on .e{animation:bump .45s cubic-bezier(.3,1.8,.5,1)}
+@keyframes bump{0%{transform:scale(1)}40%{transform:scale(1.3) translateY(-3px)}100%{transform:scale(1)}}
+/* finestre */
+.modal-bg{backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.modal{animation:sheet .38s cubic-bezier(.2,1.15,.3,1)}
+@keyframes sheet{from{transform:translateY(100%)}}
+.toast{animation:toastIn .45s cubic-bezier(.2,1.3,.3,1)}
+@keyframes toastIn{from{opacity:0;transform:translateY(-30px) scale(.9)}}
+/* festa quando aggiungi qualcosa */
+.cele{position:fixed;inset:0;z-index:90;display:flex;align-items:center;justify-content:center;pointer-events:none}
+.cele-card{background:rgba(19,25,23,.92);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgba(25,227,161,.35);border-radius:28px;padding:26px 28px 22px;text-align:center;min-width:230px;max-width:84vw;box-shadow:0 20px 60px rgba(0,0,0,.6),0 0 60px rgba(25,227,161,.18);animation:celeIn .5s cubic-bezier(.2,1.5,.35,1) both}
+.cele.out .cele-card{animation:celeOut .35s ease-in both}
+.cele-ring{width:84px;height:84px;margin:0 auto 10px;position:relative}
+.cele-ring svg{position:absolute;inset:0}
+.cele-ring circle{fill:none;stroke:url(#cg);stroke-width:5;stroke-linecap:round;stroke-dasharray:240;stroke-dashoffset:240;animation:ring .7s cubic-bezier(.6,0,.2,1) forwards .05s}
+.cele-ring .em{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:40px;animation:emPop .6s cubic-bezier(.3,1.8,.5,1) both .25s}
+.cele-t{font-size:20px;font-weight:900}
+.cele-s{font-size:14px;color:var(--mut);margin-top:4px;line-height:1.35}
+.cele-v{font-size:30px;font-weight:900;margin-top:4px;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+@keyframes celeIn{from{opacity:0;transform:scale(.6) translateY(20px)}}
+@keyframes celeOut{to{opacity:0;transform:scale(.9) translateY(-14px)}}
+@keyframes ring{to{stroke-dashoffset:0}}
+@keyframes emPop{from{transform:scale(0) rotate(-30deg)}}
+canvas#fx{position:fixed;inset:0;pointer-events:none;z-index:89}
+@media (prefers-reduced-motion: reduce){*,*::before{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
@@ -277,7 +336,7 @@ function vHome(){
   ${moneyCard(M)}
   <div class="card hero">
     <div class="mut sm">${M === cur ? 'Questo mese spendi' : 'In questo mese spendi'}</div>
-    <div class="amt">${eur(tot)}</div>
+    <div class="amt" data-count="${tot}">${eur(tot)}</div>
     <div class="sm ${delta > 0.005 ? '' : 'mut'}" style="${delta > 0.005 ? 'color:var(--red)' : delta < -0.005 ? 'color:var(--a1)' : ''}">${Math.abs(delta) < 0.005 ? 'Uguale al mese prima' : (delta > 0 ? '▲ ' : '▼ ') + eur(Math.abs(delta)) + ' rispetto al mese prima'}</div>
     ${tot ? `<button class="btn sm" style="margin-top:12px" data-act="why-month" data-m="${M}">🔍 Perché così tanto?</button>` : ''}
     ${budget ? `<div style="margin-top:14px"><div class="row between xs mut" style="margin-bottom:6px"><span>Limite spese fisse</span><span>${eur(tot)} / ${eur(budget)}</span></div><div class="bar"><i style="width:${Math.min(100, tot/budget*100)}%;${tot > budget ? 'background:var(--red)' : ''}"></i></div></div>` : ''}
@@ -459,11 +518,11 @@ function moneyCard(M){
   return `<div class="card">
     <div class="row between"><b>💶 Entrate e uscite</b><div class="row" style="gap:6px"><button class="btn sm" data-act="payslip-quick" data-m="${M}">📄 Busta</button><button class="btn sm" data-act="income-edit" data-m="${M}">✏️</button></div></div>
     <div class="grid2" style="margin:12px 0 0">
-      <div><div class="xs mut">ENTRANO</div><b style="font-size:21px;color:var(--a1)">${eur(inc)}</b><div class="xs mut">${S.payslips && S.payslips[M] ? '📄 busta ' + eur(S.payslips[M].netto) + ' + bonus' : S.incomeMonths[M] !== undefined ? 'cifra reale del mese' : 'media stimata'}${extraIncIn(M) ? ' · 🎁 +' + eur(extraIncIn(M)) : ''}</div></div>
-      <div><div class="xs mut">ESCONO</div><b style="font-size:21px;color:var(--red)">${eur(fx + ex)}</b><div class="xs mut">fisse ${eur(fx)} · extra ${eur(ex)}</div></div>
+      <div><div class="xs mut">ENTRANO</div><b style="font-size:21px;color:var(--a1)" data-count="${inc}">${eur(inc)}</b><div class="xs mut">${S.payslips && S.payslips[M] ? '📄 busta ' + eur(S.payslips[M].netto) + ' + bonus' : S.incomeMonths[M] !== undefined ? 'cifra reale del mese' : 'media stimata'}${extraIncIn(M) ? ' · 🎁 +' + eur(extraIncIn(M)) : ''}</div></div>
+      <div><div class="xs mut">ESCONO</div><b style="font-size:21px;color:var(--red)" data-count="${fx + ex}">${eur(fx + ex)}</b><div class="xs mut">fisse ${eur(fx)} · extra ${eur(ex)}</div></div>
     </div>
     ${(S.extraIncome || []).filter(x => String(x.date).slice(0,7) === M).map(x => `<div class="row between sm" style="margin:6px 0"><span>🎁 ${esc(x.note || 'Soldi in più')} <span class="xs mut">${esc(String(x.date).split('-').reverse().join('/'))}</span></span><span class="row" style="gap:8px"><b style="color:var(--a1)">+${eur(num(x.amount))}</b><button class="btn sm danger" style="padding:4px 9px" data-act="xinc-del" data-id="${x.id}">✕</button></span></div>`).join('')}
-    <div class="row between" style="padding-top:10px;border-top:1px solid var(--line)"><span>Ti restano questo mese</span><b style="font-size:21px;${rest < 0 ? 'color:var(--red)' : ''}">${eur(rest)}</b></div>
+    <div class="row between" style="padding-top:10px;border-top:1px solid var(--line)"><span>Ti restano questo mese</span><b style="font-size:21px;${rest < 0 ? 'color:var(--red)' : ''}" data-count="${rest}">${eur(rest)}</b></div>
     <div style="margin-top:10px;padding-top:8px;border-top:1px solid var(--line)">
       ${R('All\'anno entrano', eur(yi))}
       ${R('Nei prossimi 12 mesi escono (spese fisse) <button class="btn sm" style="padding:3px 8px;margin-left:4px" data-act="why-year">🔍 Perché?</button>', eur(fixed12()))}
@@ -493,7 +552,7 @@ function vGoal(){
   <h1>Obiettivo</h1>
   <div class="card hero" style="margin-top:12px">
     <div class="mut sm">🚗 ${esc(g.name)}</div>
-    <div class="amt">${eur(G.saved)}</div>
+    <div class="amt" data-count="${G.saved}">${eur(G.saved)}</div>
     <div class="mut sm">messi da parte su ${eur(num(g.target))}</div>
     <div class="bar" style="margin:14px 0 8px;height:12px"><i style="width:${G.pct}%"></i></div>
     <div class="row between xs mut"><span>${Math.round(G.pct)}%</span><span>entro ${mLabel(g.deadline).toLowerCase()} · ${G.months} mesi</span></div>
@@ -692,8 +751,8 @@ function applyPayslip(M, netto, file, monthTxt){
   S.payslips = S.payslips || {};
   S.payslips[M] = { netto, bonus, file: file || '' };
   S.incomeMonths[M] = Math.round((netto + bonus) * 100) / 100;   // la busta paga vince sulla cifra scritta a mano
-  save(); closeModal(); viewMonth = M; render();
-  toast(`📄 Busta paga caricata${monthTxt ? ' (' + esc(monthTxt) + ')' : ''}<br>Netto ${eur(netto)} + bonus ${eur(bonus)} = <b>${eur(netto + bonus)}</b> su ${esc(mLabel(M).toLowerCase())}`, 4500);
+  save(); closeModal(); viewMonth = M; ANIM = 'u'; render();
+  celebrate('💶', 'Busta paga caricata!', `Netto ${eur(netto)} + bonus ${eur(bonus)}${monthTxt ? '<br>busta di ' + esc(monthTxt) : ''}<br>salvata su ${esc(mLabel(M).toLowerCase())}`, eur(netto + bonus), { big: true, emojis: ['💶','💸','✨'], ms: 2600 });
 }
 async function readPayslip(file, M){
   if(!$('#i-pdf-info')) incomeForm(M);
@@ -775,7 +834,7 @@ function vConto(){
   ${C ? `
   <div class="card hero" style="margin-top:12px">
     <div class="mut sm">🏦 Saldo stimato oggi</div>
-    <div class="amt" style="${C.est < 0 ? 'color:var(--red)' : ''}">${eur(C.est)}</div>
+    <div class="amt" data-count="${C.est}" style="${C.est < 0 ? 'color:var(--red)' : ''}">${eur(C.est)}</div>
     <div class="mut sm">l'ultima volta (${fmtD(C.b.date)}) avevi ${eur(num(C.b.amount))}</div>
     <button class="btn pri full" style="margin-top:14px" data-act="bal-edit">🔄 Aggiorna saldo dall'app della banca</button>
   </div>
@@ -894,16 +953,64 @@ function calcKey(k){
   else { CALC.ex += k; }
   calcDraw();
 }
+/* ---------- effetti grafici ---------- */
+const TAB_ORDER = ['home','list','goal','conto','cards'];
+let ANIM = 'u';   // animazione della prossima render: 'r' destra, 'l' sinistra, 'u' dal basso, '' nessuna
+function countUp(){
+  document.querySelectorAll('#app [data-count]').forEach(el => {
+    const to = Number(el.dataset.count) || 0, t0 = performance.now(), d = 750;
+    const step = t => { const k = Math.min(1, (t - t0) / d), e = 1 - Math.pow(1 - k, 3); el.textContent = eur(to * e); if(k < 1) requestAnimationFrame(step); else el.textContent = eur(to); };
+    requestAnimationFrame(step);
+  });
+}
+function burst(n, emojis){
+  let c = document.getElementById('fx');
+  if(!c){ c = document.createElement('canvas'); c.id = 'fx'; document.body.appendChild(c); }
+  const x = c.getContext('2d'), dpr = window.devicePixelRatio || 1;
+  c.width = innerWidth * dpr; c.height = innerHeight * dpr; x.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const cols = ['#19e3a1','#0bb5ff','#ffffff','#ffc94d','#7cf7cf'];
+  const cx = innerWidth / 2, cy = innerHeight * .44;
+  const P = Array.from({ length: n }, (_, i) => {
+    const a = Math.random() * Math.PI * 2, sp = 4 + Math.random() * 9;
+    return { x: cx, y: cy, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 5, r: Math.random() * 6, vr: (Math.random() - .5) * .3, s: 5 + Math.random() * 6, c: cols[i % cols.length], e: emojis && i % 4 === 0 ? emojis[i % emojis.length] : null };
+  });
+  const t0 = performance.now();
+  (function f(t){
+    x.clearRect(0, 0, innerWidth, innerHeight);
+    for(const p of P){
+      p.vy += .32; p.vx *= .985; p.x += p.vx; p.y += p.vy; p.r += p.vr;
+      x.save(); x.translate(p.x, p.y); x.rotate(p.r); x.globalAlpha = Math.max(0, 1 - (t - t0) / 2200);
+      if(p.e){ x.font = '22px serif'; x.fillText(p.e, -11, 8); } else { x.fillStyle = p.c; x.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2); }
+      x.restore();
+    }
+    if(t - t0 < 2200) requestAnimationFrame(f); else x.clearRect(0, 0, innerWidth, innerHeight);
+  })(t0);
+}
+function celebrate(emoji, title, sub, value, opts){
+  opts = opts || {};
+  const old = document.querySelector('.cele'); if(old) old.remove();
+  const el = document.createElement('div'); el.className = 'cele';
+  el.innerHTML = `<div class="cele-card">
+    <div class="cele-ring"><svg viewBox="0 0 84 84"><defs><linearGradient id="cg" x1="0" x2="1"><stop offset="0" stop-color="#19e3a1"/><stop offset="1" stop-color="#0bb5ff"/></linearGradient></defs><circle cx="42" cy="42" r="38" transform="rotate(-90 42 42)"/></svg><div class="em">${emoji}</div></div>
+    <div class="cele-t">${title}</div>${value ? `<div class="cele-v">${value}</div>` : ''}${sub ? `<div class="cele-s">${sub}</div>` : ''}</div>`;
+  document.body.appendChild(el);
+  if(opts.burst !== false) burst(opts.big ? 110 : 60, opts.emojis);
+  setTimeout(() => el.classList.add('out'), opts.ms || 1500);
+  setTimeout(() => el.remove(), (opts.ms || 1500) + 400);
+}
 function render(){
   const v = { home: vHome, list: vList, goal: vGoal, conto: vConto, cards: vCards }[TAB] || vHome;
   $('#app').innerHTML = v() + `<div style="height:80px"></div><button class="fab2" data-act="calc" aria-label="Calcolatrice">🧮</button><button class="fab" data-act="new">＋</button>`;
   const tabs = [['home','📊','Riepilogo'],['list','🧾','Spese'],['goal','🎯','Obiettivo'],['conto','🏦','Conto'],['cards','💳','Carte']];
   $('#nav').innerHTML = tabs.map(([k,e,l]) => `<button class="${TAB === k ? 'on' : ''}" data-tab="${k}"><span class="e">${e}</span>${l}</button>`).join('');
+  const app = $('#app'); app.classList.remove('in-r', 'in-l', 'in-u'); $('#nav').classList.remove('bump');
+  if(ANIM){ void app.offsetWidth; app.classList.add('in-' + ANIM); if(ANIM !== 'u') $('#nav').classList.add('bump'); countUp(); }
+  ANIM = '';
   const b = $('#budget'); if(b) b.addEventListener('change', () => { S.budget = num(b.value); save(); });
   const pd = $('#payday'); if(pd) pd.addEventListener('change', () => { const v = parseInt(pd.value); S.payDay = v >= 1 && v <= 31 ? v : ''; save(); render(); });
   const imp = $('#imp-file'); if(imp) imp.addEventListener('change', importData);
 }
-function go(t){ TAB = t; render(); window.scrollTo(0,0); }
+function go(t){ if(t !== TAB) ANIM = TAB_ORDER.indexOf(t) > TAB_ORDER.indexOf(TAB) ? 'r' : 'l'; TAB = t; render(); window.scrollTo(0,0); }
 
 document.addEventListener('click', e => {
   const t = e.target.closest('[data-act],[data-tab],[data-edit],[data-filter],[data-group],[data-color],[data-calc],[data-kind]');
@@ -917,8 +1024,8 @@ document.addEventListener('click', e => {
   if(D.kind){ listKind = D.kind; render(); return; }
   if(D.color){ document.querySelectorAll('#f-colors button').forEach(b => b.classList.toggle('on', b === t)); return; }
   switch(D.act){
-    case 'm-prev': viewMonth = addM(viewMonth, -1); render(); break;
-    case 'm-next': viewMonth = addM(viewMonth, 1); render(); break;
+    case 'm-prev': viewMonth = addM(viewMonth, -1); ANIM = 'l'; render(); break;
+    case 'm-next': viewMonth = addM(viewMonth, 1); ANIM = 'r'; render(); break;
     case 'new': openModal(`<h3 style="font-size:20px">Cosa vuoi aggiungere?</h3>
       <button class="btn pri full" style="margin-top:14px;justify-content:flex-start" data-act="quick-new">🛍️ Spesa veloce <span class="xs" style="font-weight:600;opacity:.75">· una cosa che hai comprato</span></button>
       <button class="btn full" style="margin-top:8px;justify-content:flex-start" data-act="fixed-new">🔁 Spesa fissa <span class="xs mut" style="font-weight:600">· abbonamento, rata, bolletta</span></button>
@@ -930,7 +1037,7 @@ document.addEventListener('click', e => {
       const amount = num($('#x-amount').value); if(!amount){ toast('Inserisci un importo'); break; }
       const date = $('#x-date').value || todayStr();
       (S.extraIncome = S.extraIncome || []).push({ id: uid(), date, amount, note: $('#x-note').value.trim() });
-      save(); closeModal(); viewMonth = date.slice(0,7); TAB = TAB === 'conto' ? 'conto' : 'home'; render(); toast(`🎁 +${eur(amount)} aggiunti alle entrate`); break; }
+      save(); closeModal(); viewMonth = date.slice(0,7); TAB = TAB === 'conto' ? 'conto' : 'home'; ANIM = 'u'; render(); celebrate('🎁', 'Soldi in più!', 'aggiunti alle entrate del mese', '+' + eur(amount), { big: true, emojis: ['🎁','💶','✨'] }); break; }
     case 'xinc-del': if(confirm('Eliminare questa entrata?')){ S.extraIncome = S.extraIncome.filter(x => x.id !== D.id); save(); render(); } break;
     case 'bal-edit': balanceForm(); break;
     case 'calc': openCalc(); break;
@@ -938,7 +1045,7 @@ document.addEventListener('click', e => {
     case 'why-month': whyMonth(D.m); break;
     case 'bal-save': {
       const v = $('#b-amount').value.trim(); if(v === ''){ toast('Scrivi il saldo'); break; }
-      S.balance = { amount: num(v), date: $('#b-date').value || todayStr() }; save(); closeModal(); render(); toast('🏦 Saldo aggiornato'); break; }
+      S.balance = { amount: num(v), date: $('#b-date').value || todayStr() }; save(); closeModal(); ANIM = 'u'; render(); celebrate('🏦', 'Saldo aggiornato', '', eur(num(v)), { burst: false, ms: 1300 }); break; }
     case 'fixed-new': itemForm(); setTimeout(() => $('#f-name') && $('#f-name').focus(), 250); break;
     case 'quick-new': quickForm(); break;
     case 'paste-pay': pastePay(); break;
@@ -947,12 +1054,12 @@ document.addEventListener('click', e => {
       if(!amount){ toast('Inserisci un importo'); break; }
       const date = $('#q-date').value || todayStr();
       S.items.push({ id: uid(), name, amount, freq:'una', cat: $('#q-cat').value, cardId: $('#q-card').value, day: Number(date.slice(8,10)), start: date.slice(0,7), date, months: 1, end:'', notes:'', active: true });
-      save(); closeModal(); viewMonth = date.slice(0,7); render(); toast(`✅ Segnata: ${esc(name)} · ${eur(amount)}`); break; }
+      save(); closeModal(); viewMonth = date.slice(0,7); ANIM = 'u'; render(); celebrate(cat(S.items[S.items.length - 1].cat)[1], 'Spesa segnata', esc(name), eur(amount), { burst: false, ms: 1300 }); break; }
     case 'dep-new': depositForm(); break;
     case 'dep-save': {
       const amount = num($('#d-amount').value); if(!amount){ toast('Inserisci un importo'); break; }
       (S.deposits = S.deposits || []).push({ id: uid(), date: $('#d-date').value || todayStr(), amount, note: $('#d-note').value.trim() });
-      save(); closeModal(); TAB = 'goal'; render(); toast(`💰 +${eur(amount)} verso: ${esc(S.goal.name)}`); break; }
+      save(); closeModal(); TAB = 'goal'; ANIM = 'u'; render(); { const G = goalInfo(); celebrate('💰', 'Messi da parte!', `${esc(S.goal.name)} · sei al ${Math.round(G.pct)}%`, '+' + eur(amount), { big: true, emojis: ['💰','🚗','✨'], ms: 2200 }); } break; }
     case 'dep-del': if(confirm('Eliminare questo versamento?')){ S.deposits = S.deposits.filter(d => d.id !== D.id); save(); render(); } break;
     case 'income-edit': incomeForm(D.m); break;
     case 'income-save': {
@@ -963,7 +1070,7 @@ document.addEventListener('click', e => {
       const inn = $('#i-netto'); S.payslips = S.payslips || {};
       if(D.m && inn){ if(num(inn.value)) S.payslips[D.m] = { netto: num(inn.value), bonus: num(ib.value), file: window.__payslipFile || (S.payslips[D.m] || {}).file || '' }; else delete S.payslips[D.m]; }
       window.__payslipFile = '';
-      save(); closeModal(); render(); toast('✅ Entrate aggiornate'); break; }
+      save(); closeModal(); ANIM = 'u'; render(); celebrate('💶', 'Entrate aggiornate', '', '', { burst: false, ms: 1100 }); break; }
     case 'goal-edit': goalForm(); break;
     case 'goal-save': {
       S.goal = { name: $('#g-name').value.trim() || 'Obiettivo', target: num($('#g-target').value) || S.goal.target, deadline: $('#g-deadline').value || S.goal.deadline };
@@ -976,7 +1083,7 @@ document.addEventListener('click', e => {
       const data = { name, amount, freq: $('#f-freq').value, cat: $('#f-cat').value, cardId: $('#f-card').value, day, start: $('#f-start').value || ym(new Date()), months: Math.max(1, parseInt($('#f-months').value) || 1), end: $('#f-end').value || '', notes: $('#f-notes').value.trim() };
       if(D.id){ const it = S.items.find(x => x.id === D.id); Object.assign(it, data); const a = $('#f-active'); it.active = a ? a.checked : true; }
       else S.items.push({ id: uid(), active: true, ...data });
-      save(); closeModal(); render(); toast(D.id ? '✅ Modificata' : '✅ Aggiunta'); break; }
+      save(); closeModal(); ANIM = 'u'; render(); celebrate(D.id ? '✏️' : '🔁', D.id ? 'Modificata' : 'Spesa fissa aggiunta', esc(name), D.id ? '' : eur(amount), { burst: !D.id, ms: 1300 }); break; }
     case 'item-del': if(confirm('Eliminare questa spesa?')){ S.items = S.items.filter(x => x.id !== D.id); save(); closeModal(); render(); } break;
     case 'item-dup': { const it = S.items.find(x => x.id === D.id); S.items.push({ ...clone(it), id: uid(), name: it.name + ' (copia)' }); save(); closeModal(); render(); toast('Duplicata'); break; }
     case 'card-new': cardForm(); break;
