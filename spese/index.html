@@ -120,6 +120,11 @@ const DEF = {
   budget: 0
 };
 let S = load();
+// Benzina: media calcolata dai rifornimenti di novembre 2026 (aggiunta una volta sola)
+if(!S.seedBenzina){
+  S.items.push({ id:'benzina1', name:'Benzina (media)', amount:170, freq:'mensile', cat:'auto', cardId:'', day:'', start:'2026-11', months:12, end:'', notes:'Media da novembre 2026: 5 rifornimenti, 167 € in tutto (45+17+29+34+42), circa 1 a settimana, prezzo 1,90-2,00 €/L', active:true });
+  S.seedBenzina = true; save();
+}
 let TAB = 'home';
 let viewMonth = null;
 let listFilter = 'all';
