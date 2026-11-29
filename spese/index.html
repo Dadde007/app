@@ -235,6 +235,16 @@ body.privfx #app{animation:privfx .5s ease}
 .modal-bg.out{animation:fade .23s reverse forwards}
 .modal-bg.out .modal{animation:sheetOut .23s ease-in forwards}
 @keyframes sheetOut{to{transform:translateY(100%)}}
+.scan-wrap{text-align:center;padding:10px 4px 6px}
+.scan-doc{position:relative;width:120px;height:156px;margin:6px auto 0;background:#eef3f1;border-radius:6px 6px 2px 2px;padding:16px 14px;overflow:hidden;box-shadow:0 14px 40px rgba(25,227,161,.25);animation:docIn .5s cubic-bezier(.2,1.5,.4,1) both}
+.scan-doc::after{content:"";position:absolute;left:0;right:0;bottom:-6px;height:12px;background:radial-gradient(circle at 6px 0,transparent 6px,#eef3f1 6.5px) 0 0/12px 12px repeat-x}
+.scan-doc i{display:block;height:6px;border-radius:3px;background:#b9c6c1;margin:0 0 9px;width:100%}
+.scan-doc b{display:block;height:10px;width:60%;margin:14px 0 0 auto;border-radius:3px;background:#2b3a35}
+.scan-line{position:absolute;left:-10%;right:-10%;height:28px;top:-28px;background:linear-gradient(180deg,transparent,rgba(25,227,161,.55) 70%,#19e3a1);box-shadow:0 6px 18px rgba(25,227,161,.7);animation:scanY 1.6s ease-in-out infinite}
+@keyframes scanY{0%{top:-28px}50%{top:150px}100%{top:-28px}}
+@keyframes docIn{from{transform:scale(.6) rotate(-8deg);opacity:0}}
+.scan-ok{margin-top:12px;padding:10px 12px;border-radius:12px;background:rgba(25,227,161,.1);border:1px solid rgba(25,227,161,.35);font-size:14px;animation:msgIn .4s both}
+input.flash{animation:flashSel 1.2s .2s}
 @media (prefers-reduced-motion: reduce){*,*::before{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -328,7 +338,11 @@ const uid = () => Math.random().toString(36).slice(2,10);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const num = v => { const n = parseFloat(String(v).replace(/\s/g,'').replace(',','.')); return isNaN(n) ? 0 : n; };
 const cat = id => CATS.find(c => c[0] === id) || CATS[CATS.length-1];
-const card = id => S.cards.find(c => c.id === id) || { id:'', name:'Nessuna carta', color:'#555' };
+const PAY_X = { __pos: { id:'__pos', name:'Carta / bancomat', color:'#9aa5a0' }, __cash: { id:'__cash', name:'Contanti', color:'#ffd93d' } };
+const card = id => S.cards.find(c => c.id === id) || PAY_X[id] || { id:'', name:'Non specificato', color:'#555' };
+const cardOpts = sel => S.cards.map(c => `<option value="${c.id}" ${sel === c.id ? 'selected' : ''}>💳 ${esc(c.name)}</option>`).join('')
+  + `<option value="__pos" ${sel === '__pos' ? 'selected' : ''}>💳 Carta / bancomat (non so quale)</option><option value="__cash" ${sel === '__cash' ? 'selected' : ''}>💵 Contanti</option><option value="" ${!sel ? 'selected' : ''}>❔ Non specificato</option>`;
+const timeTag = it => `<span class="xs mut">🕒 ${it.time ? esc(it.time) : 'orario non specificato'}</span>${it.place ? `<span class="xs mut">📍 ${esc(it.place)}</span>` : ''}`;
 const $ = s => document.querySelector(s);
 
 /* ---------- logica addebiti ---------- */
@@ -414,6 +428,7 @@ function itemRow(it, M, showMonthAmt){
       <div class="row wrap" style="gap:6px;margin-top:4px">
         <span class="cardtag"><span class="dot" style="width:8px;height:8px;border-radius:3px;background:${cd.color}"></span>${esc(cd.name)}</span>
         ${it.day ? `<span class="xs mut">il ${it.day}</span>` : ''}
+        ${isExtra(it) ? timeTag(it) : ''}
         ${startTag(it)}
         ${r && ymIdx(it.start) <= ymIdx(ym(new Date())) ? `<span class="xs mut">rata ${r.k}/${r.n}</span>` : ''}
         ${it.active === false ? '<span class="pill off">in pausa</span>' : ended ? `<span class="pill off">terminata ${monY(endOf(it))}</span>` : ''}
@@ -496,7 +511,7 @@ function vList(){
   const M = ym(new Date());
   const byCard = it => listFilter === 'all' || it.cardId === listFilter;
   // --- spese (una tantum: bar, dashcam, acquisti…) raggruppate per mese, le più recenti in alto
-  const extras = S.items.filter(it => it.freq === 'una' && byCard(it)).sort((a,b) => String(b.date || b.start).localeCompare(String(a.date || a.start)));
+  const extras = S.items.filter(it => it.freq === 'una' && byCard(it)).sort((a,b) => (String(b.date || b.start) + (b.time || '')).localeCompare(String(a.date || a.start) + (a.time || '')));
   const months = [...new Set(extras.map(it => String(it.date || it.start).slice(0,7)))];
   const extraHtml = months.length ? months.map(m => { const its = extras.filter(it => String(it.date || it.start).slice(0,7) === m); return `
     <div class="row between" style="margin:18px 0 8px"><b class="sm">📅 ${mLabel(m)}</b><span class="sm mut">${eur(its.reduce((s,it) => s + num(it.amount), 0))}</span></div>
@@ -582,17 +597,22 @@ function itemForm(id){
     <label>Nome</label><input id="f-name" value="${esc(it.name)}" placeholder="Es. Netflix, Iliad, rata iPhone">
     <div class="inline">
       <div><label>Importo (€)</label><input id="f-amount" inputmode="decimal" value="${esc(it.amount)}" placeholder="9,99"></div>
-      <div><label>Giorno addebito</label><input id="f-day" inputmode="numeric" value="${esc(it.day)}" placeholder="1-31"></div>
+      <div id="w-day" style="${it.freq === 'una' ? 'display:none' : ''}"><label>Giorno addebito</label><input id="f-day" inputmode="numeric" value="${esc(it.day)}" placeholder="1-31"></div>
+    </div>
+    <div id="w-una" style="${it.freq === 'una' ? '' : 'display:none'}">
+      <div class="inline"><div><label>Data</label><input id="f-date" type="date" value="${esc(it.date || (it.start + '-' + pad(it.day || 1)))}"></div><div><label>Ora</label><input id="f-time" type="time" value="${esc(it.time || '')}"></div></div>
+      <div class="xs mut" style="margin-top:4px">Ora vuota = "non specificato"</div>
+      <label>Luogo (facoltativo)</label><input id="f-place" value="${esc(it.place || '')}" placeholder="Es. Via Tiburtina, Roma">
     </div>
     <label>Frequenza</label>
     <select id="f-freq">${FREQ.map(f => `<option value="${f[0]}" ${it.freq === f[0] ? 'selected' : ''}>${f[1]}</option>`).join('')}</select>
-    <div class="inline">
+    <div class="inline" id="w-startrow" style="${it.freq === 'una' ? 'display:none' : ''}">
       <div><label id="l-start">${it.freq === 'una' ? 'Mese' : 'Primo addebito'}</label><input id="f-start" type="month" value="${esc(it.start)}"></div>
       <div id="w-months" style="${it.freq === 'rata' ? '' : 'display:none'}"><label>N° rate</label><input id="f-months" inputmode="numeric" value="${esc(it.months || 12)}"></div>
       <div id="w-end" style="${['rata','una'].includes(it.freq) ? 'display:none' : ''}"><label>Fine (opzionale)</label><input id="f-end" type="month" value="${esc(it.end || '')}"></div>
     </div>
     <label>Carta</label>
-    <select id="f-card">${S.cards.map(c => `<option value="${c.id}" ${it.cardId === c.id ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}<option value="" ${!it.cardId ? 'selected' : ''}>Nessuna / contanti</option></select>
+    <select id="f-card">${cardOpts(it.cardId)}</select>
     <label>Categoria</label>
     <select id="f-cat">${CATS.map(c => `<option value="${c[0]}" ${it.cat === c[0] ? 'selected' : ''}>${c[1]} ${c[2]}</option>`).join('')}</select>
     <label>Note</label><textarea id="f-notes" placeholder="Es. disdire entro marzo, condiviso con…">${esc(it.notes)}</textarea>
@@ -605,6 +625,9 @@ function itemForm(id){
     $('#w-end').style.display = ['rata','una'].includes(f) ? 'none' : '';
     $('#l-start').textContent = f === 'una' ? 'Mese' : 'Primo addebito';
     if(f === 'rata') $('#f-cat').value = 'rate';
+    $('#w-una').style.display = f === 'una' ? '' : 'none';
+    $('#w-day').style.display = f === 'una' ? 'none' : '';
+    $('#w-startrow').style.display = f === 'una' ? 'none' : '';
   });
 }
 function cardForm(id){
@@ -612,6 +635,8 @@ function cardForm(id){
   openModal(`
     <h3 style="font-size:20px">${id ? 'Modifica carta' : 'Nuova carta'}</h3>
     <label>Nome (solo un soprannome)</label><input id="f-cname" value="${esc(c.name)}" placeholder="Es. Revolut, Visa, PostePay" maxlength="24">
+    <label>Ultime 4 cifre (facoltativo)</label><input id="f-last4" inputmode="numeric" maxlength="4" value="${esc(c.last4 || '')}" placeholder="Es. 1234">
+    <div class="xs mut" style="margin-top:4px">Servono solo a riconoscere la carta quando scansioni uno scontrino. Mai il numero intero.</div>
     <label>Colore</label>
     <div class="colors" id="f-colors">${COLORS.map(col => `<button style="background:${col}" class="${c.color === col ? 'on' : ''}" data-color="${col}"></button>`).join('')}</div>
     <button class="btn pri full" style="margin-top:16px" data-act="card-save" data-id="${id || ''}">Salva</button>
@@ -662,10 +687,10 @@ function moneyCard(M){
   </div>`;
 }
 function extrasCard(M){
-  const ex = S.items.filter(it => isExtra(it) && chargeIn(it, M) > 0).sort((a,b) => String(b.date || b.start).localeCompare(String(a.date || a.start)));
+  const ex = S.items.filter(it => isExtra(it) && chargeIn(it, M) > 0).sort((a,b) => (String(b.date || b.start) + (b.time || '')).localeCompare(String(a.date || a.start) + (a.time || '')));
   return `<h2>🛍️ Spese extra di ${MESI[ymParse(M).m-1].toLowerCase()} <span class="mut sm">· ${eur(extraIn(M))}</span></h2>
   <div class="card" style="padding:4px 16px">
-    ${ex.length ? ex.map(it => { const cd = card(it.cardId); const d = it.date ? Number(String(it.date).slice(8,10)) : ''; return `<button class="item" data-edit="${it.id}"><div class="ico">${cat(it.cat)[1]}</div><div class="grow"><b>${esc(it.name)}</b><div class="row wrap" style="gap:6px;margin-top:4px"><span class="cardtag"><span class="dot" style="width:8px;height:8px;border-radius:3px;background:${cd.color}"></span>${esc(cd.name)}</span>${d ? `<span class="xs mut">il ${d}</span>` : ''}</div></div><div class="price">${eur(num(it.amount))}</div></button>`; }).join('')
+    ${ex.length ? ex.map(it => { const cd = card(it.cardId); const d = it.date ? Number(String(it.date).slice(8,10)) : ''; return `<button class="item" data-edit="${it.id}"><div class="ico">${cat(it.cat)[1]}</div><div class="grow"><b>${esc(it.name)}</b><div class="row wrap" style="gap:6px;margin-top:4px"><span class="cardtag"><span class="dot" style="width:8px;height:8px;border-radius:3px;background:${cd.color}"></span>${esc(cd.name)}</span>${d ? `<span class="xs mut">il ${d}</span>` : ''}${timeTag(it)}</div></div><div class="price">${eur(num(it.amount))}</div></button>`; }).join('')
       : `<div class="empty" style="padding:18px 6px"><div class="e" style="font-size:34px">🛍️</div>Nessuna spesa extra.<br>Hai comprato qualcosa? Premi ＋ → Spesa veloce.</div>`}
   </div>`;
 }
@@ -726,20 +751,25 @@ function quickForm(pre){
   pre = pre || {};
   openModal(`
     <h3 style="font-size:20px">🛍️ Spesa veloce</h3>
-    <button class="btn full sm" style="margin-top:12px" data-act="paste-pay">📋 Incolla pagamento da Apple Pay</button>
+    ${pre.scanned ? `<div class="scan-ok">🧾 Letto ${pre.scanned.source === 'fattura' ? 'dalla fattura' : pre.scanned.source === 'screenshot' ? 'dallo screenshot' : 'dallo scontrino'}: controlla e premi <b>Salva</b></div>`
+      : `<div class="row" style="gap:8px;margin-top:12px"><button class="btn pri sm grow" data-act="scan">📷 Scansiona scontrino</button><button class="btn sm grow" data-act="paste-pay">📋 Apple Pay</button></div>`}
+    <label>Importo (€)</label><input id="q-amount" class="${pre.scanned && pre.amount ? 'flash' : ''}" inputmode="decimal" value="${esc(pre.amount || '')}" placeholder="Es. 100">
     <div class="inline">
-      <div><label>Importo (€)</label><input id="q-amount" inputmode="decimal" value="${esc(pre.amount || '')}" placeholder="Es. 100"></div>
-      <div><label>Data</label><input id="q-date" type="date" value="${esc(pre.date || todayStr())}"></div>
+      <div><label>Data</label><input id="q-date" class="${pre.scanned && pre.scanned.date ? 'flash' : ''}" type="date" value="${esc(pre.date || todayStr())}"></div>
+      <div><label>Ora</label><div class="row" style="gap:6px"><input id="q-time" class="${pre.time ? 'flash' : ''}" type="time" value="${esc(pre.time || '')}" style="min-width:0"><button type="button" class="btn sm" data-act="q-now" aria-label="Adesso" style="padding:10px 11px">🕒</button></div></div>
     </div>
-    <label>Cosa hai comprato</label><input id="q-name" value="${esc(pre.name || '')}" placeholder="Es. gioco PS5, cena, vestiti">
-    <label>Carta</label><select id="q-card">${S.cards.map(c => `<option value="${c.id}" ${pre.cardId === c.id ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}<option value="" ${pre.cardId === '' ? 'selected' : ''}>Nessuna / contanti</option></select>
+    <div class="xs mut" style="margin-top:4px">Se non sai l'ora lascia vuoto: risulterà "non specificato".</div>
+    <label>Cosa hai comprato / dove</label><input id="q-name" class="${pre.scanned && pre.name ? 'flash' : ''}" value="${esc(pre.name || '')}" placeholder="Es. Bar Roma, gioco PS5, cena">
+    <label>Luogo (facoltativo)</label><input id="q-place" class="${pre.place ? 'flash' : ''}" value="${esc(pre.place || '')}" placeholder="Es. Via Tiburtina, Roma">
+    <label>Pagato con</label><select id="q-card" class="${pre.scanned && pre.cardId ? 'flash' : ''}">${cardOpts(pre.cardId !== undefined ? pre.cardId : (S.cards[0] ? S.cards[0].id : ''))}</select>
     <label>Categoria <span class="xs" id="q-auto" style="color:var(--a1);opacity:0;transition:opacity .3s">· 🤖 scelta da Spiccio</span></label><select id="q-cat">${CATS.map(c => `<option value="${c[0]}" ${(pre.cat || 'altro') === c[0] ? 'selected' : ''}>${c[1]} ${c[2]}</option>`).join('')}</select>
     <button class="btn pri full" style="margin-top:16px" data-act="quick-save">Salva</button>`);
   { const qn = $('#q-name'), qc = $('#q-cat'), qa = $('#q-auto'); let manual = false;
     if(pre.cat && pre.cat !== 'altro') qa.style.opacity = 1;
     qc.addEventListener('change', () => { manual = true; qa.style.opacity = 0; });
     qn.addEventListener('input', () => { if(manual) return; const g = guessCat(qn.value); if((g || 'altro') !== qc.value){ qc.value = g || 'altro'; qc.classList.remove('flash'); void qc.offsetWidth; if(g) qc.classList.add('flash'); } qa.style.opacity = g ? 1 : 0; }); }
-  setTimeout(() => { const a = $('#q-amount'); if(a && !pre.amount) a.focus(); }, 250);
+  window.__scanSrc = pre.scanned ? pre.scanned.source : '';
+  setTimeout(() => { const a = $('#q-amount'); if(a && !pre.amount && !pre.scanned) a.focus(); }, 250);
 }
 function parsePay(t){
   // formato dal Comando Rapido: SPESA;importo;esercente;carta
@@ -754,7 +784,7 @@ function parsePay(t){
   const c = S.cards.find(x => cardName && (cardName.includes(x.name.toLowerCase()) || x.name.toLowerCase().includes(cardName)));
   let name = String(parts[1] || '').trim();
   if(!name || /^[\d\s.,€$]+(eur|euro)?$/i.test(name)) name = 'Pagamento Apple Pay';   // se al posto del negozio arriva un importo
-  return { amount: String(Math.round(amount * 100) / 100).replace('.', ','), name, cardId: c ? c.id : (S.cards[0] ? S.cards[0].id : ''), date: todayStr(), cat: guessCat(name) || 'altro' };
+  return { amount: String(Math.round(amount * 100) / 100).replace('.', ','), name, cardId: c ? c.id : (S.cards[0] ? S.cards[0].id : ''), date: todayStr(), time: nowHM(), cat: guessCat(name) || 'altro' };
 }
 async function pastePay(){
   let txt = '';
@@ -853,9 +883,9 @@ function loadTesseract(){
   });
   return tessReady;
 }
-async function ocrCanvases(canvases, info){
+async function ocrCanvases(canvases, info, onP){
   const T = await loadTesseract();
-  const worker = await T.createWorker('ita', 1, { logger: m => { if(info && m.status === 'recognizing text') info.textContent = `🔍 Leggo la scansione… ${Math.round(m.progress * 100)}%`; } });
+  const worker = await T.createWorker('ita', 1, { logger: m => { if(m.status !== 'recognizing text') return; if(info) info.textContent = `🔍 Leggo la scansione… ${Math.round(m.progress * 100)}%`; if(onP) onP(m.progress); } });
   let text = '';
   for(const c of canvases){ const { data } = await worker.recognize(c); text += data.text + '\n'; }
   await worker.terminate();
@@ -1165,6 +1195,7 @@ document.addEventListener('click', e => {
     case 'm-next': viewMonth = addM(viewMonth, 1); ANIM = 'r'; render(); break;
     case 'new': openModal(`<h3 style="font-size:20px">Cosa vuoi aggiungere?</h3>
       <button class="btn pri full" style="margin-top:14px;justify-content:flex-start" data-act="quick-new">🛍️ Spesa veloce <span class="xs" style="font-weight:600;opacity:.75">· una cosa che hai comprato</span></button>
+      <button class="btn full" style="margin-top:8px;justify-content:flex-start" data-act="scan">📷 Scansiona scontrino <span class="xs mut" style="font-weight:600">· foto, fattura o screenshot</span></button>
       <button class="btn full" style="margin-top:8px;justify-content:flex-start" data-act="fixed-new">🔁 Spesa fissa <span class="xs mut" style="font-weight:600">· abbonamento, rata, bolletta</span></button>
       <button class="btn full" style="margin-top:8px;justify-content:flex-start" data-act="xinc-new">🎁 Soldi in più <span class="xs mut" style="font-weight:600">· regali, rimborsi</span></button>
       <button class="btn full" style="margin-top:8px;justify-content:flex-start" data-act="dep-new">💰 Soldi messi da parte</button>`); break;
@@ -1192,12 +1223,15 @@ document.addEventListener('click', e => {
     case 'fixed-new': itemForm(); setTimeout(() => $('#f-name') && $('#f-name').focus(), 250); break;
     case 'quick-new': quickForm(); break;
     case 'paste-pay': pastePay(); break;
+    case 'scan': receiptScan(); break;
+    case 'q-now': { const t = $('#q-time'); if(t){ t.value = nowHM(); t.classList.remove('flash'); void t.offsetWidth; t.classList.add('flash'); } break; }
     case 'quick-save': {
       const amount = num($('#q-amount').value), name = $('#q-name').value.trim() || 'Spesa';
       if(!amount){ toast('Inserisci un importo'); break; }
       const date = $('#q-date').value || todayStr();
       learnCat(name, $('#q-cat').value);
-      S.items.push({ id: uid(), name, amount, freq:'una', cat: $('#q-cat').value, cardId: $('#q-card').value, day: Number(date.slice(8,10)), start: date.slice(0,7), date, months: 1, end:'', notes:'', active: true });
+      S.items.push({ id: uid(), name, amount, freq:'una', cat: $('#q-cat').value, cardId: $('#q-card').value, day: Number(date.slice(8,10)), start: date.slice(0,7), date, time: $('#q-time').value || '', place: $('#q-place').value.trim(), months: 1, end:'', notes: window.__scanSrc ? '🧾 Letto da ' + window.__scanSrc : '', active: true });
+      window.__scanSrc = '';
       save(); closeModal(); viewMonth = date.slice(0,7); ANIM = 'u'; render(); celebrate(cat(S.items[S.items.length - 1].cat)[1], 'Spesa segnata', esc(name), eur(amount), { burst: false, ms: 1300 }); break; }
     case 'dep-new': depositForm(); break;
     case 'dep-save': {
@@ -1225,6 +1259,7 @@ document.addEventListener('click', e => {
       if(!amount){ toast('Inserisci un importo'); break; }
       let day = parseInt($('#f-day').value); day = day >= 1 && day <= 31 ? day : '';
       const data = { name, amount, freq: $('#f-freq').value, cat: $('#f-cat').value, cardId: $('#f-card').value, day, start: $('#f-start').value || ym(new Date()), months: Math.max(1, parseInt($('#f-months').value) || 1), end: $('#f-end').value || '', notes: $('#f-notes').value.trim() };
+      if(data.freq === 'una'){ const dt = $('#f-date').value || todayStr(); Object.assign(data, { date: dt, start: dt.slice(0,7), day: Number(dt.slice(8,10)), time: $('#f-time').value || '', place: $('#f-place').value.trim() }); }
       if(D.id){ const it = S.items.find(x => x.id === D.id); Object.assign(it, data); const a = $('#f-active'); it.active = a ? a.checked : true; }
       else S.items.push({ id: uid(), active: true, ...data });
       save(); closeModal(); ANIM = 'u'; render(); celebrate(D.id ? '✏️' : '🔁', D.id ? 'Modificata' : 'Spesa fissa aggiunta', esc(name), D.id ? '' : eur(amount), { burst: !D.id, ms: 1300 }); break; }
@@ -1236,7 +1271,8 @@ document.addEventListener('click', e => {
       const name = $('#f-cname').value.trim() || 'Carta';
       if(/\d{6,}/.test(name.replace(/\s/g,''))){ toast('Meglio non mettere il numero della carta: usa solo un nome'); break; }
       const on = document.querySelector('#f-colors button.on'); const color = on ? on.dataset.color : COLORS[0];
-      if(D.id) Object.assign(S.cards.find(x => x.id === D.id), { name, color }); else S.cards.push({ id: uid(), name, color });
+      const l4 = ($('#f-last4').value || '').replace(/\D/g, ''); const last4 = l4.length === 4 ? l4 : '';
+      if(D.id) Object.assign(S.cards.find(x => x.id === D.id), { name, color, last4 }); else S.cards.push({ id: uid(), name, color, last4 });
       save(); closeModal(); render(); break; }
     case 'card-del': {
       const n = S.items.filter(it => it.cardId === D.id).length;
@@ -1428,10 +1464,11 @@ function drawDial(){
   if(!$('#dial')) document.body.insertAdjacentHTML('beforeend', `<div class="dial" id="dial">
     <div class="dial-bg" data-act="dial"></div>
     <div class="dial-items">
-      <button data-act="ai" style="--i:4"><span>Chiedi a Spiccio</span><i class="orb-i"><div class="orb sm"><div class="eyes"><i></i><i></i></div></div></i></button>
-      <button data-act="calc" style="--i:3"><span>Calcolatrice</span><i>🧮</i></button>
-      <button data-act="privacy" style="--i:2"><span id="dial-priv"></span><i id="dial-priv-e"></i></button>
-      <button data-act="new" style="--i:1"><span>Aggiungi altro</span><i>📥</i></button>
+      <button data-act="ai" style="--i:5"><span>Chiedi a Spiccio</span><i class="orb-i"><div class="orb sm"><div class="eyes"><i></i><i></i></div></div></i></button>
+      <button data-act="calc" style="--i:4"><span>Calcolatrice</span><i>🧮</i></button>
+      <button data-act="privacy" style="--i:3"><span id="dial-priv"></span><i id="dial-priv-e"></i></button>
+      <button data-act="new" style="--i:2"><span>Aggiungi altro</span><i>📥</i></button>
+      <button data-act="scan" style="--i:1"><span>Scansiona scontrino</span><i>📷</i></button>
       <button data-act="quick-new" style="--i:0"><span>Spesa veloce</span><i class="pri">🛍️</i></button>
     </div>
     <button class="fab" data-act="dial" aria-label="Menu">＋</button></div>`);
@@ -1703,6 +1740,150 @@ function aiChall(){
     ${list.map(c => `<div class="chal ${c.st}"><div class="ln" style="margin:0"><b>${c.e} ${c.name}</b><span class="xs" style="font-weight:800;color:${c.st === 'done' ? 'var(--a1)' : c.st === 'fail' ? 'var(--red)' : 'var(--mut)'}">${c.st === 'done' ? '🏆 Vinta!' : c.st === 'fail' ? 'Persa' : `${c.k}/${c.n}`}</span></div><div class="bar" style="height:6px;margin-top:7px"><i style="width:${c.k / c.n * 100}%;${c.st === 'fail' ? 'background:var(--red)' : ''}"></i></div></div>`).join('')}
     <div class="xs mut" style="margin-top:8px">Le controllo io dalle spese che segni: tu pensa solo a vincerle. 😎</div>`)
     .then(() => { if(fresh.length && $('#ai-log')) burst(100, ['🏆','🔥','✨']); });
+}
+
+/* =========================================================
+   📷 Scanner: scontrini, fatture e screenshot dei pagamenti
+   La foto viene letta sul telefono: non va da nessuna parte.
+   ========================================================= */
+const ITEM_WORDS = {
+  cibo: ['caff','cornett','brioche','cappucc','espresso','panin','pizz','birra','spritz','cocktail','gelat','ristor','trattoria','pranzo','cena','coperto','tramezz','succo','aperitiv','bar ','pasticc','kebab','sushi','hamburger','menu'],
+  auto: ['benzin','gasolio','diesel','senza piombo','carburant','self service','erogator','litri','gpl','autostrad','pedaggio','parchegg'],
+  spesa: ['supermerc','alimentari','frutta','verdura','latte ','pane ','salumeria','macelleria'],
+  app: ['icloud','app store','apple music','apple tv','apple one','itunes'],
+  palestra: ['palestr','proteine','integrator','creatina'],
+};
+const nowHM = () => { const d = new Date(); return pad(d.getHours()) + ':' + pad(d.getMinutes()); };
+function titleCase(s){ return String(s).toLowerCase().replace(/(^|[\s'’-])(\p{L})/gu, (m, a, c) => a + c.toUpperCase()).replace(/icloud/gi, 'iCloud').replace(/\b(gb|tb)\b/gi, x => x.toUpperCase()); }
+function parseReceipt(raw){
+  const text = String(raw || '').replace(/\r/g, '');
+  const lines = text.split('\n').map(l => l.replace(/\s+/g, ' ').trim()).filter(Boolean);
+  const low = text.toLowerCase();
+  // ---- importo totale
+  const amtRe = /(?<![\d,.])(\d{1,3}(?:[.\s]\d{3})+|\d+)\s?[,.]\s?(\d{2})(?![\d%])/g;
+  const amountsIn = l => [...l.replace(/\b\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4}\b/g, ' ').replace(/\b\d{1,2}:\d{2}(?::\d{2})?\b/g, ' ').matchAll(amtRe)].map(m => parseFloat(m[1].replace(/[.\s]/g, '') + '.' + m[2])).filter(v => v > 0 && v < 50000);
+  const skip = /sub\s?tot|\biva\b|imponib|resto|sconto|di cui|aliquota|contante|contanti|riceviamo|ricevuto/i;
+  const pri = [/totale\s+complessivo/i, /totale\s+(euro|eur|€|documento|fattura|da\s+pagare|ordine|pagato|dovuto)/i, /importo\s+(pagato|totale|addebitato)/i, /^totale\b/i, /pagamento\s+elettronico/i, /\btotale\b/i, /\btotal\b/i, /\bimporto\b/i, /addebit|pagat|prezzo|amount/i];
+  let amount = 0;
+  outer: for(const re of pri){
+    for(let i = 0; i < lines.length; i++){
+      const l = lines[i];
+      if(!re.test(l) || skip.test(l.replace(re, ''))) continue;
+      let v = amountsIn(l); if(!v.length && lines[i + 1] && !skip.test(lines[i + 1])) v = amountsIn(lines[i + 1]);
+      if(v.length){ amount = v[v.length - 1]; break outer; }
+    }
+  }
+  if(!amount){
+    // screenshot dei pagamenti: di solito l'importo è quello con il simbolo €
+    const eu = [...text.matchAll(/(?:€\s?(\d+(?:[.,]\d{2})?)|(\d+[.,]\d{2})\s?(?:€|eur\b))/gi)].map(m => parseFloat(String(m[1] || m[2]).replace(',', '.'))).filter(v => v > 0 && v < 50000);
+    if(eu.length) amount = Math.max(...eu);
+  }
+  if(!amount){ const all = lines.filter(l => !/tel|iva|resto|cf\b|cod/i.test(l)).flatMap(amountsIn); if(all.length) amount = Math.max(...all); }
+  // ---- data
+  const MM = { gen:1, feb:2, mar:3, apr:4, mag:5, giu:6, lug:7, ago:8, set:9, ott:10, nov:11, dic:12, jan:1, may:5, jun:6, jul:7, aug:8, sep:9, oct:10, dec:12 };
+  const okD = (d, m, y) => { y = y < 100 ? 2000 + y : y; if(!(m >= 1 && m <= 12 && d >= 1 && d <= 31 && y >= 2015 && y <= 2100)) return ''; const s = `${y}-${pad(m)}-${pad(d)}`; return s > dStr(new Date(Date.now() + 2 * 864e5)) ? '' : s; };
+  let date = '', dateLine = -1, m;
+  for(let i = 0; i < lines.length && !date; i++){
+    const l = lines[i].toLowerCase();
+    if((m = l.match(/\b(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4}|\d{2})\b/)) && (date = okD(+m[1], +m[2], +m[3]))) dateLine = i;
+    else if((m = l.match(/\b(\d{1,2})\s+(gen|feb|mar|apr|mag|giu|lug|ago|set|ott|nov|dic|jan|may|jun|jul|aug|sep|oct|dec)[a-z]*\.?\s+(\d{4})\b/)) && (date = okD(+m[1], MM[m[2]], +m[3]))) dateLine = i;
+    else if((m = l.match(/\b(20\d{2})-(\d{2})-(\d{2})\b/)) && (date = okD(+m[3], +m[2], +m[1]))) dateLine = i;
+  }
+  if(!date && /\boggi\b/.test(low)){ date = todayStr(); dateLine = lines.findIndex(l => /\boggi\b/i.test(l)); }
+  if(!date && /\bieri\b/.test(low)){ const d = new Date(); d.setDate(d.getDate() - 1); date = dStr(d); dateLine = lines.findIndex(l => /\bieri\b/i.test(l)); }
+  // ---- ora (salto l'orologio in alto negli screenshot)
+  const tRe = /(?:\bore\s*|\bh\s*)?\b([01]?\d|2[0-3])[:.]([0-5]\d)(?::[0-5]\d)?\b/i;
+  const timeIn = l => { const mm = l.match(/\bore\s*([01]?\d|2[0-3])[:.]([0-5]\d)\b/i) || l.match(/\b([01]?\d|2[0-3]):([0-5]\d)(?::[0-5]\d)?\b/); return mm ? `${pad(+mm[1])}:${mm[2]}` : ''; };
+  let time = dateLine >= 0 ? timeIn(lines[dateLine]) : '';
+  if(!time) for(let i = 0; i < lines.length; i++){ if(i < 2 && lines[i].length < 16) continue; const t = timeIn(lines[i]); if(t){ time = t; break; } }
+  // ---- negozio
+  const isApple = /\bapple\b|icloud|app store|itunes/.test(low);
+  const bad = /documento|commerciale|vendita|prestazione|scontrino|fattura|ricevuta|p\.?\s?iva|partita|c\.?\s?f\.?\b|codice|tel\b|telefono|www\.|http|@|^(via|viale|v\.le|piazza|p\.za|corso|c\.so|largo)\b|cassa|operatore|^\d|euro|totale|descrizione|matricola|grazie|benvenut|^n\.|\bcap\b|pagamento|oggi|ieri|transazion|dettagli|indietro/i;
+  let name = '';
+  if(isApple){ const a = lines.find(l => /icloud\+?|apple (music|tv|one|arcade)|app store/i.test(l)); name = a ? a.replace(/[^\p{L}\p{N}+ .-]/gu, '').trim().slice(0, 40) : 'Apple'; }
+  else for(const l of lines.slice(0, 8)){ if((l.match(/\p{L}/gu) || []).length >= 3 && !bad.test(l) && !/^\d{1,2}[:.]\d{2}/.test(l)){ name = l; break; } }
+  name = titleCase(name.replace(/\b(s\.?\s?r\.?\s?l\.?s?|s\.?n\.?c\.?|s\.?a\.?s\.?|s\.?p\.?a\.?|unipersonale)\b/gi, '').replace(/[^\p{L}\p{N}&'’ .+-]/gu, '').replace(/\s+/g, ' ').replace(/[\s.,-]+$/, '').trim()).slice(0, 40);
+  // ---- luogo
+  let place = '';
+  const ai = lines.findIndex(l => /\b(via|viale|v\.le|piazza|p\.za|p\.zza|corso|c\.so|largo|vicolo|strada|loc\.|localit)/i.test(l));
+  if(ai >= 0){
+    place = titleCase(lines[ai].replace(/[^\p{L}\p{N}' ,./-]/gu, '').trim()).slice(0, 50);
+    for(const l of [lines[ai], lines[ai + 1] || '']){
+      const cm = l.match(/\b\d{5}\s+([\p{L}']+(?: [\p{L}']+){0,2})/u);
+      if(!cm) continue;
+      const city = titleCase(cm[1].replace(/\b(rm|mi|na|to|fi|bo)\b/gi, '').trim());
+      if(city && !place.toLowerCase().includes(city.toLowerCase())) place += ', ' + city;
+      break;
+    }
+  }
+  // ---- come hai pagato
+  let cardId = '';
+  for(const c of S.cards){
+    const n = String(c.name || '').toLowerCase();
+    if((n.length >= 3 && low.includes(n)) || (c.last4 && new RegExp('(?:[*x•·.]{2,}|carta[^\\n]{0,20})\\s?' + c.last4 + '\\b', 'i').test(text))){ cardId = c.id; break; }
+  }
+  if(!cardId){
+    if(/contant/.test(low) && !/pagamento elettronico|carta|pos\b/.test(low)) cardId = '__cash';
+    else if(/pagamento elettronico|bancomat|pagobancomat|\bpos\b|\bcarta\b|visa|mastercard|maestro|amex|american express|contactless|apple pay|google pay|debito|credito/.test(low)) cardId = '__pos';
+  }
+  // ---- categoria
+  let cat = guessCat(name);
+  if(!cat) for(const [c, ws] of Object.entries(ITEM_WORDS)) if(ws.some(w => low.includes(w))){ cat = c; break; }
+  const source = /fattura/.test(low) ? 'fattura' : isApple || /transazion|apple pay|wallet/.test(low) ? 'screenshot' : 'scontrino';
+  return { amount, date, time, name, place, cardId, cat: cat || 'altro', source };
+}
+function enhanceCanvas(c){
+  // bianco e nero + contrasto: aiuta a leggere gli scontrini stropicciati
+  const x = c.getContext('2d'), im = x.getImageData(0, 0, c.width, c.height), d = im.data;
+  let lo = 255, hi = 0; const g = new Uint8Array(d.length / 4);
+  for(let i = 0, j = 0; i < d.length; i += 4, j++){ const v = d[i] * .299 + d[i + 1] * .587 + d[i + 2] * .114; g[j] = v; if(v < lo) lo = v; if(v > hi) hi = v; }
+  const k = 255 / Math.max(1, hi - lo);
+  for(let i = 0, j = 0; i < d.length; i += 4, j++){ const v = Math.max(0, Math.min(255, (g[j] - lo) * k)); d[i] = d[i + 1] = d[i + 2] = v; }
+  x.putImageData(im, 0, 0); return c;
+}
+function receiptScan(){
+  let inp = document.getElementById('rc-file');
+  if(!inp){
+    inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*,application/pdf,.pdf'; inp.id = 'rc-file'; inp.style.display = 'none';
+    inp.addEventListener('change', () => { const f = inp.files[0]; inp.value = ''; if(f) readReceipt(f); });
+    document.body.appendChild(inp);
+  }
+  inp.click();
+}
+async function readReceipt(file){
+  openModal(`<div class="scan-wrap"><div class="scan-doc"><i></i><i></i><i style="width:55%"></i><i></i><i style="width:40%"></i><i></i><b></b><div class="scan-line"></div></div>
+    <h3 style="font-size:19px;margin-top:18px">📷 Leggo lo scontrino…</h3><div class="sm mut" id="rc-info" style="margin-top:6px;min-height:20px">Preparo la foto</div>
+    <div class="bar" style="margin-top:14px;height:8px"><i id="rc-bar" style="width:4%;transition:width .3s"></i></div>
+    <div class="xs mut" style="margin-top:12px">🔒 La foto resta sul telefono: non la vede nessuno.</div></div>`);
+  const info = $('#rc-info'), bar = $('#rc-bar');
+  const prog = (p, t) => { if(bar) bar.style.width = Math.max(4, Math.round(p * 100)) + '%'; if(t && info) info.textContent = t; };
+  let text = '';
+  try{
+    if(/^image\//.test(file.type) || /\.(jpe?g|png|heic|heif|webp)$/i.test(file.name)){
+      prog(.08, 'Sistemo la foto…');
+      const c = enhanceCanvas(await imageToCanvas(file));
+      text = await ocrCanvases([c], null, p => prog(.1 + p * .85, `🔍 Leggo le scritte… ${Math.round(p * 100)}%`));
+    } else {
+      prog(.1, 'Apro il PDF…');
+      const lib = await loadPdfJs();
+      const pdf = await lib.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
+      for(let i = 1; i <= Math.min(pdf.numPages, 3); i++){
+        const tc = await (await pdf.getPage(i)).getTextContent();
+        text += tc.items.map(it => it.str + (it.hasEOL ? '\n' : ' ')).join('') + '\n';
+      }
+      if(!parseReceipt(text).amount) text = await ocrCanvases((await pdfToCanvases(pdf, 2)).map(enhanceCanvas), null, p => prog(.15 + p * .8, `🔍 È una scansione, la leggo… ${Math.round(p * 100)}%`));
+    }
+  }catch(e){
+    if(info) info.innerHTML = '⚠️ Non riesco a leggerlo (la prima volta serve internet).';
+    setTimeout(() => quickForm({}), 1600); return;
+  }
+  prog(1, 'Fatto!');
+  const r = parseReceipt(text);
+  setTimeout(() => {
+    quickForm({ amount: r.amount ? r.amount.toFixed(2).replace('.', ',') : '', date: r.date || todayStr(), time: r.time, name: r.name, place: r.place, cardId: r.cardId, cat: r.cat, scanned: r });
+    const miss = [!r.amount && 'importo', !r.date && 'data'].filter(Boolean);
+    toast(miss.length ? `🧾 Letto! Non ho trovato: ${miss.join(' e ')}. Completa tu e premi Salva` : '🧾 Letto! Controlla e premi Salva', 3200);
+  }, 350);
 }
 
 /* ---- da quando usi l'app (serve per medie e grafico) ---- */
