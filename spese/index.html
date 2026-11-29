@@ -279,6 +279,7 @@ function vHome(){
     <div class="mut sm">${M === cur ? 'Questo mese spendi' : 'In questo mese spendi'}</div>
     <div class="amt">${eur(tot)}</div>
     <div class="sm ${delta > 0.005 ? '' : 'mut'}" style="${delta > 0.005 ? 'color:var(--red)' : delta < -0.005 ? 'color:var(--a1)' : ''}">${Math.abs(delta) < 0.005 ? 'Uguale al mese prima' : (delta > 0 ? '▲ ' : '▼ ') + eur(Math.abs(delta)) + ' rispetto al mese prima'}</div>
+    ${tot ? `<button class="btn sm" style="margin-top:12px" data-act="why-month" data-m="${M}">🔍 Perché così tanto?</button>` : ''}
     ${budget ? `<div style="margin-top:14px"><div class="row between xs mut" style="margin-bottom:6px"><span>Limite spese fisse</span><span>${eur(tot)} / ${eur(budget)}</span></div><div class="bar"><i style="width:${Math.min(100, tot/budget*100)}%;${tot > budget ? 'background:var(--red)' : ''}"></i></div></div>` : ''}
   </div>
   <div class="grid2">
@@ -812,6 +813,30 @@ function goalForm(){
     <button class="btn pri full" style="margin-top:16px" data-act="goal-save">Salva</button>`);
 }
 
+/* ---------- perché ho speso così tanto questo mese ---------- */
+function whyMonth(M){
+  const P = addM(M, -1);
+  const rows = S.items.map(it => ({ it, v: chargeIn(it, M), p: chargeIn(it, P) })).filter(r => r.v > 0).sort((a,b) => b.v - a.v);
+  const tot = rows.reduce((s,r) => s + r.v, 0), prevTot = monthTotal(P);
+  const ex = rows.filter(r => isExtra(r.it)), fx = rows.filter(r => !isExtra(r.it));
+  const exT = ex.reduce((s,r) => s + r.v, 0), fxT = fx.reduce((s,r) => s + r.v, 0);
+  const top = rows.slice(0, 3), topT = top.reduce((s,r) => s + r.v, 0);
+  // cosa c'è in più rispetto al mese prima
+  const diff = rows.filter(r => r.v - r.p > 0.5).map(r => ({ ...r, d: r.v - r.p })).sort((a,b) => b.d - a.d).slice(0, 5);
+  const mName = mLabel(M).toLowerCase(), pName = MESI[ymParse(P).m - 1].toLowerCase();
+  const row = r => { const cd = card(r.it.cardId); const d = r.it.date ? Number(String(r.it.date).slice(8,10)) : r.it.day; return `<button class="item" data-edit="${r.it.id}"><div class="ico">${cat(r.it.cat)[1]}</div><div class="grow"><b>${esc(r.it.name)}</b><div class="row wrap" style="gap:6px;margin-top:4px"><span class="cardtag"><span class="dot" style="width:8px;height:8px;border-radius:3px;background:${cd.color}"></span>${esc(cd.name)}</span>${d ? `<span class="xs mut">il ${d}</span>` : ''}<span class="xs mut">${Math.round(r.v / tot * 100)}%</span></div><div class="bar" style="height:5px;margin-top:6px"><i style="width:${r.v / rows[0].v * 100}%"></i></div></div><div class="price">${eur(r.v)}</div></button>`; };
+  let why = [];
+  if(top.length) why.push(`Le ${top.length === 1 ? 'voce più grossa è' : top.length + ' voci più grosse fanno'} <b>${eur(topT)}</b> (${Math.round(topT / tot * 100)}% del totale): ${top.map(r => esc(r.it.name)).join(', ')}.`);
+  if(exT) why.push(`Spese una tantum (acquisti, uscite…): <b>${eur(exT)}</b>. Spese fisse: <b>${eur(fxT)}</b>.`);
+  if(prevTot && tot - prevTot > 0.5) why.push(`Hai speso <b>${eur(tot - prevTot)}</b> in più di ${pName}${diff.length ? ', soprattutto per: ' + diff.map(r => `${esc(r.it.name)} (+${eur(r.d)})`).join(', ') : ''}.`);
+  else if(prevTot && prevTot - tot > 0.5) why.push(`Hai speso <b>${eur(prevTot - tot)}</b> in meno di ${pName}. 👍`);
+  openModal(`<h3 style="font-size:20px">🔍 Perché ${eur(tot)} a ${mName}</h3>
+    <div class="card sm" style="margin:12px 0;background:var(--card2);line-height:1.5">${why.map(w => `<div style="margin:4px 0">• ${w}</div>`).join('')}</div>
+    ${ex.length ? `<div class="row between" style="margin:14px 0 4px"><b>🛍️ Spese</b><b>${eur(exT)}</b></div>${ex.map(row).join('')}` : ''}
+    ${fx.length ? `<div class="row between" style="margin:18px 0 4px"><b>🔁 Spese fisse</b><b>${eur(fxT)}</b></div>${fx.map(row).join('')}` : ''}
+    <div class="row between" style="margin-top:14px;padding-top:10px;border-top:1px solid var(--line)"><b>Totale ${mName}</b><b style="font-size:20px">${eur(tot)}</b></div>
+    <div class="xs mut" style="margin-top:6px">Tocca una voce per modificarla. Le spese che non segni nell'app qui non ci sono.</div>`);
+}
 /* ---------- quanto escono davvero in 12 mesi + dettaglio ---------- */
 const item12 = it => Array.from({ length: 12 }, (_, i) => chargeIn(it, addM(ym(new Date()), i))).reduce((a,b) => a + b, 0);
 const fixed12 = () => S.items.filter(it => !isExtra(it)).reduce((s,it) => s + item12(it), 0);
@@ -910,6 +935,7 @@ document.addEventListener('click', e => {
     case 'bal-edit': balanceForm(); break;
     case 'calc': openCalc(); break;
     case 'why-year': whyYear(); break;
+    case 'why-month': whyMonth(D.m); break;
     case 'bal-save': {
       const v = $('#b-amount').value.trim(); if(v === ''){ toast('Scrivi il saldo'); break; }
       S.balance = { amount: num(v), date: $('#b-date').value || todayStr() }; save(); closeModal(); render(); toast('🏦 Saldo aggiornato'); break; }
