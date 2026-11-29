@@ -65,6 +65,14 @@ h3{margin:0;font-size:16px;font-weight:800}
 .nav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10.5px;font-weight:700;color:var(--mut);padding:4px 0}
 .nav button .e{font-size:22px;filter:grayscale(1);opacity:.6}
 .nav button.on{color:var(--txt)}.nav button.on .e{filter:none;opacity:1}
+.fab2{position:fixed;right:24px;bottom:calc(var(--sb) + 152px);width:46px;height:46px;border-radius:16px;background:var(--card2);border:1px solid var(--line);font-size:22px;z-index:25;box-shadow:0 8px 24px rgba(0,0,0,.4)}
+.calc-disp{background:var(--bg);border:1px solid var(--line);border-radius:16px;padding:12px 14px;text-align:right;margin:12px 0}
+.calc-disp .ex{font-size:15px;color:var(--mut);min-height:20px;word-break:break-all}
+.calc-disp .res{font-size:36px;font-weight:900;word-break:break-all}
+.calc-keys{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.calc-keys button{height:56px;border-radius:14px;background:var(--card2);border:1px solid var(--line);font-size:22px;font-weight:700}
+.calc-keys button.op{color:var(--a1)}
+.calc-keys button.eq{background:var(--grad);color:#04211a;border:0}
 .fab{position:fixed;right:18px;bottom:calc(var(--sb) + 84px);width:58px;height:58px;border-radius:20px;background:var(--grad);color:#04211a;font-size:30px;font-weight:700;box-shadow:0 10px 30px rgba(25,227,161,.35);z-index:25}
 .modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:50;display:flex;align-items:flex-end;animation:fade .2s}
 .modal{background:var(--card);width:100%;max-height:92vh;overflow:auto;border-radius:24px 24px 0 0;padding:20px 18px calc(var(--sb) + 20px);border-top:1px solid var(--line);animation:up .25s ease-out}
@@ -133,6 +141,12 @@ let S = load();
 if(!S.seedBenzina){
   S.items.push({ id:'benzina1', name:'Benzina (media)', amount:170, freq:'mensile', cat:'auto', cardId:'', day:'', start:'2026-11', months:12, end:'', notes:'Media da novembre 2026: 5 rifornimenti, 167 € in tutto (45+17+29+34+42), circa 1 a settimana, prezzo 1,90-2,00 €/L', active:true });
   S.seedBenzina = true; save();
+}
+// 29/11/2026: dashcam comprata (spesa extra) e saldo del conto dopo l'acquisto (aggiunti una volta sola)
+if(!S.seedDashcam){
+  S.items.push({ id:'dashcam1', name:'Dashcam per la macchina', amount:475, freq:'una', cat:'auto', cardId:'', day:29, start:'2026-11', date:'2026-11-29', months:1, end:'', notes:'', active:true });
+  S.balance = { amount: 301, date: '2026-11-29' };
+  S.seedDashcam = true; save();
 }
 let TAB = 'home';
 let viewMonth = null;
@@ -268,7 +282,7 @@ function vHome(){
   </div>
   <div class="grid2">
     <div class="mini"><b>${eur(avg)}</b><span>Media al mese (annuali divisi per 12)</span></div>
-    <div class="mini"><b>${eur(avg*12)}</b><span>All'anno, più o meno</span></div>
+    <div class="mini"><b>${eur(fixed12())}</b><span>Nei prossimi 12 mesi</span></div>
     <div class="mini"><b>${items.length}</b><span>Addebiti questo mese</span></div>
     <div class="mini"><b>${eur(residuo)}</b><span>Ancora da pagare in rate</span></div>
   </div>
@@ -434,8 +448,8 @@ function moneyCard(M){
     <div class="row between" style="padding-top:10px;border-top:1px solid var(--line)"><span>Ti restano questo mese</span><b style="font-size:21px;${rest < 0 ? 'color:var(--red)' : ''}">${eur(rest)}</b></div>
     <div style="margin-top:10px;padding-top:8px;border-top:1px solid var(--line)">
       ${R('All\'anno entrano', eur(yi))}
-      ${R('All\'anno escono (spese fisse)', eur(avgF * 12))}
-      ${R('Restano all\'anno, prima delle spese extra', eur(yi - avgF * 12), yi - avgF * 12 < 0 ? 'color:var(--red)' : 'color:var(--a1)')}
+      ${R('Nei prossimi 12 mesi escono (spese fisse) <button class="btn sm" style="padding:3px 8px;margin-left:4px" data-act="why-year">🔍 Perché?</button>', eur(fixed12()))}
+      ${R('Restano all\'anno, prima delle spese extra', eur(yi - fixed12()), yi - fixed12() < 0 ? 'color:var(--red)' : 'color:var(--a1)')}
     </div>
   </div>`;
 }
@@ -781,9 +795,66 @@ function goalForm(){
     <button class="btn pri full" style="margin-top:16px" data-act="goal-save">Salva</button>`);
 }
 
+/* ---------- quanto escono davvero in 12 mesi + dettaglio ---------- */
+const item12 = it => Array.from({ length: 12 }, (_, i) => chargeIn(it, addM(ym(new Date()), i))).reduce((a,b) => a + b, 0);
+const fixed12 = () => S.items.filter(it => !isExtra(it)).reduce((s,it) => s + item12(it), 0);
+function whyYear(){
+  const rows = S.items.filter(it => !isExtra(it)).map(it => ({ it, y: item12(it) })).sort((a,b) => b.y - a.y);
+  const tot = rows.reduce((s,r) => s + r.y, 0), cur = ym(new Date());
+  openModal(`<h3 style="font-size:20px">🔍 Da dove arrivano ${eur(tot)}</h3>
+    <div class="xs mut" style="margin-top:4px">Quanto paghi per ogni voce da ${mLabel(cur).toLowerCase()} a ${mLabel(addM(cur, 11)).toLowerCase()}. Le rate contano solo per i mesi che restano davvero. Togli la spunta a una voce per vedere i conti senza (es. una rata che non paghi tu).</div>
+    <div style="margin-top:10px">${rows.map(({ it, y }) => { const r = rataInfo(it); const off = it.active === false; return `<div class="item"><input type="checkbox" data-toggle="${it.id}" ${off ? '' : 'checked'} style="width:22px;height:22px;-webkit-appearance:checkbox;appearance:auto;flex-shrink:0"><div class="grow" style="${off ? 'opacity:.45' : ''}"><b>${esc(it.name)}</b><div class="xs mut">${eur(num(it.amount))} ${freqShort(it)}${r ? ` · ancora ${Math.min(12, r.left + 1)} rate da qui` : ''}</div></div><div class="price" style="${off ? 'opacity:.45;text-decoration:line-through' : ''}">${eur(off ? Array.from({ length: 12 }, (_, i) => chargeIn({ ...it, active: true }, addM(cur, i))).reduce((a,b) => a + b, 0) : y)}<div class="xs mut" style="font-weight:600">in 12 mesi</div></div></div>`; }).join('') || '<div class="empty">Nessuna spesa fissa.</div>'}</div>
+    <div class="row between" style="margin-top:12px;padding-top:10px;border-top:1px solid var(--line)"><b>Totale 12 mesi</b><b style="font-size:20px">${eur(tot)}</b></div>
+    <div class="xs mut" style="margin-top:4px">In media ${eur(tot / 12)} al mese.</div>`);
+  document.querySelectorAll('[data-toggle]').forEach(cb => cb.addEventListener('change', () => { const it = S.items.find(x => x.id === cb.dataset.toggle); if(it){ it.active = cb.checked; save(); render(); whyYear(); } }));
+}
+/* ---------- calcolatrice ---------- */
+let CALC = { ex: '', last: '' };
+function calcEval(ex){
+  const toks = String(ex).replace(/×/g, '*').replace(/÷/g, '/').replace(/−/g, '-').replace(/,/g, '.').match(/\d*\.?\d+%?|[-+*/()]/g) || [];
+  let i = 0;
+  const peek = () => toks[i], next = () => toks[i++];
+  function prim(){
+    const t = next();
+    if(t === '(') { const v = expr(); if(peek() === ')') next(); return { v, pct: false }; }
+    if(t === '-') { const p = prim(); return { v: -p.v, pct: p.pct }; }
+    if(t === '+') return prim();
+    if(t && /\d/.test(t)) return t.endsWith('%') ? { v: parseFloat(t) / 100, pct: true } : { v: parseFloat(t), pct: false };
+    throw new Error('sintassi');
+  }
+  function term(){ const a = prim(); let v = a.v, pct = a.pct; while(peek() === '*' || peek() === '/'){ const o = next(), r = prim().v; v = o === '*' ? v * r : v / r; pct = false; } return { v, pct }; }
+  // come la calcolatrice dell'iPhone: 475 + 10% = 475 + 47,5
+  function expr(){ let v = term().v; while(peek() === '+' || peek() === '-'){ const o = next(), b = term(), r = b.pct ? v * b.v : b.v; v = o === '+' ? v + r : v - r; } return v; }
+  const v = expr();
+  if(i < toks.length || !isFinite(v)) throw new Error('sintassi');
+  return Math.round(v * 1e8) / 1e8;
+}
+const calcFmt = v => v.toLocaleString('it-IT', { maximumFractionDigits: 6 });
+function calcDraw(){
+  const d = $('#calc-ex'), r = $('#calc-res'); if(!d) return;
+  d.textContent = CALC.last || '';
+  let prev = '';
+  try{ prev = CALC.ex ? calcFmt(calcEval(CALC.ex)) : '0'; }catch(e){ prev = CALC.ex.replace(/\*/g, '×') || '0'; }
+  r.textContent = CALC.ex ? CALC.ex : '0';
+  $('#calc-prev').textContent = CALC.ex && /[-+×÷*/%(]/.test(CALC.ex) ? '= ' + prev : '';
+}
+function openCalc(){
+  const K = ['C','(',')','÷','7','8','9','×','4','5','6','−','1','2','3','+','%','0',',','='];
+  openModal(`<div class="row between"><h3 style="font-size:20px">🧮 Calcolatrice</h3><button class="btn sm" data-calc="⌫">⌫</button></div>
+    <div class="calc-disp"><div class="ex" id="calc-ex"></div><div class="res" id="calc-res">0</div><div class="sm mut" id="calc-prev" style="min-height:18px"></div></div>
+    <div class="calc-keys">${K.map(k => `<button class="${'÷×−+%()'.includes(k) ? 'op' : k === '=' ? 'eq' : ''}" data-calc="${k}">${k}</button>`).join('')}</div>`);
+  calcDraw();
+}
+function calcKey(k){
+  if(k === 'C'){ CALC = { ex: '', last: '' }; }
+  else if(k === '⌫'){ CALC.ex = CALC.ex.slice(0, -1); }
+  else if(k === '='){ try{ const v = calcEval(CALC.ex); CALC.last = CALC.ex + ' ='; CALC.ex = String(v).replace('.', ','); }catch(e){ toast('Conto non valido'); } }
+  else { CALC.ex += k; }
+  calcDraw();
+}
 function render(){
   const v = { home: vHome, list: vList, goal: vGoal, conto: vConto, cards: vCards }[TAB] || vHome;
-  $('#app').innerHTML = v() + `<button class="fab" data-act="new">＋</button>`;
+  $('#app').innerHTML = v() + `<button class="fab2" data-act="calc" aria-label="Calcolatrice">🧮</button><button class="fab" data-act="new">＋</button>`;
   const tabs = [['home','📊','Riepilogo'],['list','🧾','Spese'],['goal','🎯','Obiettivo'],['conto','🏦','Conto'],['cards','💳','Carte']];
   $('#nav').innerHTML = tabs.map(([k,e,l]) => `<button class="${TAB === k ? 'on' : ''}" data-tab="${k}"><span class="e">${e}</span>${l}</button>`).join('');
   const b = $('#budget'); if(b) b.addEventListener('change', () => { S.budget = num(b.value); save(); });
@@ -793,9 +864,10 @@ function render(){
 function go(t){ TAB = t; render(); window.scrollTo(0,0); }
 
 document.addEventListener('click', e => {
-  const t = e.target.closest('[data-act],[data-tab],[data-edit],[data-filter],[data-group],[data-color]');
+  const t = e.target.closest('[data-act],[data-tab],[data-edit],[data-filter],[data-group],[data-color],[data-calc]');
   if(!t) return;
   const D = t.dataset;
+  if(D.calc){ calcKey(D.calc); return; }
   if(D.tab){ go(D.tab); return; }
   if(D.edit){ itemForm(D.edit); return; }
   if(D.filter){ listFilter = D.filter; render(); return; }
@@ -818,6 +890,8 @@ document.addEventListener('click', e => {
       save(); closeModal(); viewMonth = date.slice(0,7); TAB = TAB === 'conto' ? 'conto' : 'home'; render(); toast(`🎁 +${eur(amount)} aggiunti alle entrate`); break; }
     case 'xinc-del': if(confirm('Eliminare questa entrata?')){ S.extraIncome = S.extraIncome.filter(x => x.id !== D.id); save(); render(); } break;
     case 'bal-edit': balanceForm(); break;
+    case 'calc': openCalc(); break;
+    case 'why-year': whyYear(); break;
     case 'bal-save': {
       const v = $('#b-amount').value.trim(); if(v === ''){ toast('Scrivi il saldo'); break; }
       S.balance = { amount: num(v), date: $('#b-date').value || todayStr() }; save(); closeModal(); render(); toast('🏦 Saldo aggiornato'); break; }
