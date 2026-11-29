@@ -299,6 +299,17 @@ input.flash{animation:flashSel 1.2s .2s}
 body.big #app,body.big .nav,body.big .dial-items,body.big .toast{zoom:1.13}
 body.big .modal{zoom:1.1;max-height:83vh}
 body.big .modal.chat{height:80vh;height:80dvh}
+/* ===== come ti entrano i soldi ===== */
+.ityp{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.ityp button{display:flex;align-items:center;gap:9px;background:var(--card2);border:1.5px solid var(--line);border-radius:14px;padding:11px 10px;text-align:left;transition:border-color .2s,background .2s,transform .15s}
+.ityp button:active{transform:scale(.97)}
+.ityp button .ie{font-size:22px;line-height:1}
+.ityp button b{display:block;font-size:14px;line-height:1.15}
+.ityp button small{display:block;color:var(--mut);font-size:11.5px;margin-top:2px;line-height:1.2}
+.ityp button.on{border-color:var(--a1);background:rgba(25,227,161,.12)}
+.it-sec{display:none}
+.it-sec.show{display:block;animation:itIn .3s ease both}
+@keyframes itIn{from{opacity:0;transform:translateY(6px)}}
 /* ===== Resto: apertura, X rosse, tutorial ===== */
 #splash{position:fixed;inset:0;z-index:9999;background:radial-gradient(120% 80% at 50% 40%,#08182a 0%,#03060e 62%);display:flex;flex-direction:column;align-items:center;justify-content:center;padding-bottom:7vh;transition:opacity .5s ease,transform .5s ease}
 #splash.bye{opacity:0;transform:scale(1.05);pointer-events:none}
@@ -308,7 +319,7 @@ body.big .modal.chat{height:80vh;height:80dvh}
 .sp-logo{position:absolute;inset:0;width:100%;height:100%;-webkit-mask-image:radial-gradient(circle at 50% 50%,#000 60%,transparent 71%);mask-image:radial-gradient(circle at 50% 50%,#000 60%,transparent 71%);animation:spLogo 1s cubic-bezier(.2,1.25,.35,1) .08s both}
 @keyframes spLogo{from{opacity:0;transform:scale(.5) rotate(-16deg);filter:blur(10px) brightness(2.2)}60%{filter:blur(0) brightness(1.3)}to{opacity:1;transform:none;filter:none}}
 .sp-ring{position:absolute;left:-9%;top:-9%;width:118%;height:118%;transform:rotate(-90deg);overflow:visible}
-.sp-ring circle{fill:none;stroke:url(#spg);stroke-width:1.5;stroke-linecap:round;stroke-dasharray:100;stroke-dashoffset:100;transform-box:fill-box;transform-origin:center;filter:drop-shadow(0 0 2.5px rgba(61,255,154,.9));animation:spRing 1s cubic-bezier(.6,0,.25,1) .12s forwards,spRingOut .55s ease 1.15s forwards}
+.sp-ring circle{fill:none;stroke:url(#spg);stroke-width:1.5;stroke-linecap:round;stroke-dasharray:100;stroke-dashoffset:100;transform-box:fill-box;transform-origin:center;filter:drop-shadow(0 0 2.5px rgba(61,255,154,.9));animation:spRing 1s cubic-bezier(.6,0,.25,1) .12s forwards,spRingOut .6s ease 1.65s forwards}
 @keyframes spRing{to{stroke-dashoffset:0}}
 @keyframes spRingOut{to{opacity:0;transform:scale(1.12)}}
 .sp-word{width:min(48vw,200px);margin-top:26px;animation:spWord .75s cubic-bezier(.2,1,.3,1) .5s both}
@@ -349,7 +360,7 @@ body.big .modal.chat{height:80vh;height:80dvh}
 <script>
 (function(){
   var sp = document.getElementById('splash'); if(!sp) return;
-  var ms = (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) ? 600 : 1750, gone = false;
+  var ms = (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) ? 600 : 2300, gone = false;
   window.SPLASH_END = Date.now() + ms;
   function bye(){ if(gone) return; gone = true; window.SPLASH_END = Date.now(); sp.classList.add('bye'); setTimeout(function(){ sp.remove(); }, 520); }
   sp.addEventListener('click', bye); setTimeout(bye, ms);
@@ -463,7 +474,8 @@ const MESI = ['Gennaio','Febbraio','Marzo','Aprile','Maggio','Giugno','Luglio','
 const mLabel = s => { const { y, m } = ymParse(s); return `${MESI[m-1]} ${y}`; };
 const mShort = s => { const { y, m } = ymParse(s); return `${MESI[m-1].slice(0,3).toLowerCase()} ${String(y).slice(2)}`; };
 const eur = v => S.privacy ? '•••,•• €' : (Math.round(v*100)/100).toLocaleString('it-IT', { style:'currency', currency:'EUR' });
-const uid = () => Math.random().toString(36).slice(2,10);
+const uid = () => Date.now().toString(36) + '_' + Math.random().toString(36).slice(2,7);
+const createdAt = x => { const p = String(x && x.id || '').split('_'); return p.length > 1 ? parseInt(p[0], 36) || 0 : 0; };
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const num = v => { const n = parseFloat(String(v).replace(/\s/g,'').replace(',','.')); return isNaN(n) ? 0 : n; };
 const cat = id => CATS.find(c => c[0] === id) || CATS[CATS.length-1];
@@ -738,20 +750,25 @@ const todayStr = () => { const d = new Date(); return `${d.getFullYear()}-${pad(
 const depIn = m => (S.deposits || []).filter(d => String(d.date).slice(0,7) === m).reduce((s,d) => s + num(d.amount), 0);
 const R = (l, v, st) => `<div class="row between" style="margin:9px 0"><span class="mut">${l}</span><b style="${st || ''}">${v}</b></div>`;
 function moneyCard(M){
-  const inc = incomeIn(M), fx = fixedIn(M), ex = extraIn(M), rest = inc - fx - ex, avgF = fixedAvg(), yi = num(S.income) * 12;
+  const inc = incomeIn(M), fx = fixedIn(M), ex = extraIn(M), rest = inc - fx - ex, avgF = fixedAvg(), yi = num(S.income) * 12, NS = noSal(), CI = NS ? contoInfo() : null;
   return `<div class="card" id="t-money">
-    <div class="row between"><b>💶 Entrate e uscite</b><div class="row" style="gap:6px"><button class="btn sm" data-act="payslip-quick" data-m="${M}">📄 Busta</button><button class="btn sm" data-act="income-edit" data-m="${M}">✏️</button></div></div>
+    <div class="row between"><b>💶 Entrate e uscite</b><div class="row" style="gap:6px">${incType() === 'stip' ? `<button class="btn sm" data-act="payslip-quick" data-m="${M}">📄 Busta</button>` : ''}<button class="btn sm" data-act="income-edit" data-m="${M}">✏️</button></div></div>
     <div class="grid2" style="margin:12px 0 0">
-      <div><div class="xs mut">ENTRANO</div><b style="font-size:21px;color:var(--a1)" data-count="${inc}">${eur(inc)}</b><div class="xs mut">${S.payslips && S.payslips[M] ? '📄 busta ' + eur(S.payslips[M].netto) + ' + bonus' : S.incomeMonths[M] !== undefined ? 'cifra reale del mese' : 'media stimata'}${extraIncIn(M) ? ' · 🎁 +' + eur(extraIncIn(M)) : ''}</div></div>
+      <div><div class="xs mut">ENTRANO</div><b style="font-size:21px;color:var(--a1)" data-count="${inc}">${eur(inc)}</b><div class="xs mut">${NS ? (extraIncIn(M) ? 'regali e soldi in più' : 'nessuna entrata fissa') : (S.payslips && S.payslips[M] ? '📄 busta ' + eur(S.payslips[M].netto) + ' + bonus' : S.incomeMonths[M] !== undefined ? 'cifra reale del mese' : 'media stimata') + (extraIncIn(M) ? ' · 🎁 +' + eur(extraIncIn(M)) : '')}</div></div>
       <div><div class="xs mut">ESCONO</div><b style="font-size:21px;color:var(--red)" data-count="${fx + ex}">${eur(fx + ex)}</b><div class="xs mut">fisse ${eur(fx)} · extra ${eur(ex)}</div></div>
     </div>
     ${(S.extraIncome || []).filter(x => String(x.date).slice(0,7) === M).map(x => `<div class="row between sm" style="margin:6px 0"><span>🎁 ${esc(x.note || 'Soldi in più')} <span class="xs mut">${esc(String(x.date).split('-').reverse().join('/'))}</span></span><span class="row" style="gap:8px"><b style="color:var(--a1)">+${eur(num(x.amount))}</b><button class="btn sm danger" style="padding:4px 9px" data-act="xinc-del" data-id="${x.id}">✕</button></span></div>`).join('')}
+    ${NS ? `<button class="btn sm full" style="margin:10px 0 0" data-act="xinc-new">🎁 Ho ricevuto dei soldi</button>
+    <div class="row between" style="margin-top:12px;padding-top:10px;border-top:1px solid var(--line)">${CI ? `<span>Soldi che hai adesso <span class="xs mut">(stima)</span></span><b style="font-size:21px;${CI.est < 0 ? 'color:var(--red)' : ''}">${eur(CI.est)}</b>` : `<button class="btn pri sm full" data-act="bal-edit">💶 Scrivi quanti soldi hai adesso</button>`}</div>
+    ${CI ? `<button class="btn ghost sm full" style="margin-top:4px" data-act="bal-edit">🔄 Aggiorna quanti soldi hai</button>` : ''}
+    <div style="margin-top:10px;padding-top:8px;border-top:1px solid var(--line)">${R('Nei prossimi 12 mesi escono (spese fisse) <button class="btn sm" style="padding:3px 8px;margin-left:4px" data-act="why-year">🔍 Perché?</button>', eur(fixed12()))}</div>` : `
     <div class="row between" style="padding-top:10px;border-top:1px solid var(--line)"><span>${rest < 0 ? 'Questo mese sei sotto di' : 'Ti restano questo mese'}</span><b style="font-size:21px;${rest < 0 ? 'color:var(--red)' : ''}" data-count="${Math.abs(rest)}">${eur(Math.abs(rest))}</b></div>
     <div style="margin-top:10px;padding-top:8px;border-top:1px solid var(--line)">
-      ${R('All\'anno entrano, più o meno', S.privacy ? '~ •••• €' : '~ ' + (Math.round(yi / 1000) * 1000).toLocaleString('it-IT', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }))}
+      ${R('All\'anno entrano, più o meno', S.privacy ? '~ •••• €' : '~ ' + (yi >= 5000 ? Math.round(yi / 1000) * 1000 : Math.round(yi / 10) * 10).toLocaleString('it-IT', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }))}
       ${R('Nei prossimi 12 mesi escono (spese fisse) <button class="btn sm" style="padding:3px 8px;margin-left:4px" data-act="why-year">🔍 Perché?</button>', eur(fixed12()))}
       ${R('Restano all\'anno, prima delle spese extra', eur(yi - fixed12()), yi - fixed12() < 0 ? 'color:var(--red)' : 'color:var(--a1)')}
     </div>
+    `}
   </div>`;
 }
 function extrasBody(M){
@@ -808,8 +825,14 @@ async function pastePay(){
 function incomeForm(M){
   const ps = M && S.payslips ? S.payslips[M] : null;
   const bonus = S.bonus !== undefined ? S.bonus : 200;
+  const ty = incType(), ns = ty === 'var' || ty === 'none';
   openModal(`<h3 style="font-size:20px">💶 Entrate</h3>
-    <label>Stipendio medio al mese (con i bonus)</label><input id="i-avg" inputmode="decimal" value="${esc(S.income)}">
+    <label>Come ti entrano i soldi?</label>${incTypeChips('inc-t', ty)}
+    <div class="it-sec ${ty === 'pag' ? 'show' : ''}" data-for="pag"><label>Quanto ti danno al mese?</label><input id="i-pag" inputmode="decimal" placeholder="Es. 50" value="${ty === 'pag' && num(S.income) ? esc(S.income) : ''}">
+      <label>In che giorno? (facoltativo)</label><input id="i-pday" inputmode="numeric" placeholder="Es. 1" value="${ty === 'pag' ? esc(S.payDay) : ''}"></div>
+    <div class="it-sec ${ns ? 'show' : ''}" data-for="var none"><div class="card" style="margin:14px 0 0;background:var(--card2);line-height:1.5">👍 Va benissimo anche senza stipendio.<div class="xs mut" style="margin-top:6px">Quando ricevi dei soldi (regali, lavoretti…) premi <b>＋ → Soldi in più</b>. In <b>Conto</b> scrivi quanti soldi hai: così Spiccio ti dice quanto puoi spendere al giorno.</div></div></div>
+    <div class="it-sec ${ty === 'stip' ? 'show' : ''}" data-for="stip">
+    <label>Stipendio medio al mese (con i bonus)</label><input id="i-avg" inputmode="decimal" value="${num(S.income) && ty === 'stip' ? esc(S.income) : ''}" placeholder="Es. 1400">
     <div class="xs mut" style="margin-top:6px">Lo uso per i calcoli di ogni mese e dell'anno.</div>
     ${M ? `<label>Quanto hai preso davvero ${aMe(mLabel(M).toLowerCase())}? (vuoto = usa la media)</label><input id="i-month" inputmode="decimal" value="${S.incomeMonths[M] !== undefined ? esc(S.incomeMonths[M]) : ''}">
     <div class="card" style="margin:16px 0 0;background:var(--card2)">
@@ -824,6 +847,7 @@ function incomeForm(M){
       </div>
       <div id="i-tot" class="sm" style="margin-top:10px;font-weight:700"></div>
     </div>` : ''}
+    </div>
     <button class="btn pri full" style="margin-top:16px" data-act="income-save" data-m="${M || ''}">Salva</button>`);
   if(!M) return;
   const upd = () => {
@@ -980,18 +1004,18 @@ const dStr = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}
 function contoInfo(){
   const b = S.balance; if(!b) return null;
   const from = b.date, to = todayStr(), mv = [];
-  const inRange = d => d > from && d <= to;
+  const inRange = (d, x) => (d > from && d <= to) || !!(x && d === from && from <= to && b.at && createdAt(x) > b.at);
   for(let M = from.slice(0,7); ymIdx(M) <= ymIdx(to.slice(0,7)); M = addM(M, 1)){
     const last = new Date(ymParse(M).y, ymParse(M).m, 0).getDate();
     for(const it of S.items){
-      if(isExtra(it)){ const d = it.date || (it.start + '-' + pad(it.day || 1)); if(String(d).slice(0,7) === M && inRange(d)) mv.push({ d, name: it.name, v: -num(it.amount) }); continue; }
+      if(isExtra(it)){ const d = it.date || (it.start + '-' + pad(it.day || 1)); if(String(d).slice(0,7) === M && inRange(d, it)) mv.push({ d, name: it.name, v: -num(it.amount) }); continue; }
       const c = chargeIn(it, M); if(!c || !it.day) continue;
       const d = `${M}-${pad(Math.min(it.day, last))}`; if(inRange(d)) mv.push({ d, name: it.name, v: -c });
     }
-    if(S.payDay){ const d = `${M}-${pad(Math.min(+S.payDay, last))}`; if(inRange(d)) mv.push({ d, name: 'Stipendio', v: baseIncomeIn(M) }); }
+    if(S.payDay){ const d = `${M}-${pad(Math.min(+S.payDay, last))}`; if(inRange(d)) mv.push({ d, name: incType() === 'pag' ? 'Paghetta' : 'Stipendio', v: baseIncomeIn(M) }); }
   }
-  for(const x of S.extraIncome || []) if(inRange(x.date)) mv.push({ d: x.date, name: '🎁 ' + (x.note || 'Soldi in più'), v: num(x.amount) });
-  for(const x of S.deposits || []) if(inRange(x.date)) mv.push({ d: x.date, name: '💰 Messo da parte: ' + ((goalById(x.goalId || 'g1') || {}).name || 'obiettivo'), v: -num(x.amount) });
+  for(const x of S.extraIncome || []) if(inRange(x.date, x)) mv.push({ d: x.date, name: '🎁 ' + (x.note || 'Soldi in più'), v: num(x.amount) });
+  for(const x of S.deposits || []) if(inRange(x.date, x)) mv.push({ d: x.date, name: '💰 Messo da parte: ' + ((goalById(x.goalId || 'g1') || {}).name || 'obiettivo'), v: -num(x.amount) });
   mv.sort((a,b) => b.d.localeCompare(a.d));
   const est = num(b.amount) + mv.reduce((s,m) => s + m.v, 0);
   return { b, mv, est };
@@ -1003,10 +1027,10 @@ function vConto(){
   <h1>Conto</h1>
   ${C ? `
   <div class="card hero" style="margin-top:12px">
-    <div class="mut sm">🏦 Saldo stimato oggi</div>
+    <div class="mut sm">${noSal() ? '💶 I tuoi soldi oggi (stima)' : '🏦 Saldo stimato oggi'}</div>
     <div class="amt" data-count="${C.est}" style="${C.est < 0 ? 'color:var(--red)' : ''}">${eur(C.est)}</div>
     <div class="mut sm">l'ultima volta (${fmtD(C.b.date)}) avevi ${eur(num(C.b.amount))}</div>
-    <button class="btn pri full" style="margin-top:14px" data-act="bal-edit">🔄 Aggiorna saldo dall'app della banca</button>
+    <button class="btn pri full" style="margin-top:14px" data-act="bal-edit">${noSal() ? '🔄 Aggiorna quanti soldi hai' : "🔄 Aggiorna saldo dall'app della banca"}</button>
   </div>
   <div class="grid2">
     <div class="mini"><b>${eur(G.saved)}</b><span>Messi da parte (obiettivi)</span></div>
@@ -1017,20 +1041,21 @@ function vConto(){
     ${C.mv.length ? C.mv.map(m => `<div class="item"><div class="grow"><b>${esc(m.name)}</b><div class="xs mut">${fmtD(m.d)}</div></div><div class="price" style="color:${m.v >= 0 ? 'var(--a1)' : 'var(--txt)'}">${m.v >= 0 ? '+' : '−'}${eur(Math.abs(m.v))}</div></div>`).join('')
       : '<div class="empty" style="padding:18px 6px">Nessun movimento da allora. Quando segni spese, soldi in più o risparmi, li vedi qui.</div>'}
   </div>`
-  : `<div class="card empty" style="margin-top:12px"><div class="e">🏦</div>Apri l'app della tua banca, guarda il saldo e scrivilo qui.<br>Da lì l'app lo aggiorna da sola con le spese e le entrate che segni.<button class="btn pri full" style="margin-top:14px" data-act="bal-edit">＋ Inserisci il saldo del conto</button></div>`}
-  <h2>⚙️ Impostazioni</h2>
+  : `<div class="card empty" style="margin-top:12px">${noSal() ? `<div class="e">💶</div>Conta quanti soldi hai (contanti + conto o carta) e scrivilo qui.<br>Poi l'app lo aggiorna da sola con le spese e i soldi che ricevi.<button class="btn pri full" style="margin-top:14px" data-act="bal-edit">＋ Scrivi quanti soldi hai</button>` : `<div class="e">🏦</div>Apri l'app della tua banca, guarda il saldo e scrivilo qui.<br>Da lì l'app lo aggiorna da sola con le spese e le entrate che segni.<button class="btn pri full" style="margin-top:14px" data-act="bal-edit">＋ Inserisci il saldo del conto</button>`}</div>`}
+  ${noSal() ? '' : `<h2>⚙️ Impostazioni</h2>
   <div class="card">
-    <label style="margin-top:0">In che giorno del mese ti arriva lo stipendio?</label>
+    <label style="margin-top:0">In che giorno del mese ti arriva ${payWord()}?</label>
     <input id="payday" inputmode="numeric" placeholder="Es. 10" value="${esc(S.payDay)}">
-    <div class="xs mut" style="margin-top:6px">Così nel saldo stimato lo stipendio entra il giorno giusto.</div>
-  </div>
-  <div class="card sm mut">ℹ️ Il saldo è una <b style="color:var(--txt)">stima</b>: parte da quello che scrivi tu e toglie o aggiunge le spese e le entrate segnate nell'app. Le spese che non segni non le vede, quindi ogni tanto (es. una volta a settimana) aggiornalo guardando l'app della banca.</div>`;
+    <div class="xs mut" style="margin-top:6px">Così nel saldo stimato ${payWord()} entra il giorno giusto.</div>
+  </div>`}
+  <div class="card sm mut">${noSal() ? `ℹ️ È una <b style="color:var(--txt)">stima</b>: parte dai soldi che hai scritto, toglie le spese che segni e aggiunge i soldi che ricevi. Quello che non segni non lo vede, quindi ogni tanto ricontali e aggiornali.` : `ℹ️ Il saldo è una <b style="color:var(--txt)">stima</b>: parte da quello che scrivi tu e toglie o aggiunge le spese e le entrate segnate nell'app. Le spese che non segni non le vede, quindi ogni tanto (es. una volta a settimana) aggiornalo guardando l'app della banca.`}</div>`;
 }
 function balanceForm(){
   const b = S.balance || {};
-  openModal(`<h3 style="font-size:20px">🏦 Saldo del conto</h3>
-    <div class="xs mut" style="margin-top:4px">Guarda il saldo nell'app della banca e scrivilo qui.</div>
-    <div class="inline"><div><label>Saldo (€)</label><input id="b-amount" inputmode="decimal" value="${b.amount !== undefined ? esc(String(b.amount).replace('.', ',')) : ''}" placeholder="Es. 2350,00"></div><div><label>Data</label><input id="b-date" type="date" value="${todayStr()}"></div></div>
+  openModal(`${noSal() ? `<h3 style="font-size:20px">💶 Quanti soldi hai?</h3>
+    <div class="xs mut" style="margin-top:4px;line-height:1.45">Conta i contanti e i soldi sul conto o sulla carta, e scrivi il totale. Da qui tolgo le spese che segni e aggiungo i soldi che ricevi.</div>` : `<h3 style="font-size:20px">🏦 Saldo del conto</h3>
+    <div class="xs mut" style="margin-top:4px">Guarda il saldo nell'app della banca e scrivilo qui.</div>`}
+    <div class="inline"><div><label>${noSal() ? 'Soldi (€)' : 'Saldo (€)'}</label><input id="b-amount" inputmode="decimal" value="${b.amount !== undefined ? esc(String(b.amount).replace('.', ',')) : ''}" placeholder="${noSal() ? 'Es. 120' : 'Es. 2350,00'}"></div><div><label>Data</label><input id="b-date" type="date" value="${todayStr()}"></div></div>
     <button class="btn pri full" style="margin-top:16px" data-act="bal-save">Salva</button>`);
   setTimeout(() => { const a = $('#b-amount'); if(a) a.select(); }, 250);
 }
@@ -1226,8 +1251,8 @@ document.addEventListener('click', e => {
     case 'why-year': whyYear(); break;
     case 'why-month': whyMonth(D.m); break;
     case 'bal-save': {
-      const v = $('#b-amount').value.trim(); if(v === ''){ toast('Scrivi il saldo'); break; }
-      S.balance = { amount: num(v), date: $('#b-date').value || todayStr() }; save(); closeModal(); ANIM = 'u'; render(); celebrate('🏦', 'Saldo aggiornato', '', eur(num(v)), { burst: false, ms: 1300 }); break; }
+      const v = $('#b-amount').value.trim(); if(v === ''){ toast(noSal() ? 'Scrivi quanti soldi hai' : 'Scrivi il saldo'); break; }
+      S.balance = { amount: num(v), date: $('#b-date').value || todayStr(), at: Date.now() }; save(); closeModal(); ANIM = 'u'; render(); celebrate(noSal() ? '💶' : '🏦', noSal() ? 'Fatto!' : 'Saldo aggiornato', '', eur(num(v)), { burst: false, ms: 1300 }); break; }
     case 'fixed-new': itemForm(); setTimeout(() => $('#f-name') && $('#f-name').focus(), 250); break;
     case 'quick-new': quickForm(); break;
     case 'paste-pay': pastePay(); break;
@@ -1250,6 +1275,12 @@ document.addEventListener('click', e => {
     case 'dep-del': if(confirm('Eliminare questo versamento?')){ S.deposits = S.deposits.filter(d => d.id !== D.id); save(); render(); } break;
     case 'income-edit': incomeForm(D.m); break;
     case 'income-save': {
+      const itb = $('#inc-t .on'), ity = itb ? itb.dataset.id : incType(); S.incType = ity;
+      if(ity !== 'stip'){
+        if(ity === 'pag'){ S.income = num($('#i-pag').value); const pd = parseInt($('#i-pday').value); S.payDay = pd >= 1 && pd <= 31 ? pd : ''; }
+        else { S.income = 0; S.payDay = ''; }
+        save(); closeModal(); ANIM = 'u'; render(); celebrate('💶', 'Entrate aggiornate', '', '', { burst: false, ms: 1100 }); break;
+      }
       const avg = num($('#i-avg').value); if(avg) S.income = avg;
       const im = $('#i-month'); if(D.m && im){ if(im.value.trim() === '') delete S.incomeMonths[D.m]; else S.incomeMonths[D.m] = num(im.value); }
       const ib = $('#i-bonus'); if(ib) S.bonus = num(ib.value);
@@ -1408,6 +1439,12 @@ function learnCat(name, c){
   (S.catMemory = S.catMemory || {})[k] = c;
 }
 
+/* ---- tipo di entrate: stipendio, paghetta, ogni tanto, niente ---- */
+const INC_T = [['stip','💼','Stipendio','o pensione'],['pag','🪙','Paghetta','ogni mese'],['var','🎁','Ogni tanto','regali, lavoretti'],['none','🙅','Per ora niente','controllo i miei soldi']];
+const incType = () => S.incType || (num(S.income) ? 'stip' : 'none');
+const noSal = () => !num(S.income);   // nessuna entrata fissa al mese
+const payWord = () => incType() === 'pag' ? 'la paghetta' : 'lo stipendio';
+const incTypeChips = (id, sel) => `<div class="ityp" id="${id}">${INC_T.map(([k, e, t, x]) => `<button type="button" class="${sel === k ? 'on' : ''}" data-act="inc-type" data-id="${k}"><span class="ie">${e}</span><span><b>${t}</b><small>${x}</small></span></button>`).join('')}</div>`;
 /* ---- conti di base ---- */
 const extrasOf = M => S.items.filter(it => isExtra(it) && it.active !== false && String(it.date || it.start).slice(0,7) === M);
 function nextPayDate(){
@@ -1432,15 +1469,22 @@ function upcomingCharges(n){
 function budgetInfo(){
   const t = new Date(); t.setHours(0,0,0,0);
   const today = todayStr(), cur = ym(t);
-  const C = contoInfo(), pay = nextPayDate(), useConto = !!(C && pay);
+  const C = contoInfo(), pay = nextPayDate(), ns = noSal(), useConto = !!(C && pay && !ns), useSoldi = !!(C && ns);
   // le spese piccole di oggi contano sulla quota di oggi; gli acquisti grossi si spalmano su tutti i giorni.
   // Se il saldo è stato scritto oggi, le spese di oggi sono già dentro al saldo.
-  const spentToday = useConto && C.b.date >= today ? 0 : S.items.filter(it => isExtra(it) && it.active !== false && it.date === today && num(it.amount) < BIG).reduce((s,it) => s + num(it.amount), 0);
+  const fromC = useConto || useSoldi, inToday = it => !(fromC && C.b.date >= today) || !!(C.b.date === today && C.b.at && createdAt(it) > C.b.at);
+  const spentToday = S.items.filter(it => isExtra(it) && it.active !== false && it.date === today && num(it.amount) < BIG && inToday(it)).reduce((s,it) => s + num(it.amount), 0);
+  if(ns && !C) return { base: 0, days: 30, untilTxt: '', how: 'vuoto', up: 0, spentToday, perDay: 0, left: 0 };
   let base, days, untilTxt, how, up = 0;
   if(useConto){
     days = Math.max(1, Math.round((pay - t) / DAY));
     up = upcomingCharges(days - 1).filter(u => u.i >= 1).reduce((s,u) => s + u.v, 0);
-    base = C.est - up; how = 'conto'; untilTxt = `fino allo stipendio ${delD(pay)}`;
+    base = C.est - up; how = 'conto'; untilTxt = `fino al${incType() === 'pag' ? 'la paghetta' : 'lo stipendio'} ${delD(pay)}`;
+  } else if(useSoldi){
+    // niente stipendio: i soldi che hai, tolte le fisse dei prossimi 30 giorni, divisi per 30 giorni
+    days = 30;
+    up = upcomingCharges(29).filter(u => u.i >= 1).reduce((s,u) => s + u.v, 0);
+    base = C.est - up; how = 'soldi'; untilTxt = 'per farli durare un mese';
   } else {
     const last = new Date(t.getFullYear(), t.getMonth() + 1, 0);
     days = last.getDate() - t.getDate() + 1;
@@ -1449,7 +1493,7 @@ function budgetInfo(){
   const perDay = (base + spentToday) / days;   // la quota di oggi, prima di quello che hai già speso oggi
   return { base, days, untilTxt, how, up, spentToday, perDay, left: perDay - spentToday };
 }
-const mood = B => B.base < 0 ? 'bad' : (B.left < 0 || B.perDay < 5) ? 'warn' : 'ok';
+const mood = B => B.how === 'vuoto' ? 'ok' : B.base < 0 ? 'bad' : (B.left < 0 || B.perDay < 5) ? 'warn' : 'ok';
 function habits(){
   const cur = ym(new Date()), since = S.since || cur, hist = [];
   for(let i = 1; i <= 3; i++){ const M = addM(cur, -i); if(ymIdx(M) < ymIdx(since)) break; hist.push(M); }
@@ -1470,6 +1514,9 @@ const cntTxt = c => c < 1 ? 'meno di 1 volta' : `${r1(c)} ${Math.round(c * 10) =
 /* ---- riquadri nel Riepilogo ---- */
 function aiBanner(){
   const B = budgetInfo(), m = mood(B);
+  if(B.how === 'vuoto') return `<button class="ai-banner ok" data-act="bal-edit"><div class="orb sm"><div class="eyes"><i></i><i></i></div></div>
+    <div class="grow"><div class="xs mut">🤖 Spiccio · Ciao!</div><b style="font-size:17px">Quanti soldi hai adesso?</b><div class="xs mut">Dimmelo e ti dico quanto puoi spendere al giorno</div></div>
+    <span class="mut" style="font-size:24px">›</span></button>`;
   const txt = m === 'bad' ? 'Stai spendendo troppo' : m === 'warn' ? (B.left < 0 ? 'Oggi hai già sforato' : 'Budget stretto') : 'Va bene così';
   return `<button class="ai-banner ${m}" data-act="ai"><div class="orb sm"><div class="eyes"><i></i><i></i></div></div>
     <div class="grow"><div class="xs mut">🤖 Spiccio · ${txt}</div><b style="font-size:17px">${B.left < 0 ? `Oggi hai sforato di <span style="color:var(--red)">${eur(-B.left)}</span>` : `Oggi puoi spendere <span style="color:var(--a1)">${eur(B.left)}</span>`}</b><div class="xs mut">${eur(Math.max(0, B.perDay))} al giorno ${B.untilTxt}</div></div>
@@ -1599,25 +1646,29 @@ function aiText(t){
 }
 
 /* ---- le risposte ---- */
+const askSoldi = () => aiSay(`💶 Per dirti quanto puoi spendere mi serve sapere <b>quanti soldi hai adesso</b>: contanti + conto o carta.<div style="margin-top:6px">Non serve avere uno stipendio: parto da lì, tolgo le spese che segni e aggiungo i soldi che ricevi.</div><button class="btn pri sm full" style="margin-top:10px" data-act="bal-edit">💶 Scrivi quanti soldi hai</button>`);
 function aiToday(){
   const B = budgetInfo(), m = mood(B), G = goalInfo();
+  if(B.how === 'vuoto') return askSoldi();
   const stamp = m === 'bad' ? '<span class="stamp no">😬 STAI SPENDENDO TROPPO</span>' : m === 'warn' ? '<span class="stamp warn">⚠️ OCCHIO</span>' : '<span class="stamp ok">👌 VA BENE COSÌ</span>';
-  const tip = m === 'bad' ? `Sei sotto di <b>${eur(-B.base)}</b> ${B.untilTxt}${B.how === 'mese' && G.perMonth ? ', contando anche i soldi per gli obiettivi' : ''}. Per qualche giorno spendi solo l'indispensabile.`
+  const tip = m === 'bad' && B.how === 'soldi' ? `Le spese fisse dei prossimi 30 giorni superano i soldi che hai di <b>${eur(-B.base)}</b>. Per qualche giorno spendi solo l'indispensabile.`
+    : m === 'bad' ? `Sei sotto di <b>${eur(-B.base)}</b> ${B.untilTxt}${B.how === 'mese' && G.perMonth ? ', contando anche i soldi per gli obiettivi' : ''}. Per qualche giorno spendi solo l'indispensabile.`
     : B.left < 0 ? `Oggi hai superato la quota di <b>${eur(-B.left)}</b>. Niente drammi: domani la quota sarà un po' più bassa.`
     : m === 'warn' ? `Il budget è stretto: meglio evitare spese non necessarie ${B.untilTxt}.`
     : 'Stai andando bene. Quello che non spendi oggi te lo ritrovi domani. 😉';
   aiSay(`${stamp}<div class="sm mut">${B.left < 0 ? 'Oggi hai sforato di' : 'Oggi puoi spendere ancora'}</div><div class="big" data-cnt="${Math.abs(B.left)}" style="${B.left < 0 ? 'background:none;color:var(--red)' : ''}">${eur(Math.abs(B.left))}</div>
     ${ln('Al giorno ' + B.untilTxt, eur(Math.max(0, B.perDay)))}
     ${B.spentToday ? ln('Oggi hai già speso', eur(B.spentToday)) : ''}
-    ${ln(B.how === 'conto' ? 'Soldi liberi sul conto' : 'Soldi liberi questo mese', eur(B.base), B.base < 0 ? 'color:var(--red)' : '')}
-    ${B.up ? ln('Fisse in arrivo prima dello stipendio', '−' + eur(B.up)) : ''}
+    ${ln(B.how === 'conto' ? 'Soldi liberi sul conto' : B.how === 'soldi' ? 'Soldi liberi, tolte le fisse' : 'Soldi liberi questo mese', eur(B.base), B.base < 0 ? 'color:var(--red)' : '')}
+    ${B.up ? ln(B.how === 'soldi' ? 'Fisse dei prossimi 30 giorni' : 'Fisse in arrivo prima del' + payWord().slice(1), '−' + eur(B.up)) : ''}
     <div style="margin-top:8px">${tip}</div>
-    <div class="xs mut" style="margin-top:8px">${B.how === 'conto' ? 'Calcolato dal saldo stimato del conto, tolte le spese fisse che arrivano prima dello stipendio.' : `Calcolato così: entrate del mese − spese − quota obiettivi (${eur(G.perMonth)}). 💡 Se in <b>Conto</b> metti il saldo e il giorno dello stipendio, divento più preciso.`}</div>`);
+    <div class="xs mut" style="margin-top:8px">${B.how === 'soldi' ? 'Calcolato dai soldi che hai (stima), tolte le spese fisse dei prossimi 30 giorni, divisi per 30 giorni. Quando ricevi dei soldi segnali con ＋ → Soldi in più.' : B.how === 'conto' ? `Calcolato dal saldo stimato del conto, tolte le spese fisse che arrivano prima del${payWord().slice(1)}.` : `Calcolato così: entrate del mese − spese − quota obiettivi (${eur(G.perMonth)}). 💡 Se in <b>Conto</b> metti il saldo e il giorno dello stipendio, divento più preciso.`}</div>`);
 }
 function aiAfford(p){
   if(!(p > 0)) return aiSay('Mi serve un prezzo, tipo <b>120</b> 🙂');
   const B = budgetInfo(), G = goalInfo(), H = habits();
-  const after = B.base - p, perDayAfter = after / B.days, hourly = num(S.income) / 174;
+  if(B.how === 'vuoto') return askSoldi();
+  const after = B.base - p, perDayAfter = after / B.days, hourly = incType() === 'stip' ? num(S.income) / 174 : 0;
   let stamp, msg;
   if(p <= B.left){ stamp = '<span class="stamp ok">✅ SÌ</span>'; msg = 'Rientra già nel budget di oggi. Vai tranquillo!'; }
   else if(after >= 0 && perDayAfter >= 15){ stamp = '<span class="stamp ok">✅ SÌ</span>'; msg = `Puoi permettertelo. Dopo ti restano <b>${eur(after)}</b> ${B.untilTxt}, cioè <b>${eur(perDayAfter)}</b> al giorno.`; }
@@ -1627,7 +1678,7 @@ function aiAfford(p){
   if(after < 0){
     if(G.perMonth > 0 && G.left > 0) extra += `<div style="margin-top:7px">${G.list.length === 1 ? (G.g.emoji || '🎯') + ' Se lo prendi coi risparmi, «' + esc(G.g.name) + '» slitta' : '🎯 Se lo prendi coi risparmi, i tuoi obiettivi slittano'} di circa <b>${durTxt(Math.min(p, -after) / G.perMonth * 30)}</b>.</div>`;
     const freeM = num(S.income) - fixedAvg() - G.perMonth - H.avgExtra;
-    if(p <= freeM) extra += `<div style="margin-top:7px">⏳ ${S.payDay ? 'Aspetta lo stipendio ' + delD(nextPayDate()) : 'Aspetta il mese prossimo'}: con i soldi liberi di un mese normale (${eur(freeM)}) ci sta.</div>`;
+    if(p <= freeM) extra += `<div style="margin-top:7px">⏳ ${S.payDay ? 'Aspetta ' + payWord() + ' ' + delD(nextPayDate()) : 'Aspetta il mese prossimo'}: con i soldi liberi di un mese normale (${eur(freeM)}) ci sta.</div>`;
     else if(freeM > 0) extra += `<div style="margin-top:7px">⏳ Mettendo da parte i soldi liberi (${eur(freeM)} al mese) ce la fai in circa <b>${Math.ceil(p / freeM)} mesi</b>.</div>`;
   }
   if(hourly > 0) extra += `<div class="xs mut" style="margin-top:8px">💼 Per pagarlo lavori circa ${hoursTxt(p / hourly)}.</div>`;
@@ -1710,14 +1761,15 @@ function aiGoal(){
   const canSpend = incomeIn(cur) - fixedIn(cur) - extraIn(cur) - G.perMonth;
   aiSay(`<b>🎯 I tuoi obiettivi</b>${G.list.map(x => `<div style="margin-top:10px"><div class="ln" style="margin:0"><b>${x.g.emoji || '🎯'} ${esc(x.g.name)}</b><b>${Math.round(x.pct)}%</b></div><div class="bar" style="height:7px;margin:6px 0 4px"><i style="width:${x.pct}%"></i></div><div class="xs mut">${eur(x.saved)} su ${eur(num(x.g.target))} · ${eur(x.perMonth)} al mese · ${paceTxt(x).replace(/^\S+\s/, '')}</div></div>`).join('')}
     <div class="ln" style="margin-top:12px;padding-top:9px;border-top:1px solid var(--line)"><span>Da mettere da parte al mese${G.list.length > 1 ? ', in tutto' : ''}</span><b style="color:var(--a1)">${eur(G.perMonth)}</b></div>
-    <div style="margin-top:6px">${canSpend >= 0 ? `Così questo mese puoi spendere ancora <b>${eur(canSpend)}</b> per sfizi. Oltre, rallenti ${G.list.length > 1 ? 'gli obiettivi' : 'l\'obiettivo'}.` : `Questo mese sei già oltre di <b>${eur(-canSpend)}</b>: per stare in pari evita spese non necessarie.`}</div>`);
+    <div style="margin-top:6px">${noSal() ? 'Non hai entrate fisse, quindi niente quota obbligatoria: ogni volta che ricevi dei soldi (regali, lavoretti…) mettine da parte un po’ con «💰 Metti da parte».' : canSpend >= 0 ? `Così questo mese puoi spendere ancora <b>${eur(canSpend)}</b> per sfizi. Oltre, rallenti ${G.list.length > 1 ? 'gli obiettivi' : 'l\'obiettivo'}.` : `Questo mese sei già oltre di <b>${eur(-canSpend)}</b>: per stare in pari evita spese non necessarie.`}</div>`);
 }
 function aiReport(M){
   const cur = ym(new Date()); M = M || cur;
   const partial = M === cur, G = goalInfo(), H = habits();
   const inc = incomeIn(M), out = fixedIn(M) + extraIn(M), rest = inc - out, saved = depIn(M), quota = G.perMonth;
   let s = 6; const plus = [], minus = [];
-  if(rest < 0){ s -= 2; minus.push(`Hai speso più di quanto è entrato (−${eur(-rest)})`); }
+  if(noSal()){ if(inc > 0 && rest >= 0){ s += 1; plus.push(`Hai speso meno di quanto ti è entrato: avanzano ${eur(rest)}`); } }
+  else if(rest < 0){ s -= 2; minus.push(`Hai speso più di quanto è entrato (−${eur(-rest)})`); }
   else if(rest >= quota){ s += 1; plus.push(`Dopo le spese avanzano ${eur(rest)}: c'è spazio anche per gli obiettivi`); }
   else minus.push(`Avanzano ${eur(rest)}, meno della quota per gli obiettivi (${eur(quota)})`);
   if(quota > 0 && G.left > 0){
@@ -1731,7 +1783,7 @@ function aiReport(M){
     if(ex < H.avgExtra * .9){ s += 1; plus.push(`Spese extra sotto la tua media (${eur(ex)} contro ${eur(H.avgExtra)})`); }
     else if(ex > H.avgExtra * 1.3){ s -= 1; minus.push(`Spese extra sopra la media (+${Math.round((ex / H.avgExtra - 1) * 100)}%)`); }
   }
-  const big = extrasOf(M).filter(it => num(it.amount) >= inc * .25);
+  const big = extrasOf(M).filter(it => num(it.amount) >= (inc > 0 ? inc * .25 : BIG));
   if(big.length) minus.push(`Acquisto grosso: ${big.map(it => `${esc(it.name)} (${eur(num(it.amount))})`).join(', ')}`);
   s = Math.max(1, Math.min(10, s));
   const e = s >= 9 ? '🏆' : s >= 7 ? '😎' : s >= 5 ? '🙂' : s >= 3 ? '😬' : '🆘';
@@ -1978,7 +2030,8 @@ function vGoal(){
     <div class="mut sm">Ogni mese metti da parte, in tutto</div>
     <div class="amt" data-count="${G.perMonth}">${eur(G.perMonth)}</div>
     <div class="sm mut">${G.list.length === 1 ? '1 obiettivo' : G.list.length + ' obiettivi'} · già messi da parte ${eur(G.saved)}</div>
-    ${canSpend >= 0 ? `<div class="row between" style="margin-top:12px;padding-top:10px;border-top:1px solid var(--line);text-align:left"><span class="sm">Questo mese puoi ancora spendere per sfizi</span><b style="font-size:19px;color:var(--a1)">${eur(canSpend)}</b></div>`
+    ${noSal() ? `<div class="xs" style="margin-top:12px;padding-top:10px;border-top:1px solid var(--line);text-align:left;line-height:1.45">💡 Non hai entrate fisse: quando ricevi dei soldi (regali, lavoretti…) mettine da parte un po’ con «💰 Metti da parte». La cifra al mese è solo un’idea.</div>`
+      : canSpend >= 0 ? `<div class="row between" style="margin-top:12px;padding-top:10px;border-top:1px solid var(--line);text-align:left"><span class="sm">Questo mese puoi ancora spendere per sfizi</span><b style="font-size:19px;color:var(--a1)">${eur(canSpend)}</b></div>`
       : `<div class="over-box"><div class="row between" style="gap:10px"><b class="sm">😬 Questo mese hai sforato</b><b style="font-size:19px;color:var(--red);white-space:nowrap">di ${eur(-canSpend)}</b></div><div class="xs" style="margin-top:6px;line-height:1.45;color:#ffc2cc">Per mettere da parte tutta la quota degli obiettivi ti mancano ${eur(-canSpend)}. Fino a fine mese meglio frenare con gli sfizi.</div></div>`}
   </div>
   ${G.list.map(x => `<div class="card">
@@ -1992,11 +2045,11 @@ function vGoal(){
   </div>`).join('')}` : `<div class="card empty"><div class="e">🎯</div><b style="color:var(--txt)">Nessun obiettivo, per ora</b><br>Per cosa vuoi risparmiare?
     <div class="row wrap" style="gap:8px;justify-content:center;margin-top:14px">${sugg.map(([e, n]) => `<button class="chip" data-act="goal-new" data-e="${e}" data-n="${n}">${e} ${n}</button>`).join('')}</div></div>`}
   <button class="btn full" style="margin-bottom:14px" data-act="goal-new">＋ Nuovo obiettivo</button>
-  ${acc('g-mese', `📅 ${MESI[ymParse(cur).m-1]}: ${canSpend < 0 ? 'hai sforato' : 'quanto puoi spendere'}`, canSpend < 0 ? `<span style="color:var(--red)">di ${eur(-canSpend)}</span>` : eur(canSpend), `
+  ${(noSal() ? () => '' : acc)('g-mese', `📅 ${MESI[ymParse(cur).m-1]}: ${canSpend < 0 ? 'hai sforato' : 'quanto puoi spendere'}`, canSpend < 0 ? `<span style="color:var(--red)">di ${eur(-canSpend)}</span>` : eur(canSpend), `
     ${R('Entrate', eur(incM), 'color:var(--a1)')}${R('− Spese fisse', eur(fxM))}${R('− Spese extra', eur(exM))}${R('− Da mettere da parte', eur(G.perMonth))}
     <div class="row between" style="margin-top:10px;padding-top:10px;border-top:1px solid var(--line)"><b>${canSpend < 0 ? 'Hai sforato di' : 'Puoi ancora spendere per sfizi'}</b><b style="font-size:20px;color:${canSpend < 0 ? 'var(--red)' : 'var(--a1)'}">${eur(Math.abs(canSpend))}</b></div>
     ${canSpend < 0 ? `<div class="xs" style="color:var(--red);margin-top:6px;line-height:1.45">Hai speso più di quanto potevi: questo mese metti da parte ${eur(-canSpend)} in meno per gli obiettivi, oppure li recuperi il prossimo mese.</div>` : ''}`)}
-  ${acc('g-tipo', '🧮 Il tuo mese tipo', free < 0 ? `<span style="color:var(--red)">mancano ${eur(-free)}</span>` : eur(free), `
+  ${(noSal() ? () => '' : acc)('g-tipo', '🧮 Il tuo mese tipo', free < 0 ? `<span style="color:var(--red)">mancano ${eur(-free)}</span>` : eur(free), `
     ${R('Entrate medie (con bonus)', eur(inc), 'color:var(--a1)')}${R('− Spese fisse (media)', eur(avgF))}${R('− Risparmio per gli obiettivi', eur(G.perMonth))}
     <div class="row between" style="margin-top:10px;padding-top:10px;border-top:1px solid var(--line)"><b>${free < 0 ? 'Ogni mese ti mancano' : 'Soldi liberi al mese'}</b><b style="font-size:19px;color:${free < 0 ? 'var(--red)' : 'var(--a1)'}">${eur(Math.abs(free))}</b></div>
     <div class="xs mut" style="margin-top:4px">${free < 0 ? 'Spese fisse e risparmio superano le entrate: prova ad allungare la scadenza di un obiettivo o a togliere qualche abbonamento.' : `Circa ${eur(free / 4.33)} a settimana per uscite, giochi, vestiti…`}</div>
@@ -2156,10 +2209,17 @@ function switchProf(id, isNew){
 }
 function welcomeForm(){
   const p = curProf(), askName = p.name === 'Io';
-  openModal(`<div style="text-align:center">${askName ? '<img src="resto-180.png" class="wel-logo" alt="">' : `<div style="font-size:54px;animation:emPop .6s cubic-bezier(.3,1.8,.5,1) both">${p.emoji}</div>`}<h3 style="font-size:22px;margin-top:${askName ? 12 : 6}px">${askName ? 'Benvenuto in Resto! 👋' : `Benvenuto nel conto di ${esc(p.name)}!`}</h3><div class="sm mut" style="margin-top:6px">Due cose veloci per partire. Le puoi cambiare quando vuoi.</div></div>
+  openModal(`<div style="text-align:center">${askName ? '<img src="resto-180.png" class="wel-logo" alt="">' : `<div style="font-size:54px;animation:emPop .6s cubic-bezier(.3,1.8,.5,1) both">${p.emoji}</div>`}<h3 style="font-size:22px;margin-top:${askName ? 12 : 6}px">${askName ? 'Benvenuto in Resto! 👋' : `Benvenuto nel conto di ${esc(p.name)}!`}</h3><div class="sm mut" style="margin-top:6px">Qualche domanda veloce. È tutto facoltativo e puoi cambiarlo quando vuoi.</div></div>
     ${askName ? `<label>Come ti chiami?</label><input id="w-name" placeholder="Es. Stefania" maxlength="20">` : ''}
-    <label>Quanto entra al mese? (stipendio, pensione…)</label><input id="w-inc" inputmode="decimal" placeholder="Es. 1400">
-    <label>In che giorno arriva?</label><input id="w-day" inputmode="numeric" placeholder="Es. 10">
+    <label style="color:var(--txt);font-weight:700;margin-top:16px">Come ti entrano i soldi?</label>
+    <div class="xs mut">Scegli quella più simile a te. Va benissimo anche se non hai uno stipendio.</div>
+    ${incTypeChips('w-t', '')}
+    <div class="it-sec" data-for="stip"><label>Quanto ti entra al mese, più o meno?</label><input id="w-inc" inputmode="decimal" placeholder="Es. 1400">
+      <label>In che giorno arriva? (facoltativo)</label><input id="w-day" inputmode="numeric" placeholder="Es. 10"></div>
+    <div class="it-sec" data-for="pag"><label>Quanto ti danno al mese?</label><input id="w-pinc" inputmode="decimal" placeholder="Es. 50">
+      <label>In che giorno? (facoltativo)</label><input id="w-pday" inputmode="numeric" placeholder="Es. 1"></div>
+    <div class="it-sec" data-for="var none"><label>Quanti soldi hai adesso? (facoltativo)</label><input id="w-bal" inputmode="decimal" placeholder="Es. 120">
+      <div class="xs mut" style="margin-top:6px;line-height:1.45">Conta contanti + conto o carta. Così ti dico quanto puoi spendere al giorno. Quando ricevi dei soldi (regali, lavoretti…) li segni con ＋ → Soldi in più.</div></div>
     <button class="btn pri full" style="margin-top:18px" data-act="welcome-save">Inizia 🚀</button>
     <button class="btn ghost full sm" style="margin-top:6px" data-act="close-modal">Lo faccio dopo</button>`);
 }
@@ -2265,8 +2325,11 @@ function v2Action(act, D, t){
         no: () => openSettings() }); return true; }
     case 'welcome-save': {
       const n = $('#w-name'); if(n && n.value.trim()){ curProf().name = n.value.trim(); saveProf(); }
-      const inc = num($('#w-inc').value); if(inc) S.income = inc;
-      const d = parseInt($('#w-day').value); if(d >= 1 && d <= 31) S.payDay = d;
+      const wtb = $('#w-t .on'), wty = wtb ? wtb.dataset.id : '', wday = v => { const x = parseInt(v); return x >= 1 && x <= 31 ? x : ''; };
+      if(wty) S.incType = wty;
+      if(wty === 'stip'){ S.income = num($('#w-inc').value); S.payDay = wday($('#w-day').value); }
+      else if(wty === 'pag'){ S.income = num($('#w-pinc').value); S.payDay = wday($('#w-pday').value); }
+      else if(wty){ S.income = 0; S.payDay = ''; const wb = $('#w-bal').value.trim(); if(wb !== '') S.balance = { amount: num(wb), date: todayStr(), at: Date.now() }; }
       save(); closeModal(); ANIM = 'u'; render(); celebrate('🎉', 'Tutto pronto!', 'Premi ＋ per segnare la prima spesa', '', { burst: true, ms: 1900 }); setTimeout(() => { if(!$('#modal') && !TOUR) tourOffer(); }, 2300); return true; }
     case 'lcat': listCat = D.id; render(); return true;
     case 'cat-go': listCat = D.id; listKind = 'all'; go('list'); return true;
@@ -2290,6 +2353,7 @@ function v2Action(act, D, t){
     case 'cf-yes': { const c = CONFIRM; CONFIRM = null; closeModal(); if(c && c.yes) c.yes(); return true; }
     case 'cf-no': dismissModal(); return true;
     case 'fix-sort': UI.fixSort = D.id; saveUI(); render(); return true;
+    case 'inc-type': { const box = t.closest('.ityp'); if(!box) return true; box.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === t)); const sc = t.closest('.modal') || document; sc.querySelectorAll('.it-sec').forEach(x => x.classList.toggle('show', x.dataset.for.split(' ').includes(D.id))); const f = sc.querySelector('.it-sec.show input'); if(f && !/var|none/.test(D.id)) setTimeout(() => f.focus(), 150); return true; }
     case 'tour-pick': tourPick(); return true;
     case 'tour-go': { const ids = TOUR_T.filter(tp => TP_SEL.has(tp.id)).map(tp => tp.id); if(!ids.length){ toast('Scegli almeno un argomento 🙂'); return true; } tourStart(ids); return true; }
     case 'tp-toggle': { if(TP_SEL.has(D.id)) TP_SEL.delete(D.id); else TP_SEL.add(D.id); t.classList.toggle('on', TP_SEL.has(D.id)); const g = $('#tp-go'); if(g) g.textContent = tpLabel(); return true; }
