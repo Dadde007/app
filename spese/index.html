@@ -1574,7 +1574,7 @@ function aiPlan(target){
     const n = x.ticket > 0 ? Math.max(1, Math.round(v / x.ticket)) : 0;
     cuts.push({ e: cat(x.c)[1], t: `${esc(cat(x.c)[2])}: ${n && x.cnt >= 2 ? `${n} ${n === 1 ? 'volta' : 'volte'} in meno al mese` : 'spendi un po\' meno'}`, v });
   }
-  for(const it of S.items.filter(it => !isExtra(it) && it.active !== false && ['streaming','app','gaming'].includes(it.cat) && monthlyAvg(it) > 0))
+  for(const it of S.items.filter(it => !isExtra(it) && it.active !== false && ['streaming','app','gaming'].includes(it.cat) && monthlyAvg(it) > 0 && ymIdx(it.start) <= ymIdx(ym(new Date()))))
     cuts.push({ e: '⏸️', t: `Metti in pausa ${esc(it.name)}`, v: Math.round(monthlyAvg(it) * 100) / 100 });
   cuts.sort((a,b) => b.v - a.v);
   const tot = cuts.reduce((s,c) => s + c.v, 0);
