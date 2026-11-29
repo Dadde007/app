@@ -518,7 +518,9 @@ function parsePay(t){
   if(!amount) return null;
   const cardName = String(parts[2] || '').toLowerCase();
   const c = S.cards.find(x => cardName && (cardName.includes(x.name.toLowerCase()) || x.name.toLowerCase().includes(cardName)));
-  return { amount: String(Math.round(amount * 100) / 100).replace('.', ','), name: String(parts[1] || 'Pagamento Apple Pay').trim(), cardId: c ? c.id : (S.cards[0] ? S.cards[0].id : ''), date: todayStr(), cat: 'altro' };
+  let name = String(parts[1] || '').trim();
+  if(!name || /^[\d\s.,€$]+(eur|euro)?$/i.test(name)) name = 'Pagamento Apple Pay';   // se al posto del negozio arriva un importo
+  return { amount: String(Math.round(amount * 100) / 100).replace('.', ','), name, cardId: c ? c.id : (S.cards[0] ? S.cards[0].id : ''), date: todayStr(), cat: 'altro' };
 }
 async function pastePay(){
   let txt = '';
