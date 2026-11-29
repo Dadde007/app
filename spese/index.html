@@ -117,7 +117,11 @@ const FREQ = [
 const DEF = {
   cards: [ { id:'c1', name:'Carta 1', color:'#19e3a1' }, { id:'c2', name:'Carta 2', color:'#0bb5ff' } ],
   items: [],   // {id,name,amount,freq,cat,cardId,day,start:'YYYY-MM',months,end,notes,active}
-  budget: 0
+  budget: 0,
+  income: 1525,      // stipendio medio al mese (con bonus)
+  incomeMonths: {},  // {'YYYY-MM': quanto preso davvero quel mese}
+  goal: { name: 'Macchina nuova', target: 20000, deadline: '2029-11' },
+  deposits: []       // soldi messi da parte {id, date, amount, note}
 };
 let S = load();
 // Benzina: media calcolata dai rifornimenti di novembre 2026 (aggiunta una volta sola)
@@ -236,7 +240,7 @@ function vHome(){
   const byCat = CATS.map(c => ({ c, v: items.filter(it => (it.cat || 'altro') === c[0]).reduce((s,it) => s + chargeIn(it, M), 0) })).filter(x => x.v > 0).sort((a,b) => b.v - a.v);
   // prossimi addebiti
   const todayD = new Date().getDate();
-  const upcoming = M === cur ? items.filter(it => it.day).sort((a,b) => a.day - b.day) : [];
+  const upcoming = M === cur ? items.filter(it => it.day && it.freq !== 'una').sort((a,b) => a.day - b.day) : [];
   // rate
   const rate = S.items.filter(it => it.freq === 'rata' && it.active !== false && rataInfo(it).left > 0);
   const residuo = rate.reduce((s,it) => s + rataInfo(it).residuo, 0);
@@ -250,6 +254,7 @@ function vHome(){
     <div style="text-align:center"><div class="mut xs">RIEPILOGO</div><h3 style="font-size:18px">${mLabel(M)}</h3></div>
     <button class="btn sm" data-act="m-next">›</button>
   </div>
+  ${moneyCard(M)}
   <div class="card hero">
     <div class="mut sm">${M === cur ? 'Questo mese spendi' : 'In questo mese spendi'}</div>
     <div class="amt">${eur(tot)}</div>
@@ -262,6 +267,7 @@ function vHome(){
     <div class="mini"><b>${items.length}</b><span>Addebiti questo mese</span></div>
     <div class="mini"><b>${eur(residuo)}</b><span>Ancora da pagare in rate</span></div>
   </div>
+  ${extrasCard(M)}
   <h2>💳 Per carta</h2>
   <div class="card">
     ${tot ? `<div class="stack">${byCard.filter(x => x.v).map(x => `<i style="width:${x.v/tot*100}%;background:${x.c.color}"></i>`).join('')}</div>` : ''}
@@ -286,7 +292,7 @@ function vHome(){
 
 function vList(){
   const M = ym(new Date());
-  let items = S.items.slice();
+  let items = S.items.filter(it => it.freq !== 'una');
   if(listFilter !== 'all') items = items.filter(it => it.cardId === listFilter);
   items.sort((a,b) => monthlyAvg(b) - monthlyAvg(a) || a.name.localeCompare(b.name));
   let groups;
@@ -295,8 +301,8 @@ function vList(){
   else groups = FREQ.map(f => ({ title: f[1], items: items.filter(it => it.freq === f[0]) }));
   groups = groups.filter(g => g.items.length);
   return `
-  <h1>Le mie spese</h1>
-  <p class="mut sm" style="margin:4px 0 12px">${S.items.length} voci · tocca una voce per modificarla</p>
+  <h1>Spese fisse</h1>
+  <p class="mut sm" style="margin:4px 0 12px">${items.length} voci · tocca una voce per modificarla · le spese extra sono nel Riepilogo</p>
   <div class="chips">
     <button class="chip ${listFilter === 'all' ? 'on' : ''}" data-filter="all">Tutte</button>
     ${S.cards.map(c => `<button class="chip ${listFilter === c.id ? 'on' : ''}" data-filter="${c.id}"><span class="dot" style="display:inline-block;width:8px;height:8px;border-radius:3px;background:${c.color};margin-right:5px"></span>${esc(c.name)}</button>`).join('')}
@@ -386,10 +392,167 @@ function cardForm(id){
 }
 
 /* ---------- render ---------- */
+/* ---------- entrate, spese extra e obiettivo ---------- */
+const isExtra = it => it.freq === 'una';
+const incomeIn = M => num(S.incomeMonths && S.incomeMonths[M] !== undefined ? S.incomeMonths[M] : S.income);
+const fixedIn = M => S.items.filter(it => !isExtra(it)).reduce((s,it) => s + chargeIn(it, M), 0);
+const extraIn = M => S.items.filter(isExtra).reduce((s,it) => s + chargeIn(it, M), 0);
+const fixedAvg = () => S.items.reduce((s,it) => s + monthlyAvg(it), 0);
+const todayStr = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`; };
+const depIn = m => (S.deposits || []).filter(d => String(d.date).slice(0,7) === m).reduce((s,d) => s + num(d.amount), 0);
+const R = (l, v, st) => `<div class="row between" style="margin:9px 0"><span class="mut">${l}</span><b style="${st || ''}">${v}</b></div>`;
+function goalInfo(){
+  const g = S.goal || { name:'Obiettivo', target:0, deadline: addM(ym(new Date()), 36) };
+  const cur = ym(new Date());
+  const saved = (S.deposits || []).reduce((s,d) => s + num(d.amount), 0);
+  const left = Math.max(0, num(g.target) - saved);
+  const months = Math.max(1, ymIdx(g.deadline) - ymIdx(cur) + 1);
+  const thisMonth = depIn(cur);
+  const perMonth = Math.max(0, num(g.target) - (saved - thisMonth)) / months;   // quota del mese, calcolata su quanto mancava a inizio mese
+  // ritmo: media versamenti degli ultimi 3 mesi (contando solo da quando hai iniziato)
+  const firstDep = (S.deposits || []).map(d => String(d.date).slice(0,7)).sort()[0];
+  const span = firstDep ? Math.min(3, ymIdx(cur) - ymIdx(firstDep) + 1) : 3;
+  const pace = Array.from({ length: span }, (_, i) => depIn(addM(cur, -i))).reduce((a,b) => a + b, 0) / span;
+  return { g, saved, left, months, perMonth, pace, thisMonth, pct: num(g.target) ? Math.min(100, saved / num(g.target) * 100) : 0 };
+}
+function moneyCard(M){
+  const inc = incomeIn(M), fx = fixedIn(M), ex = extraIn(M), rest = inc - fx - ex, avgF = fixedAvg(), yi = num(S.income) * 12;
+  return `<div class="card">
+    <div class="row between"><b>💶 Entrate e uscite</b><button class="btn sm" data-act="income-edit" data-m="${M}">✏️ Entrate</button></div>
+    <div class="grid2" style="margin:12px 0 0">
+      <div><div class="xs mut">ENTRANO</div><b style="font-size:21px;color:var(--a1)">${eur(inc)}</b></div>
+      <div><div class="xs mut">ESCONO</div><b style="font-size:21px;color:var(--red)">${eur(fx + ex)}</b><div class="xs mut">fisse ${eur(fx)} · extra ${eur(ex)}</div></div>
+    </div>
+    <div class="row between" style="padding-top:10px;border-top:1px solid var(--line)"><span>Ti restano questo mese</span><b style="font-size:21px;${rest < 0 ? 'color:var(--red)' : ''}">${eur(rest)}</b></div>
+    <div style="margin-top:10px;padding-top:8px;border-top:1px solid var(--line)">
+      ${R('All\'anno entrano', eur(yi))}
+      ${R('All\'anno escono (spese fisse)', eur(avgF * 12))}
+      ${R('Restano all\'anno, prima delle spese extra', eur(yi - avgF * 12), yi - avgF * 12 < 0 ? 'color:var(--red)' : 'color:var(--a1)')}
+    </div>
+  </div>`;
+}
+function extrasCard(M){
+  const ex = S.items.filter(it => isExtra(it) && chargeIn(it, M) > 0).sort((a,b) => String(b.date || b.start).localeCompare(String(a.date || a.start)));
+  return `<h2>🛍️ Spese extra di ${MESI[ymParse(M).m-1].toLowerCase()} <span class="mut sm">· ${eur(extraIn(M))}</span></h2>
+  <div class="card" style="padding:4px 16px">
+    ${ex.length ? ex.map(it => { const cd = card(it.cardId); const d = it.date ? Number(String(it.date).slice(8,10)) : ''; return `<button class="item" data-edit="${it.id}"><div class="ico">${cat(it.cat)[1]}</div><div class="grow"><b>${esc(it.name)}</b><div class="row wrap" style="gap:6px;margin-top:4px"><span class="cardtag"><span class="dot" style="width:8px;height:8px;border-radius:3px;background:${cd.color}"></span>${esc(cd.name)}</span>${d ? `<span class="xs mut">il ${d}</span>` : ''}</div></div><div class="price">${eur(num(it.amount))}</div></button>`; }).join('')
+      : `<div class="empty" style="padding:18px 6px"><div class="e" style="font-size:34px">🛍️</div>Nessuna spesa extra.<br>Hai comprato qualcosa? Premi ＋ → Spesa veloce.</div>`}
+  </div>`;
+}
+function vGoal(){
+  const G = goalInfo(), g = G.g, cur = ym(new Date());
+  const inc = num(S.income), avgF = fixedAvg(), free = inc - avgF - G.perMonth;
+  const incM = incomeIn(cur), fxM = fixedIn(cur), exM = extraIn(cur);
+  const canSpend = incM - fxM - exM - G.perMonth;
+  let pace;
+  if(G.left <= 0) pace = '🏁 Obiettivo raggiunto! Vai a sceglierti la macchina.';
+  else if(G.pace > 0){ const when = addM(cur, Math.ceil(G.left / G.pace)); pace = ymIdx(when) <= ymIdx(g.deadline) ? `✅ Al ritmo attuale (${eur(G.pace)} al mese) ci arrivi a ${mLabel(when).toLowerCase()}: in tempo!` : `⚠️ Al ritmo attuale (${eur(G.pace)} al mese) ci arrivi a ${mLabel(when).toLowerCase()}: in ritardo, serve mettere da parte di più.`; }
+  else pace = '💡 Ogni volta che metti soldi da parte, premi "Ho messo da parte": così l\'app ti dice se sei in tempo.';
+  const deps = (S.deposits || []).slice().sort((a,b) => String(b.date).localeCompare(String(a.date)));
+  return `
+  <h1>Obiettivo</h1>
+  <div class="card hero" style="margin-top:12px">
+    <div class="mut sm">🚗 ${esc(g.name)}</div>
+    <div class="amt">${eur(G.saved)}</div>
+    <div class="mut sm">messi da parte su ${eur(num(g.target))}</div>
+    <div class="bar" style="margin:14px 0 8px;height:12px"><i style="width:${G.pct}%"></i></div>
+    <div class="row between xs mut"><span>${Math.round(G.pct)}%</span><span>entro ${mLabel(g.deadline).toLowerCase()} · ${G.months} mesi</span></div>
+  </div>
+  <div class="grid2">
+    <div class="mini"><b>${eur(G.perMonth)}</b><span>Da mettere da parte ogni mese</span></div>
+    <div class="mini"><b>${eur(G.left)}</b><span>Ti mancano</span></div>
+  </div>
+  <div class="card sm" style="font-weight:600">${pace}</div>
+  <button class="btn pri full" data-act="dep-new">＋ Ho messo da parte dei soldi</button>
+  <h2>📅 ${MESI[ymParse(cur).m-1]}</h2>
+  <div class="card">
+    ${R('Entrate', eur(incM), 'color:var(--a1)')}
+    ${R('− Spese fisse', eur(fxM))}
+    ${R('− Spese extra', eur(exM))}
+    ${R('− Da mettere da parte', eur(G.perMonth))}
+    <div class="row between" style="margin-top:10px;padding-top:10px;border-top:1px solid var(--line)"><span><b>Puoi ancora spendere per sfizi</b></span><b style="font-size:22px;color:${canSpend < 0 ? 'var(--red)' : 'var(--a1)'}">${eur(canSpend)}</b></div>
+    ${canSpend < 0 ? '<div class="xs" style="color:var(--red);margin-top:6px">Questo mese sei andato oltre: il risparmio si mangia una parte. Il prossimo mese stringi un po\'.</div>' : ''}
+    <div class="row between xs mut" style="margin:14px 0 6px"><span>Messi da parte questo mese</span><span>${eur(G.thisMonth)} / ${eur(G.perMonth)}</span></div>
+    <div class="bar"><i style="width:${G.perMonth ? Math.min(100, G.thisMonth / G.perMonth * 100) : 100}%"></i></div>
+  </div>
+  <h2>🧮 Il tuo mese tipo</h2>
+  <div class="card">
+    ${R('Stipendio medio (con bonus)', eur(inc), 'color:var(--a1)')}
+    ${R('− Spese fisse (media)', eur(avgF))}
+    ${R('− Risparmio per l\'obiettivo', eur(G.perMonth))}
+    <div class="row between" style="margin-top:10px;padding-top:10px;border-top:1px solid var(--line)"><span><b>Soldi liberi al mese</b></span><b style="font-size:20px;color:${free < 0 ? 'var(--red)' : 'var(--a1)'}">${eur(free)}</b></div>
+    <div class="xs mut" style="margin-top:4px">Circa ${eur(free / 4.33)} a settimana per uscite, giochi, vestiti…</div>
+    ${free < 0 ? '<div class="xs" style="color:var(--red);margin-top:6px">Con queste spese fisse non ci stai dentro: allunga la scadenza o taglia qualcosa.</div>' : ''}
+    <button class="btn sm full" style="margin-top:12px" data-act="income-edit" data-m="">✏️ Cambia stipendio medio</button>
+  </div>
+  <h2>💰 Versamenti</h2>
+  <div class="card" style="padding:4px 16px">
+    ${deps.length ? deps.map(d => `<div class="item"><div class="ico">💰</div><div class="grow"><b>${eur(num(d.amount))}</b><div class="xs mut">${esc(String(d.date).split('-').reverse().join('/'))}${d.note ? ' · ' + esc(d.note) : ''}</div></div><button class="btn sm danger" data-act="dep-del" data-id="${d.id}">✕</button></div>`).join('')
+      : '<div class="empty" style="padding:18px 6px">Ancora nessun versamento.<br>Il primo è quello che conta di più.</div>'}
+  </div>
+  <button class="btn full" data-act="goal-edit">✏️ Modifica obiettivo</button>`;
+}
+function quickForm(pre){
+  pre = pre || {};
+  openModal(`
+    <h3 style="font-size:20px">🛍️ Spesa veloce</h3>
+    <button class="btn full sm" style="margin-top:12px" data-act="paste-pay">📋 Incolla pagamento da Apple Pay</button>
+    <div class="inline">
+      <div><label>Importo (€)</label><input id="q-amount" inputmode="decimal" value="${esc(pre.amount || '')}" placeholder="Es. 100"></div>
+      <div><label>Data</label><input id="q-date" type="date" value="${esc(pre.date || todayStr())}"></div>
+    </div>
+    <label>Cosa hai comprato</label><input id="q-name" value="${esc(pre.name || '')}" placeholder="Es. gioco PS5, cena, vestiti">
+    <label>Carta</label><select id="q-card">${S.cards.map(c => `<option value="${c.id}" ${pre.cardId === c.id ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}<option value="" ${pre.cardId === '' ? 'selected' : ''}>Nessuna / contanti</option></select>
+    <label>Categoria</label><select id="q-cat">${CATS.map(c => `<option value="${c[0]}" ${(pre.cat || 'altro') === c[0] ? 'selected' : ''}>${c[1]} ${c[2]}</option>`).join('')}</select>
+    <button class="btn pri full" style="margin-top:16px" data-act="quick-save">Salva</button>`);
+  setTimeout(() => { const a = $('#q-amount'); if(a && !pre.amount) a.focus(); }, 250);
+}
+function parsePay(t){
+  // formato dal Comando Rapido: SPESA;importo;esercente;carta
+  t = String(t || '').trim(); if(!t) return null;
+  const parts = t.split(/\s*[;|\n]\s*/);
+  if(String(parts[0]).toUpperCase() === 'SPESA') parts.shift();
+  let a = String(parts[0] || '').replace(/[^\d.,]/g, '');
+  a = a.includes('.') && a.includes(',') ? a.replace(/\./g, '').replace(',', '.') : a.replace(',', '.');
+  const amount = parseFloat(a);
+  if(!amount) return null;
+  const cardName = String(parts[2] || '').toLowerCase();
+  const c = S.cards.find(x => cardName && (cardName.includes(x.name.toLowerCase()) || x.name.toLowerCase().includes(cardName)));
+  return { amount: String(Math.round(amount * 100) / 100).replace('.', ','), name: String(parts[1] || 'Pagamento Apple Pay').trim(), cardId: c ? c.id : (S.cards[0] ? S.cards[0].id : ''), date: todayStr(), cat: 'altro' };
+}
+async function pastePay(){
+  let txt = '';
+  try{ txt = await navigator.clipboard.readText(); }catch(e){ toast('Non riesco a leggere gli appunti: tocca "Incolla" quando l\'iPhone te lo chiede'); return; }
+  const p = parsePay(txt);
+  if(!p){ toast('Negli appunti non c\'è un pagamento da incollare'); return; }
+  quickForm(p); toast('📋 Pagamento incollato: controlla e premi Salva');
+}
+function depositForm(){
+  const G = goalInfo();
+  openModal(`<h3 style="font-size:20px">💰 Ho messo da parte</h3>
+    <div class="inline"><div><label>Importo (€)</label><input id="d-amount" inputmode="decimal" value="${G.perMonth ? Math.round(G.perMonth) : ''}"></div><div><label>Data</label><input id="d-date" type="date" value="${todayStr()}"></div></div>
+    <label>Nota (facoltativa)</label><input id="d-note" placeholder="Es. stipendio di dicembre">
+    <button class="btn pri full" style="margin-top:16px" data-act="dep-save">Salva</button>`);
+}
+function incomeForm(M){
+  openModal(`<h3 style="font-size:20px">💶 Entrate</h3>
+    <label>Stipendio medio al mese (con i bonus)</label><input id="i-avg" inputmode="decimal" value="${esc(S.income)}">
+    <div class="xs mut" style="margin-top:6px">Lo uso per i calcoli di ogni mese e dell'anno.</div>
+    ${M ? `<label>Quanto hai preso davvero a ${mLabel(M).toLowerCase()}? (vuoto = usa la media)</label><input id="i-month" inputmode="decimal" value="${S.incomeMonths[M] !== undefined ? esc(S.incomeMonths[M]) : ''}">` : ''}
+    <button class="btn pri full" style="margin-top:16px" data-act="income-save" data-m="${M || ''}">Salva</button>`);
+}
+function goalForm(){
+  const g = S.goal;
+  openModal(`<h3 style="font-size:20px">🎯 Obiettivo</h3>
+    <label>Nome</label><input id="g-name" value="${esc(g.name)}">
+    <div class="inline"><div><label>Cifra (€)</label><input id="g-target" inputmode="decimal" value="${esc(g.target)}"></div><div><label>Entro</label><input id="g-deadline" type="month" value="${esc(g.deadline)}"></div></div>
+    <button class="btn pri full" style="margin-top:16px" data-act="goal-save">Salva</button>`);
+}
+
 function render(){
-  const v = { home: vHome, list: vList, cards: vCards }[TAB] || vHome;
+  const v = { home: vHome, list: vList, goal: vGoal, cards: vCards }[TAB] || vHome;
   $('#app').innerHTML = v() + `<button class="fab" data-act="new">＋</button>`;
-  const tabs = [['home','📊','Riepilogo'],['list','🧾','Spese'],['cards','💳','Carte']];
+  const tabs = [['home','📊','Riepilogo'],['list','🧾','Spese'],['goal','🎯','Obiettivo'],['cards','💳','Carte']];
   $('#nav').innerHTML = tabs.map(([k,e,l]) => `<button class="${TAB === k ? 'on' : ''}" data-tab="${k}"><span class="e">${e}</span>${l}</button>`).join('');
   const b = $('#budget'); if(b) b.addEventListener('change', () => { S.budget = num(b.value); save(); });
   const imp = $('#imp-file'); if(imp) imp.addEventListener('change', importData);
@@ -408,7 +571,34 @@ document.addEventListener('click', e => {
   switch(D.act){
     case 'm-prev': viewMonth = addM(viewMonth, -1); render(); break;
     case 'm-next': viewMonth = addM(viewMonth, 1); render(); break;
-    case 'new': itemForm(); setTimeout(() => $('#f-name') && $('#f-name').focus(), 250); break;
+    case 'new': openModal(`<h3 style="font-size:20px">Cosa vuoi aggiungere?</h3>
+      <button class="btn pri full" style="margin-top:14px;justify-content:flex-start" data-act="quick-new">🛍️ Spesa veloce <span class="xs" style="font-weight:600;opacity:.75">· una cosa che hai comprato</span></button>
+      <button class="btn full" style="margin-top:8px;justify-content:flex-start" data-act="fixed-new">🔁 Spesa fissa <span class="xs mut" style="font-weight:600">· abbonamento, rata, bolletta</span></button>
+      <button class="btn full" style="margin-top:8px;justify-content:flex-start" data-act="dep-new">💰 Soldi messi da parte</button>`); break;
+    case 'fixed-new': itemForm(); setTimeout(() => $('#f-name') && $('#f-name').focus(), 250); break;
+    case 'quick-new': quickForm(); break;
+    case 'paste-pay': pastePay(); break;
+    case 'quick-save': {
+      const amount = num($('#q-amount').value), name = $('#q-name').value.trim() || 'Spesa';
+      if(!amount){ toast('Inserisci un importo'); break; }
+      const date = $('#q-date').value || todayStr();
+      S.items.push({ id: uid(), name, amount, freq:'una', cat: $('#q-cat').value, cardId: $('#q-card').value, day: Number(date.slice(8,10)), start: date.slice(0,7), date, months: 1, end:'', notes:'', active: true });
+      save(); closeModal(); viewMonth = date.slice(0,7); render(); toast(`✅ Segnata: ${esc(name)} · ${eur(amount)}`); break; }
+    case 'dep-new': depositForm(); break;
+    case 'dep-save': {
+      const amount = num($('#d-amount').value); if(!amount){ toast('Inserisci un importo'); break; }
+      (S.deposits = S.deposits || []).push({ id: uid(), date: $('#d-date').value || todayStr(), amount, note: $('#d-note').value.trim() });
+      save(); closeModal(); TAB = 'goal'; render(); toast(`💰 +${eur(amount)} verso: ${esc(S.goal.name)}`); break; }
+    case 'dep-del': if(confirm('Eliminare questo versamento?')){ S.deposits = S.deposits.filter(d => d.id !== D.id); save(); render(); } break;
+    case 'income-edit': incomeForm(D.m); break;
+    case 'income-save': {
+      const avg = num($('#i-avg').value); if(avg) S.income = avg;
+      const im = $('#i-month'); if(D.m && im){ if(im.value.trim() === '') delete S.incomeMonths[D.m]; else S.incomeMonths[D.m] = num(im.value); }
+      save(); closeModal(); render(); toast('✅ Entrate aggiornate'); break; }
+    case 'goal-edit': goalForm(); break;
+    case 'goal-save': {
+      S.goal = { name: $('#g-name').value.trim() || 'Obiettivo', target: num($('#g-target').value) || S.goal.target, deadline: $('#g-deadline').value || S.goal.deadline };
+      save(); closeModal(); render(); break; }
     case 'item-save': {
       const name = $('#f-name').value.trim(); const amount = num($('#f-amount').value);
       if(!name){ toast('Dai un nome alla spesa'); break; }
