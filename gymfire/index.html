@@ -112,8 +112,7 @@ h3{margin:0;font-size:16px;font-weight:800}
 canvas#conf{position:fixed;inset:0;pointer-events:none;z-index:70}
 .timer{position:fixed;left:12px;right:12px;bottom:calc(var(--sb) + 80px);z-index:40;background:#1d1d27;border:1px solid var(--a1);border-radius:20px;padding:14px 16px;box-shadow:0 10px 40px rgba(0,0,0,.6);animation:up .2s}
 .timer .t{font-size:38px;font-weight:900;font-variant-numeric:tabular-nums}
-.timer.end{border-color:var(--ok);animation:flash .5s infinite alternate}
-@keyframes flash{to{background:#14402e}}
+.timer.end{border-color:var(--ok);background:#14402e}
 .lvl{display:flex;align-items:center;gap:14px}
 .lvl .ring{width:64px;height:64px;border-radius:18px;background:var(--grad);display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:900;color:#fff;flex-shrink:0}
 .ladder{display:flex;gap:6px;overflow-x:auto;padding:4px 0 2px;scrollbar-width:none}
@@ -895,10 +894,21 @@ function drawTimer(){
   const left = Math.ceil((TM.end - Date.now())/1000);
   if(left <= 0 && !TM.fired){ TM.fired = true; beep(3); try{ navigator.vibrate && navigator.vibrate([300,100,300]); }catch(e){} }
   const l = Math.max(0, left);
-  $('#timer-slot').innerHTML = `<div class="timer ${left <= 0 ? 'end' : ''}">
-    <div class="row between"><div><div class="xs mut">RECUPERO · ${esc(TM.name)}</div><div class="t">${left <= 0 ? 'VAI! 💥' : `${Math.floor(l/60)}:${pad(l%60)}`}</div></div>
-    <div class="row" style="gap:6px"><button class="btn sm" data-act="t-add">+15s</button><button class="btn sm pri" data-act="t-stop">${left <= 0 ? 'OK' : 'Salta'}</button></div></div>
-    <div class="bar" style="margin-top:8px;height:6px"><i style="width:${Math.max(0, l/TM.total*100)}%;transition:none"></i></div></div>`;
+  // il riquadro si crea una volta sola: poi si aggiornano solo testo e barra (niente sfarfallio)
+  let box = document.getElementById('timer-box');
+  if(!box){
+    $('#timer-slot').innerHTML = `<div class="timer" id="timer-box">
+    <div class="row between"><div><div class="xs mut" id="t-name"></div><div class="t" id="t-time"></div></div>
+    <div class="row" style="gap:6px"><button class="btn sm" data-act="t-add">+15s</button><button class="btn sm pri" data-act="t-stop" id="t-btn">Salta</button></div></div>
+    <div class="bar" style="margin-top:8px;height:6px"><i id="t-bar" style="transition:none"></i></div></div>`;
+    box = document.getElementById('timer-box');
+  }
+  const set = (id, v) => { const el = document.getElementById(id); if(el && el.textContent !== v) el.textContent = v; };
+  set('t-name', 'RECUPERO · ' + TM.name);
+  set('t-time', left <= 0 ? 'VAI! 💥' : `${Math.floor(l/60)}:${pad(l%60)}`);
+  set('t-btn', left <= 0 ? 'OK' : 'Salta');
+  box.classList.toggle('end', left <= 0);
+  const bar = document.getElementById('t-bar'); if(bar) bar.style.width = Math.max(0, l/TM.total*100) + '%';
   if(left < -20) stopTimer();
 }
 
