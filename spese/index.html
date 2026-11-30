@@ -415,6 +415,38 @@ label.att-add.busy{opacity:.55;pointer-events:none}
 #attv .btn.armed{background:var(--red);border-color:var(--red);color:#fff}
 #attv .av-txt{position:absolute;left:12px;right:12px;bottom:calc(var(--sb) + 80px);max-height:58vh;display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;box-shadow:0 20px 50px rgba(0,0,0,.6);animation:msgIn .35s both}
 #attv .av-txt textarea{flex:1;min-height:150px;margin-top:8px;font-size:14px;line-height:1.4;-webkit-user-select:text;user-select:text}
+/* ===== più conti e "togli dal conto" ===== */
+.pot.accp{background:linear-gradient(160deg,rgba(166,107,255,.12),rgba(255,255,255,.02))}
+.pot .acc-cards{flex:0;margin-top:4px;color:var(--txt);opacity:.75}
+.acctag{background:rgba(166,107,255,.16);color:#c7a6ff}
+.acct{display:flex;gap:8px;margin-top:14px}
+.acct-main{flex:1;display:flex;align-items:center;gap:11px;padding:12px 13px;border-radius:14px;background:var(--card2);border:1.5px solid var(--line);text-align:left;min-width:0}
+.acct-main:active{transform:scale(.98)}
+.acct-main .ie{font-size:22px;line-height:1}
+.acct-t{flex:1;min-width:0}
+.acct-t > b{display:block;font-size:15px}
+.acct-t small{display:block;color:var(--mut);font-size:12px;margin-top:2px;line-height:1.3}
+.acct-q{width:46px;flex-shrink:0;border-radius:14px;background:var(--card2);border:1.5px solid var(--line);font-size:19px;font-weight:900;color:var(--a2)}
+.acct-q:active{transform:scale(.92)}
+.acct-help{margin-top:8px;padding:12px 13px;border-radius:14px;background:rgba(11,181,255,.08);border:1px solid rgba(11,181,255,.3);font-size:13px;line-height:1.45;animation:itIn .3s ease both}
+.acct-help[hidden]{display:none}
+#ac-cards .chip.on{color:var(--bg)}
+.toast.mwarn{line-height:1.45}
+.toast.mwarn > div + div{margin-top:4px}
+.toast.mwarn.neg{background:#2b161c;border-color:rgba(255,92,122,.65)}
+.toast.mwarn.zero{background:#2a2414;border-color:rgba(255,201,77,.6)}
+.toast.mwarn.move{border-color:rgba(11,181,255,.5)}
+/* ===== ATTENZIONE: novità ===== */
+.news-head{text-align:center;margin-bottom:6px}
+.news-badge{display:inline-block;margin-top:10px;padding:6px 14px;border-radius:99px;background:rgba(255,201,77,.14);border:1px solid rgba(255,201,77,.6);color:var(--warn);font-weight:900;font-size:13px;letter-spacing:1px;animation:emPop .5s cubic-bezier(.3,1.8,.5,1) both .15s}
+.news-sec{margin:16px 0 0;font-size:11px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;color:var(--mut)}
+.news-it{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-top:1px solid var(--line)}
+.news-sec + .news-it{border-top:0}
+.news-e{width:40px;height:40px;flex-shrink:0;border-radius:12px;background:var(--card2);display:flex;align-items:center;justify-content:center;font-size:20px}
+.news-it > div > b{font-size:15px}
+.news-it .sm b{color:var(--txt)}
+.news-it .sm{margin-top:3px;line-height:1.45}
+.news-foot{margin-top:14px;text-align:center;line-height:1.4}
 /* ===== come ti entrano i soldi ===== */
 .ityp{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
 .ityp button{display:flex;align-items:center;gap:9px;background:var(--card2);border:1.5px solid var(--line);border-radius:14px;padding:11px 10px;text-align:left;transition:border-color .2s,background .2s,transform .15s}
@@ -597,7 +629,7 @@ const num = v => { const n = parseFloat(String(v).replace(/\s/g,'').replace(',',
 const cat = id => CATS.find(c => c[0] === id) || CATS[CATS.length-1];
 const PAY_X = { __pos: { id:'__pos', name:'Carta / bancomat', color:'#9aa5a0' }, __cash: { id:'__cash', name:'Contanti', color:'#ffd93d' } };
 const card = id => S.cards.find(c => c.id === id) || PAY_X[id] || { id:'', name:'Non specificato', color:'#555' };
-const cardOpts = sel => S.cards.map(c => `<option value="${c.id}" ${sel === c.id ? 'selected' : ''}>💳 ${esc(c.name)}</option>`).join('')
+const cardOpts = sel => S.cards.map(c => `<option value="${c.id}" ${sel === c.id ? 'selected' : ''}>💳 ${esc(c.name)}${defCardId() === c.id && S.cards.length > 1 ? ' ⭐' : ''}</option>`).join('')
   + `<option value="__pos" ${sel === '__pos' ? 'selected' : ''}>💳 Carta / bancomat (non so quale)</option><option value="__cash" ${sel === '__cash' ? 'selected' : ''}>💵 Contanti</option><option value="" ${!sel ? 'selected' : ''}>❔ Non specificato</option>`;
 const timeTag = it => `<span class="xs mut">🕒 ${it.time ? esc(it.time) : 'orario non specificato'}</span>${it.place ? `<span class="xs mut">📍 ${esc(it.place)}</span>` : ''}`;
 const $ = s => document.querySelector(s);
@@ -697,7 +729,7 @@ function itemRow(it, M, showMonthAmt){
         <span class="cardtag"><span class="dot" style="width:8px;height:8px;border-radius:3px;background:${cd.color}"></span>${esc(cd.name)}</span>
         ${it.fuel && num(it.fuel.liters) ? `<span class="xs mut">⛽ ${fmtL(num(it.fuel.liters))}${num(it.fuel.ppl) ? ' · ' + fmtPPL(num(it.fuel.ppl)) : ''}</span>` : ''}
         ${it.day && !notYet(it) && !it.fuel ? `<span class="xs mut">${ilN(it.day)}</span>` : ''}
-        ${isExtra(it) ? timeTag(it) + splitTag(it) : ''}${it.att && it.att.length ? `<span class="att-tag">📎 ${it.att.length}</span>` : ''}
+        ${isExtra(it) ? timeTag(it) + splitTag(it) : ''}${it.att && it.att.length ? `<span class="att-tag">📎 ${it.att.length}</span>` : ''}${it.noAcc && moneyTracked() ? '<span class="xs mut">🏦 non tolta dal conto</span>' : ''}
         ${startTag(it)}
         ${r && ymIdx(it.start) <= ymIdx(ym(new Date())) ? `<span class="xs mut">rata ${r.k}/${r.n}</span>` : ''}
         ${it.active === false ? '<span class="pill off">in pausa</span>' : ended ? `<span class="pill off">terminata ${monY(endOf(it))}</span>` : ''}
@@ -775,15 +807,15 @@ function vCards(){
   const M = ym(new Date());
   return `
   <h1>Carte</h1>
-  <p class="mut sm" style="margin:4px 0 14px">Dai un nome alle tue carte (es. "Visa", "Revolut", "PostePay"). Non serve e non inserire mai il numero della carta.</p>
+  <p class="mut sm" style="margin:4px 0 14px">Dai un nome alle tue carte (es. "Visa", "Revolut", "PostePay"). Non serve e non inserire mai il numero della carta.${S.cards.length > 1 ? ' La ⭐ <b style="color:var(--txt)">predefinita</b> la uso quando non riconosco la carta di uno scontrino.' : ''}</p>
   ${S.cards.map(c => {
     const its = S.items.filter(it => it.cardId === c.id);
     const m = its.reduce((s,it) => s + chargeIn(it, M), 0);
     const avg = its.reduce((s,it) => s + monthlyAvg(it), 0);
     return `<div class="card" style="background:linear-gradient(135deg, ${c.color}33, var(--card) 70%);border-color:${c.color}55">
-      <div class="row between"><div class="row"><span class="dot" style="width:16px;height:16px;background:${c.color}"></span><h3 style="font-size:20px">${esc(c.name)}</h3></div><button class="btn sm" data-act="card-edit" data-id="${c.id}">✏️</button></div>
+      <div class="row between"><div class="row"><span class="dot" style="width:16px;height:16px;background:${c.color}"></span><h3 style="font-size:20px">${esc(c.name)}</h3>${defCardId() === c.id && S.cards.length > 1 ? '<span class="pill paid">⭐ Predefinita</span>' : ''}</div><button class="btn sm" data-act="card-edit" data-id="${c.id}">✏️</button></div>
       <div class="grid2" style="margin:14px 0 4px"><div><div class="xs mut">QUESTO MESE</div><b style="font-size:22px">${eur(m)}</b></div><div><div class="xs mut">MEDIA MENSILE</div><b style="font-size:22px">${eur(avg)}</b></div></div>
-      <div class="xs mut">${its.length} ${its.length === 1 ? 'voce collegata' : 'voci collegate'}</div>
+      <div class="row between" style="gap:8px;flex-wrap:wrap"><div class="xs mut">${its.length} ${its.length === 1 ? 'voce collegata' : 'voci collegate'}${cardAccLabel(c) ? ' · soldi da ' + cardAccLabel(c) : ''}</div>${S.cards.length > 1 && defCardId() !== c.id ? `<button class="btn ghost sm" data-act="card-def" data-id="${c.id}">☆ Rendi predefinita</button>` : ''}</div>
     </div>`; }).join('')}
   <button class="btn full" data-act="card-new">＋ Aggiungi carta / conto</button>
   <h2>🎯 Limite mensile</h2>
@@ -803,7 +835,7 @@ function vCards(){
 /* ---------- form ---------- */
 function itemForm(id, preset){
   if(id){ const f0 = S.items.find(x => x.id === id); if(f0 && f0.fuel) return fuelForm(id); }
-  const it = id ? S.items.find(x => x.id === id) : Object.assign({ name:'', amount:'', freq:'mensile', cat:'streaming', cardId: S.cards[0] ? S.cards[0].id : '', day:'', start: ym(new Date()), months: 12, end:'', notes:'', active:true }, preset && preset.cat ? { cat: preset.cat, freq: preset.cat === 'bollette' ? 'bimestrale' : 'mensile' } : {});
+  const it = id ? S.items.find(x => x.id === id) : Object.assign({ name:'', amount:'', freq:'mensile', cat:'streaming', cardId: defCardId(), day:'', start: ym(new Date()), months: 12, end:'', notes:'', active:true }, preset && preset.cat ? { cat: preset.cat, freq: preset.cat === 'bollette' ? 'bimestrale' : 'mensile' } : {});
   attInit(id ? it : null);
   openModal(`
     <h3 style="font-size:20px">${id ? 'Modifica spesa' : it.cat === 'bollette' ? '💡 Nuova bolletta' : 'Nuova spesa fissa'}</h3>
@@ -827,6 +859,7 @@ function itemForm(id, preset){
     </div>
     <label>Carta</label>
     <select id="f-card">${cardOpts(it.cardId)}</select>
+    ${accToggle(id ? it : null)}
     <label>Categoria</label>
     <select id="f-cat">${catOpts(it.cat)}</select>
     <label>Note</label><textarea id="f-notes" placeholder="Es. disdire entro marzo, condiviso con…">${esc(it.notes)}</textarea>
@@ -853,6 +886,7 @@ function cardForm(id){
     <label>Nome (solo un soprannome)</label><input id="f-cname" value="${esc(c.name)}" placeholder="Es. Revolut, Visa, PostePay" maxlength="24">
     <label>Ultime 4 cifre (facoltativo)</label><input id="f-last4" inputmode="numeric" maxlength="4" value="${esc(c.last4 || '')}" placeholder="Es. 1234">
     <div class="xs mut" style="margin-top:4px">Servono solo a riconoscere la carta quando scansioni uno scontrino. Mai il numero intero.</div>
+    ${cardAccFields(c, id)}
     <label>Colore</label>
     <div class="colors" id="f-colors">${COLORS.map(col => `<button style="background:${col}" class="${c.color === col ? 'on' : ''}" data-color="${col}"></button>`).join('')}</div>
     <button class="btn pri full" style="margin-top:16px" data-act="card-save" data-id="${id || ''}">Salva</button>
@@ -913,8 +947,10 @@ function quickForm(pre){
     <div class="xs mut" style="margin-top:4px">Se non sai l'ora lascia vuoto: risulterà "non specificato".</div>
     <label>Cosa hai comprato / dove</label><input id="q-name" class="${pre.scanned && pre.name ? 'flash' : ''}" value="${esc(pre.name || '')}" placeholder="Es. Bar Roma, gioco PS5, cena">
     <label>Luogo (facoltativo)</label><input id="q-place" class="${pre.place ? 'flash' : ''}" value="${esc(pre.place || '')}" placeholder="Es. Via Tiburtina, Roma">
-    <label>Pagato con</label><select id="q-card" class="${pre.scanned && pre.cardId ? 'flash' : ''}">${cardOpts(pre.cardId !== undefined ? pre.cardId : (S.cards[0] ? S.cards[0].id : ''))}</select>
+    <label>Pagato con</label><select id="q-card" class="${pre.scanned && pre.cardId ? 'flash' : ''}">${cardOpts(qCardPick(pre))}</select>
+    ${pre.defUsed ? '<div class="xs mut" style="margin-top:4px">⭐ Non ho riconosciuto la carta: ho messo la tua predefinita. Se hai pagato con un\'altra, cambiala qui.</div>' : ''}
     <label>Categoria <span class="xs" id="q-auto" style="color:var(--a1);opacity:0;transition:opacity .3s">· 🤖 scelta da Spiccio</span></label><select id="q-cat">${catOpts(pre.cat || 'altro')}</select>
+    ${accToggle(null)}
     ${splitUI()}
     ${attSection('Es. lo scontrino o lo screenshot dell\'ordine Amazon con il tracking. Restano solo sul tuo telefono.')}
     <button class="btn pri full" style="margin-top:16px" data-act="quick-save">Salva</button>`);
@@ -941,7 +977,7 @@ function parsePay(t){
   const c = S.cards.find(x => cardName && (cardName.includes(x.name.toLowerCase()) || x.name.toLowerCase().includes(cardName)));
   let name = String(parts[1] || '').trim();
   if(!name || /^[\d\s.,€$]+(eur|euro)?$/i.test(name)) name = 'Pagamento Apple Pay';   // se al posto del negozio arriva un importo
-  return { amount: String(Math.round(amount * 100) / 100).replace('.', ','), name, cardId: c ? c.id : (S.cards[0] ? S.cards[0].id : ''), date: todayStr(), time: nowHM(), cat: guessCat(name) || 'altro' };
+  return { amount: String(Math.round(amount * 100) / 100).replace('.', ','), name, cardId: c ? c.id : defCardId(), date: todayStr(), time: nowHM(), cat: guessCat(name) || 'altro' };
 }
 async function pastePay(){
   let txt = '';
@@ -1124,7 +1160,7 @@ function extraIncomeForm(){
     <div class="xs mut" style="margin-top:4px">Regali, rimborsi, lavoretti… si aggiungono alle entrate di quel mese.</div>
     <div class="inline"><div><label>Importo (€)</label><input id="x-amount" inputmode="decimal" placeholder="Es. 100"></div><div><label>Data</label><input id="x-date" type="date" value="${todayStr()}"></div></div>
     <label>Da cosa</label><input id="x-note" placeholder="Es. regalo di Natale dei nonni">
-    ${S.cash ? `<label>Dove sono finiti?</label><select id="x-to"><option value="">🏦 Sul conto o sulla carta</option><option value="cash">💵 In contanti</option></select>` : ''}
+    ${S.cash || accList().length ? `<label>Dove sono finiti?</label><select id="x-to"><option value="">🏦 ${accList().length ? 'In banca' : 'Sul conto o sulla carta'}</option>${accList().map(a => `<option value="${a.id}">${a.emoji || '🏦'} ${esc(a.name)}</option>`).join('')}${S.cash ? '<option value="cash">💵 In contanti</option>' : ''}</select>` : ''}
     <button class="btn pri full" style="margin-top:16px" data-act="xinc-save">Salva</button>`);
   setTimeout(() => { const a = $('#x-amount'); if(a) a.focus(); }, 250);
 }
@@ -1135,14 +1171,14 @@ function cashInfo(){
   const k = S.cash; if(!k) return null;
   const from = k.date, to = todayStr(), mv = [];
   const inRange = (d, x) => (d > from && d <= to) || !!(x && d === from && from <= to && k.at && createdAt(x) > k.at);
-  for(const it of S.items){ if(!isExtra(it) || it.cardId !== '__cash') continue; const d = it.date || (it.start + '-' + pad(it.day || 1)); if(inRange(d, it)) mv.push({ d, name: it.name, v: -num(it.amount), cash: 1 }); }
+  for(const it of S.items){ if(!isExtra(it) || it.cardId !== '__cash' || it.noAcc) continue; const d = it.date || (it.start + '-' + pad(it.day || 1)); if(inRange(d, it)) mv.push({ d, name: it.name, v: -num(it.amount), cash: 1 }); }
   for(const x of S.extraIncome || []) if(x.to === 'cash' && inRange(x.date, x)) mv.push({ d: x.date, name: '🎁 ' + (x.note || 'Soldi in più'), v: num(x.amount), cash: 1 });
   for(const w of S.withdrawals || []) if(inRange(w.date, w)) mv.push({ d: w.date, name: '🏧 Prelievo', v: num(w.amount), cash: 1 });
   for(const r of refundsMv(true)) if(inRange(r.d, r.x)) mv.push(r);
   mv.sort((a,b) => b.d.localeCompare(a.d));
   return { k, mv, est: num(k.amount) + mv.reduce((s,m) => s + m.v, 0) };
 }
-function moneyNow(){ const C = contoInfo(), K = cashInfo(); return C || K ? { C, K, est: (C ? C.est : 0) + (K ? K.est : 0) } : null; }
+function moneyNow(){ const C = contoInfo(), K = cashInfo(), AI = accInfos(); return C || K || AI.length ? { C, K, AI, est: (C ? C.est : 0) + (K ? K.est : 0) + AI.reduce((s, x) => s + x.est, 0) } : null; }
 function contoInfo(){
   const b = S.balance; if(!b) return null;
   const from = b.date, to = todayStr(), mv = [];
@@ -1150,14 +1186,15 @@ function contoInfo(){
   for(let M = from.slice(0,7); ymIdx(M) <= ymIdx(to.slice(0,7)); M = addM(M, 1)){
     const last = new Date(ymParse(M).y, ymParse(M).m, 0).getDate();
     for(const it of S.items){
-      if(isExtra(it)){ if(S.cash && it.cardId === '__cash') continue; const d = it.date || (it.start + '-' + pad(it.day || 1)); if(String(d).slice(0,7) === M && inRange(d, it)) mv.push({ d, name: it.name, v: -num(it.amount) }); continue; }
+      if(isExtra(it)){ if(accKeyOf(it) !== 'bank') continue; const d = it.date || (it.start + '-' + pad(it.day || 1)); if(String(d).slice(0,7) === M && inRange(d, it)) mv.push({ d, name: it.name, v: -num(it.amount) }); continue; }
+      { const k = accKeyOf(it); if(k !== 'bank' && k !== 'cash') continue; }
       const c = chargeIn(it, M); if(!c || !it.day) continue;
       const d = `${M}-${pad(Math.min(it.day, last))}`; if(inRange(d)) mv.push({ d, name: it.name, v: -c });
     }
     if(S.payDay){ const d = `${M}-${pad(Math.min(+S.payDay, last))}`; if(inRange(d)) mv.push({ d, name: incType() === 'pag' ? 'Paghetta' : 'Stipendio', v: baseIncomeIn(M) }); }
   }
-  for(const w of S.withdrawals || []) if(inRange(w.date, w)) mv.push({ d: w.date, name: '🏧 Prelievo (in contanti)', v: -num(w.amount) });
-  for(const x of S.extraIncome || []) if(!(S.cash && x.to === 'cash') && inRange(x.date, x)) mv.push({ d: x.date, name: '🎁 ' + (x.note || 'Soldi in più'), v: num(x.amount) });
+  for(const w of S.withdrawals || []) if(!w.from && inRange(w.date, w)) mv.push({ d: w.date, name: '🏧 Prelievo (in contanti)', v: -num(w.amount) });
+  for(const x of S.extraIncome || []) if(xTo(x) === 'bank' && inRange(x.date, x)) mv.push({ d: x.date, name: '🎁 ' + (x.note || 'Soldi in più'), v: num(x.amount) });
   for(const x of S.deposits || []) if(inRange(x.date, x)) mv.push({ d: x.date, name: '💰 Messo da parte: ' + ((goalById(x.goalId || 'g1') || {}).name || 'obiettivo'), v: -num(x.amount) });
   for(const r of refundsMv(false)) if(inRange(r.d, r.x)) mv.push(r);
   mv.sort((a,b) => b.d.localeCompare(a.d));
@@ -1167,11 +1204,11 @@ function contoInfo(){
 function vConto(){
   const C = contoInfo(), K = cashInfo(), G = goalInfo(), NS = noSal();
   const fmtD = d => String(d).split('-').reverse().join('/');
-  const tot = (C ? C.est : 0) + (K ? K.est : 0), any = C || K;
-  const mv = [...(C ? C.mv : []), ...(K ? K.mv : [])].sort((a,b) => b.d.localeCompare(a.d));
+  const AI = accInfos(), tot = (C ? C.est : 0) + (K ? K.est : 0) + AI.reduce((s, x) => s + x.est, 0), any = C || K || AI.length;
+  const mv = [...(C ? C.mv : []), ...(K ? K.mv : []), ...AI.flatMap(x => x.mv)].sort((a,b) => b.d.localeCompare(a.d));
   return `
   <h1>Conto</h1>
-  <p class="mut sm" style="margin:4px 0 0">I tuoi soldi: in banca e in contanti.</p>
+  <p class="mut sm" style="margin:4px 0 0">I tuoi soldi: in banca, sugli altri conti e in contanti.</p>
   <div class="card hero" style="margin-top:12px" id="t-conto">
     <div class="mut sm">💰 Tutti i tuoi soldi oggi${any ? ' (stima)' : ''}</div>
     ${any ? `<div class="amt" data-count="${tot}" style="${tot < 0 ? 'color:var(--red)' : ''}">${eur(tot)}</div>` : `<div class="amt" style="color:var(--mut)">—</div><div class="sm mut">Scrivi quanto hai in banca e in contanti</div>`}
@@ -1180,6 +1217,7 @@ function vConto(){
         <span class="pt">🏦 ${NS ? 'Conto / carta' : 'In banca'}</span>
         <b class="pa">${C ? eur(C.est) : '—'}</b>
         <span class="ps">${C ? `l'ultima volta (${fmtD(C.b.date)}) avevi ${eur(num(C.b.amount))}` : 'Guarda l\'app della banca e scrivi il saldo'}</span>
+        ${AI.length ? accCardsLine('bank') : ''}
         <button class="btn ${C ? '' : 'pri'} sm full" data-act="bal-edit">${C ? '🔄 Aggiorna' : '＋ Inserisci'}</button>
       </div>
       <div class="pot cash ${K ? '' : 'off'}" id="t-cash">
@@ -1188,8 +1226,9 @@ function vConto(){
         <span class="ps">${K ? `contati il ${fmtD(K.k.date)}: ${eur(num(K.k.amount))}` : 'Quanti soldi hai nel portafoglio?'}</span>
         <button class="btn ${K ? '' : 'pri'} sm full" data-act="cash-edit">${K ? '🔄 Aggiorna' : '＋ Aggiungi'}</button>
       </div>
+      ${AI.map(accPot).join('')}
     </div>
-    ${C && K ? `<button class="btn full sm" style="margin-top:10px" data-act="atm-new">🏧 Ho prelevato al bancomat</button>` : ''}
+    <div class="row" style="gap:8px;margin-top:10px">${K && (C || AI.length) ? `<button class="btn sm grow" data-act="atm-new">🏧 Prelievo bancomat</button>` : ''}<button class="btn sm grow" data-act="acc-new">＋ Aggiungi conto</button></div>
   </div>
   ${owedCard()}${debtCard()}
   ${any ? `<div class="grid2">
@@ -1198,7 +1237,7 @@ function vConto(){
   </div>
   <h2>📒 Movimenti dall'ultimo aggiornamento</h2>
   <div class="card" style="padding:4px 16px">
-    ${mv.length ? mv.map(m => `<div class="item"><div class="grow"><b>${esc(m.name)}</b>${m.cash ? '<span class="cashtag">💵 contanti</span>' : ''}<div class="xs mut">${fmtD(m.d)}</div></div><div class="price" style="color:${m.v >= 0 ? 'var(--a1)' : 'var(--txt)'}">${m.v >= 0 ? '+' : '−'}${eur(Math.abs(m.v))}</div></div>`).join('')
+    ${mv.length ? mv.map(m => `<div class="item"><div class="grow"><b>${esc(m.name)}</b>${m.cash ? '<span class="cashtag">💵 contanti</span>' : ''}${m.acc ? accTag(m.acc) : ''}<div class="xs mut">${fmtD(m.d)}</div></div><div class="price" style="color:${m.v >= 0 ? 'var(--a1)' : 'var(--txt)'}">${m.v >= 0 ? '+' : '−'}${eur(Math.abs(m.v))}</div></div>`).join('')
       : '<div class="empty" style="padding:18px 6px">Nessun movimento da allora. Quando segni spese, soldi in più o risparmi, li vedi qui.</div>'}
   </div>` : ''}
   ${NS ? '' : `<h2>⚙️ Impostazioni</h2>
@@ -1207,7 +1246,7 @@ function vConto(){
     <input id="payday" inputmode="numeric" placeholder="Es. 10" value="${esc(S.payDay)}">
     <div class="xs mut" style="margin-top:6px">Così nel saldo stimato ${payWord()} entra il giorno giusto.</div>
   </div>`}
-  <div class="card sm mut">ℹ️ Sono <b style="color:var(--txt)">stime</b>: partono da quello che scrivi tu. Le spese pagate in <b style="color:var(--txt)">contanti</b> fanno scendere i contanti, tutte le altre la banca. I soldi che ricevi li aggiungo dove dici tu. Quello che non segni non lo vedo, quindi ogni tanto ricontrolla e aggiorna.</div>`;
+  <div class="card sm mut">ℹ️ Sono <b style="color:var(--txt)">stime</b>: partono da quello che scrivi tu. Le spese pagate in <b style="color:var(--txt)">contanti</b> fanno scendere i contanti, quelle con carta il conto di quella carta (di solito la banca). I soldi che ricevi li aggiungo dove dici tu. Quello che non segni non lo vedo, quindi ogni tanto ricontrolla e aggiorna.</div>`;
 }
 function cashForm(){
   const k = S.cash || {};
@@ -1222,6 +1261,7 @@ function atmForm(){
   openModal(`<h3 style="font-size:20px">🏧 Prelievo</h3>
     <div class="xs mut" style="margin-top:4px;line-height:1.45">Hai preso soldi al bancomat? Li tolgo dalla banca e li aggiungo ai contanti.</div>
     <div class="inline"><div><label>Quanto (€)</label><input id="w-amount" inputmode="decimal" placeholder="Es. 50"></div><div><label>Data</label><input id="w-date" type="date" value="${todayStr()}"></div></div>
+    ${accList().length ? `<label>Da quale conto?</label><select id="w-from"><option value="">🏦 In banca</option>${accList().map(a => `<option value="${a.id}">${a.emoji || '🏦'} ${esc(a.name)}</option>`).join('')}</select>` : ''}
     <div class="row wrap" style="gap:8px;margin-top:12px">${[20, 50, 100, 200].map(v => `<button class="chip" type="button" data-act="atm-q" data-v="${v}">${v} €</button>`).join('')}</div>
     <button class="btn pri full" style="margin-top:16px" data-act="atm-save">Salva</button>`);
   setTimeout(() => { const a = $('#w-amount'); if(a) a.focus(); }, 250);
@@ -1391,7 +1431,7 @@ document.addEventListener('click', e => {
   if(!t) return;
   const D = t.dataset;
   if(D.act !== 'dial') closeDial();
-  if(D.act && (v2Action(D.act, D, t) || splitAction(D.act, D, t) || dueAction(D.act, D, t) || debtAction(D.act, D, t) || attAction(D.act, D, t))) return;
+  if(D.act && (v2Action(D.act, D, t) || splitAction(D.act, D, t) || dueAction(D.act, D, t) || debtAction(D.act, D, t) || attAction(D.act, D, t) || accAction(D.act, D, t) || newsAction(D.act))) return;
   if(D.calc){ calcKey(D.calc); return; }
   if(D.tab){ go(D.tab); return; }
   if(D.edit){ itemForm(D.edit); return; }
@@ -1414,7 +1454,7 @@ document.addEventListener('click', e => {
     case 'xinc-save': {
       const amount = num($('#x-amount').value); if(!amount){ toast('Inserisci un importo'); break; }
       const date = $('#x-date').value || todayStr();
-      (S.extraIncome = S.extraIncome || []).push(Object.assign({ id: uid(), date, amount, note: $('#x-note').value.trim() }, $('#x-to') && $('#x-to').value === 'cash' ? { to: 'cash' } : {}));
+      (S.extraIncome = S.extraIncome || []).push(Object.assign({ id: uid(), date, amount, note: $('#x-note').value.trim() }, $('#x-to') && $('#x-to').value ? { to: $('#x-to').value } : {}));
       save(); closeModal(); viewMonth = date.slice(0,7); TAB = TAB === 'conto' ? 'conto' : 'home'; ANIM = 'u'; render(); celebrate('🎁', 'Soldi in più!', 'aggiunti alle entrate del mese', '+' + eur(amount), { big: true, emojis: ['🎁','💶','✨'] }); break; }
     case 'xinc-del': if(confirm('Eliminare questa entrata?')){ S.extraIncome = S.extraIncome.filter(x => x.id !== D.id); save(); render(); } break;
     case 'bal-edit': balanceForm(); break;
@@ -1443,6 +1483,7 @@ document.addEventListener('click', e => {
       learnCat(name, $('#q-cat').value);
       S.items.push({ id: uid(), name, amount, freq:'una', cat: $('#q-cat').value, cardId: $('#q-card').value, day: Number(date.slice(8,10)), start: date.slice(0,7), date, time: $('#q-time').value || '', place: $('#q-place').value.trim(), months: 1, end:'', notes: window.__scanSrc ? '🧾 Letto da ' + window.__scanSrc : '', active: true });
       window.__scanSrc = ''; if(SP) S.items[S.items.length - 1].split = SP;
+      if(accTogOff()) S.items[S.items.length - 1].noAcc = true;
       attCommit(S.items[S.items.length - 1]);
       save(); closeModal(); viewMonth = date.slice(0,7); ANIM = 'u'; render(); if(SP){ const nI = S.items[S.items.length - 1]; celebrate('👥', 'Spesa divisa', 'ti devono ' + eur(spOwedOf(nI)) + ' · la tua parte ' + eur(myAmt(nI)), eur(amount), { burst: false, ms: 2200 }); } else celebrate(cat(S.items[S.items.length - 1].cat)[1], 'Spesa segnata', esc(name), eur(amount), { burst: false, ms: 1300 }); break; }
     case 'dep-new': depositForm(); break;
@@ -1475,6 +1516,7 @@ document.addEventListener('click', e => {
       let day = parseInt($('#f-day').value); day = day >= 1 && day <= 31 ? day : '';
       const data = { name, amount, freq: $('#f-freq').value, cat: $('#f-cat').value, cardId: $('#f-card').value, day, start: $('#f-start').value || ym(new Date()), months: Math.max(1, parseInt($('#f-months').value) || 1), end: $('#f-end').value || '', notes: $('#f-notes').value.trim() };
       if(data.freq === 'una'){ const dt = $('#f-date').value || todayStr(); Object.assign(data, { date: dt, start: dt.slice(0,7), day: Number(dt.slice(8,10)), time: $('#f-time').value || '', place: $('#f-place').value.trim() }); }
+      if($('#acct-sw')) data.noAcc = accTogOff() || undefined;
       if(D.id){ const it = S.items.find(x => x.id === D.id); Object.assign(it, data); const a = $('#f-active'); it.active = a ? a.checked : true; }
       else { S.items.push({ id: uid(), active: true, ...data }); attCommit(S.items[S.items.length - 1]); }
       save(); closeModal(); ANIM = 'u'; render(); celebrate(D.id ? '✏️' : '🔁', D.id ? 'Modificata' : 'Spesa fissa aggiunta', esc(name), D.id ? '' : eur(amount), { burst: !D.id, ms: 1300 }); break; }
@@ -1486,11 +1528,12 @@ document.addEventListener('click', e => {
       if(/\d{6,}/.test(name.replace(/\s/g,''))){ toast('Meglio non mettere il numero della carta: usa solo un nome'); break; }
       const on = document.querySelector('#f-colors button.on'); const color = on ? on.dataset.color : COLORS[0];
       const l4 = ($('#f-last4').value || '').replace(/\D/g, ''); const last4 = l4.length === 4 ? l4 : '';
-      if(D.id) Object.assign(S.cards.find(x => x.id === D.id), { name, color, last4 }); else S.cards.push({ id: uid(), name, color, last4 });
+      let cdx; if(D.id){ cdx = S.cards.find(x => x.id === D.id); Object.assign(cdx, { name, color, last4 }); } else { cdx = { id: uid(), name, color, last4 }; S.cards.push(cdx); }
+      cardAccSave(cdx);
       save(); closeModal(); render(); break; }
     case 'card-del': {
       const n = S.items.filter(it => it.cardId === D.id).length;
-      if(confirm(n ? `Eliminare la carta? Le ${n} spese collegate resteranno senza carta.` : 'Eliminare la carta?')){ S.cards = S.cards.filter(x => x.id !== D.id); S.items.forEach(it => { if(it.cardId === D.id) it.cardId = ''; }); if(listFilter === D.id) listFilter = 'all'; save(); closeModal(); render(); }
+      if(confirm(n ? `Eliminare la carta? Le ${n} spese collegate resteranno senza carta.` : 'Eliminare la carta?')){ if(S.defCard === D.id) S.defCard = ''; S.cards = S.cards.filter(x => x.id !== D.id); S.items.forEach(it => { if(it.cardId === D.id) it.cardId = ''; }); if(listFilter === D.id) listFilter = 'all'; save(); closeModal(); render(); }
       break; }
     case 'export': exportData(); break;
     case 'import': $('#imp-file').click(); break;
@@ -1649,12 +1692,12 @@ function upcomingCharges(n){
 function budgetInfo(){
   const t = new Date(); t.setHours(0,0,0,0);
   const today = todayStr(), cur = ym(t);
-  const C = contoInfo(), K = cashInfo(), MN = C || K, est = (C ? C.est : 0) + (K ? K.est : 0), pay = nextPayDate(), ns = noSal(), useConto = !!(MN && pay && !ns), useSoldi = !!(MN && ns);
+  const C = contoInfo(), K = cashInfo(), AI = accInfos(), MN = C || K || AI.length, est = (C ? C.est : 0) + (K ? K.est : 0) + AI.reduce((s, x) => s + x.est, 0), pay = nextPayDate(), ns = noSal(), useConto = !!(MN && pay && !ns), useSoldi = !!(MN && ns);
   // le spese piccole di oggi contano sulla quota di oggi; gli acquisti grossi si spalmano su tutti i giorni.
   // Se il saldo è stato scritto oggi, le spese di oggi sono già dentro al saldo.
-  const fromC = useConto || useSoldi, refOf = it => K && it.cardId === '__cash' ? K.k : C ? C.b : null;
+  const fromC = useConto || useSoldi, refOf = it => { const k = accKeyOf(it); if(k === 'cash' && K) return K.k; const a = accById(k); return a ? a : C ? C.b : null; };
   const inToday = it => { if(!fromC) return true; const r = refOf(it); if(!r || r.date < today) return true; return !!(r.date === today && r.at && createdAt(it) > r.at); };
-  const spentToday = S.items.filter(it => isExtra(it) && it.active !== false && it.date === today && myAmt(it) < BIG && !it.debt && inToday(it)).reduce((s,it) => s + myAmt(it), 0);
+  const spentToday = S.items.filter(it => isExtra(it) && it.active !== false && it.date === today && myAmt(it) < BIG && !it.debt && !(it.noAcc && fromC) && inToday(it)).reduce((s,it) => s + myAmt(it), 0);
   if(ns && !MN) return { base: 0, days: 30, untilTxt: '', how: 'vuoto', up: 0, spentToday, perDay: 0, left: 0 };
   let base, days, untilTxt, how, up = 0;
   if(useConto){
@@ -2562,6 +2605,7 @@ function fuelForm(id, pre){
     <label>Distributore</label><input id="fu-name" class="${fl('name')}" placeholder="Es. Eni, Q8, IP…" value="${esc(v('name', it && !/^(benzina|diesel|gpl|metano)$/i.test(it.name) ? it.name : ''))}">
     <label>Pagato con</label><select id="fu-card">${cardOpts(v('cardId', it ? it.cardId : (S.cards[0] ? S.cards[0].id : '__pos')))}</select>
     <label>Note <span class="mut">(facoltativo)</span></label><input id="fu-note" placeholder="Es. viaggio a Napoli, autostrada" value="${esc(v('notes', it ? it.notes || '' : ''))}">
+    ${accToggle(it)}
     <button class="btn pri full" style="margin-top:16px" data-act="fuel-save" data-id="${it ? it.id : ''}" data-place="${esc(v('place', it ? it.place || '' : ''))}">Salva</button>
     ${it ? `<button class="btn ghost danger sm full" style="margin-top:6px" data-act="fuel-del" data-id="${it.id}">🗑️ Elimina rifornimento</button>` : ''}`);
   // ne scrivi due, il terzo lo calcolo io
@@ -2691,7 +2735,7 @@ function settingsBody(){
     <div class="row" style="gap:8px;margin-top:12px"><button class="btn sm grow" data-act="set-cancel">Annulla</button><button class="btn pri sm grow" data-act="cat-save" data-id="${c ? c[0] : ''}">Salva</button></div>
     ${c && UI.customCats.some(x => x[0] === c[0]) ? `<button class="btn ghost danger sm full" style="margin-top:6px" data-act="cat-del" data-id="${c[0]}">Elimina categoria</button>` : ''}</div>`;
   return `
-  <div class="set-sec tour-cta"><div class="row" style="gap:12px;align-items:center"><img src="resto-180.png" class="set-logo" alt=""><span class="grow"><b>🎓 Tutorial guidato</b><div class="xs mut" style="line-height:1.4;margin-top:2px">Ti mostro come funziona l'app, passo per passo. Scegli tu cosa vedere e salti il resto.</div></span></div><button class="btn pri full sm" style="margin-top:10px" data-act="tour-pick">▶️ Avvia il tutorial</button></div>
+  <div class="set-sec tour-cta"><div class="row" style="gap:12px;align-items:center"><img src="resto-180.png" class="set-logo" alt=""><span class="grow"><b>🎓 Tutorial guidato</b><div class="xs mut" style="line-height:1.4;margin-top:2px">Ti mostro come funziona l'app, passo per passo. Scegli tu cosa vedere e salti il resto.</div></span></div><button class="btn pri full sm" style="margin-top:10px" data-act="tour-pick">▶️ Avvia il tutorial</button><button class="btn ghost full sm" style="margin-top:6px" data-act="news-open">📣 Le novità dell'app</button></div>
   <div class="set-sec" id="set-prof"><div class="set-t">👤 Conti</div>
     <div class="xs mut" style="margin-bottom:6px">Ogni conto ha spese, entrate e obiettivi separati. Comodo per seguire anche i soldi di un familiare.</div>
     ${PROF.list.map(pp => E && E.t === 'prof' && E.id === pp.id ? profEditor(pp) : `<div class="set-row"><span class="set-e">${pp.emoji}</span><span class="grow"><b>${esc(pp.name)}</b>${pp.id === p.id ? ' <span class="pill paid">in uso</span>' : ''}</span>${pp.id !== p.id ? `<button class="btn sm" data-act="prof-use" data-id="${pp.id}">Apri</button>` : ''}<button class="btn sm arr" data-act="prof-edit" data-id="${pp.id}">✏️</button></div>`).join('')}
@@ -2821,6 +2865,7 @@ function v2Action(act, D, t){
       const name = $('#fu-name').value.trim() || ({ diesel: 'Diesel', gpl: 'GPL', metano: 'Metano' }[type] || 'Benzina');
       const data = { name, amount: A, freq: 'una', cat: 'auto', date, day: +date.slice(8), start: date.slice(0,7), time: $('#fu-time').value || '', cardId: $('#fu-card').value, notes: $('#fu-note').value.trim(), active: true, months: 1, end: '', fuel: { ppl, liters: L, km, type } };
       if(D.place) data.place = D.place;
+      if($('#acct-sw')) data.noAcc = accTogOff() || undefined;
       const old = D.id && S.items.find(x => x.id === D.id);
       if(old) Object.assign(old, data); else S.items.push(Object.assign({ id: uid() }, data));
       save(); closeModal(); listCat = '__fuel'; listKind = 'all'; TAB = 'list'; ANIM = 'u'; render();
@@ -2832,7 +2877,7 @@ function v2Action(act, D, t){
     case 'atm-new': atmForm(); return true;
     case 'atm-q': { const a = $('#w-amount'); if(a) a.value = D.v; return true; }
     case 'atm-save': { const v = num($('#w-amount').value); if(!v){ toast('Scrivi quanto hai prelevato'); return true; }
-      (S.withdrawals = S.withdrawals || []).push({ id: uid(), date: $('#w-date').value || todayStr(), amount: v }); save(); closeModal(); ANIM = 'u'; render(); celebrate('🏧', 'Prelievo segnato', 'dalla banca ai contanti', eur(v), { burst: false, ms: 1500 }); return true; }
+      (S.withdrawals = S.withdrawals || []).push({ id: uid(), date: $('#w-date').value || todayStr(), amount: v, ...($('#w-from') && $('#w-from').value ? { from: $('#w-from').value } : {}) }); save(); closeModal(); ANIM = 'u'; render(); celebrate('🏧', 'Prelievo segnato', 'dalla banca ai contanti', eur(v), { burst: false, ms: 1500 }); return true; }
     case 'inc-type': { const box = t.closest('.ityp'); if(!box) return true; box.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === t)); const sc = t.closest('.modal') || document; sc.querySelectorAll('.it-sec').forEach(x => x.classList.toggle('show', x.dataset.for.split(' ').includes(D.id))); const f = sc.querySelector('.it-sec.show input'); if(f && !/var|none/.test(D.id)) setTimeout(() => f.focus(), 150); return true; }
     case 'tour-pick': tourPick(); return true;
     case 'tour-go': { const ids = TOUR_T.filter(tp => TP_SEL.has(tp.id)).map(tp => tp.id); if(!ids.length){ toast('Scegli almeno un argomento 🙂'); return true; } tourStart(ids); return true; }
@@ -3184,7 +3229,7 @@ function debtForm(id){
 function debtPayAsk(id){
   const x = (S.debts || []).find(y => y.id === id); if(!x) return;
   const opts = [['__cash', '💵', 'Contanti', S.cash ? 'li tolgo dai contanti' : 'li tolgo insieme alla banca']]
-    .concat(S.cards.slice(0, 3).map(c => [c.id, '💳', esc(c.name), 'li tolgo dalla banca']))
+    .concat(S.cards.slice(0, 3).map(c => [c.id, '💳', esc(c.name), 'li tolgo ' + accFrom(accKeyOf({ cardId: c.id }))]))
     .concat([['__pos', '🏦', S.cards.length ? 'Bonifico o altro' : 'Carta o bonifico', 'anche Satispay, PayPal…']]);
   openModal(`<div style="text-align:center"><div class="cf-ico" style="background:rgba(255,201,77,.14)">🫴</div>
     <h3 style="font-size:20px;margin-top:12px">Hai ridato ${eur(num(x.amt))} a ${esc(x.name)}?</h3>
@@ -3515,6 +3560,210 @@ setTimeout(async () => {
     const gone = (keys || []).filter(k => !used.has(k)); if(gone.length) await attDelIds(gone);
   }catch(e){}
 }, 9000);
+/* ---------- più conti, carta predefinita, "togli dal conto" e avvisi saldo ---------- */
+function accList(){ return S.accounts || []; }
+function accById(id){ return id ? accList().find(a => a.id === id) || null : null; }
+function defCardId(){ const c = S.defCard && S.cards.find(x => x.id === S.defCard); return c ? c.id : (S.cards[0] ? S.cards[0].id : ''); }
+// da quale "salvadanaio" escono i soldi di una spesa: 'bank' (conto principale), 'cash', l'id di un altro conto, '' = da nessuna parte
+function accKeyOf(it){
+  if(!it || it.noAcc) return '';
+  if(it.cardId === '__cash' && S.cash) return 'cash';
+  const c = it.cardId && S.cards.find(x => x.id === it.cardId);
+  return c && c.acc && accById(c.acc) ? c.acc : 'bank';
+}
+function xTo(x){ if(x.to === 'cash') return S.cash ? 'cash' : 'bank'; if(x.to) return accById(x.to) ? x.to : ''; return 'bank'; }
+function accInfo(a){
+  const from = a.date, to = todayStr(), mv = [];
+  const inRange = (d, x) => (d > from && d <= to) || !!(x && d === from && from <= to && a.at && createdAt(x) > a.at);
+  for(let M = from.slice(0,7); ymIdx(M) <= ymIdx(to.slice(0,7)); M = addM(M, 1)){
+    const last = new Date(ymParse(M).y, ymParse(M).m, 0).getDate();
+    for(const it of S.items){
+      if(accKeyOf(it) !== a.id) continue;
+      if(isExtra(it)){ const d = it.date || (it.start + '-' + pad(it.day || 1)); if(String(d).slice(0,7) === M && inRange(d, it)) mv.push({ d, name: it.name, v: -num(it.amount), acc: a.id }); continue; }
+      const c = chargeIn(it, M); if(!c || !it.day) continue;
+      const d = `${M}-${pad(Math.min(it.day, last))}`; if(inRange(d)) mv.push({ d, name: it.name, v: -c, acc: a.id });
+    }
+  }
+  for(const w of S.withdrawals || []) if(w.from === a.id && inRange(w.date, w)) mv.push({ d: w.date, name: '🏧 Prelievo (in contanti)', v: -num(w.amount), acc: a.id });
+  for(const x of S.extraIncome || []) if(xTo(x) === a.id && inRange(x.date, x)) mv.push({ d: x.date, name: '🎁 ' + (x.note || 'Soldi in più'), v: num(x.amount), acc: a.id });
+  mv.sort((p, q) => q.d.localeCompare(p.d));
+  return { a, mv, est: num(a.amount) + mv.reduce((s, m) => s + m.v, 0) };
+}
+function accInfos(){ return accList().map(accInfo); }
+function moneyTracked(){ return !!(S.balance || S.cash || accList().length); }
+function accName(k){ if(k === 'bank') return noSal() ? '🏦 Conto / carta' : '🏦 In banca'; if(k === 'cash') return '💵 Contanti'; const a = accById(k); return a ? (a.emoji || '🏦') + ' ' + esc(a.name) : '🏦 Conto'; }
+function accFrom(k){ if(k === 'cash') return 'dai contanti'; const a = accById(k); return a ? 'da ' + esc(a.name) : 'dalla banca'; }
+function accTag(k){ const a = accById(k); return a ? `<span class="cashtag acctag">${a.emoji || '🏦'} ${esc(a.name)}</span>` : ''; }
+function accCardsLine(k){
+  const L = S.cards.filter(c => k === 'bank' ? !(c.acc && accById(c.acc)) : c.acc === k);
+  return L.length ? `<span class="ps acc-cards">💳 ${L.map(c => esc(c.name) + (defCardId() === c.id && S.cards.length > 1 ? ' ⭐' : '')).join(', ')}</span>` : '';
+}
+function accPot(x){
+  const a = x.a, f = s => String(s).split('-').reverse().join('/');
+  return `<div class="pot accp" id="t-acc-${a.id}">
+        <span class="pt">${a.emoji || '🏦'} ${esc(a.name)}</span>
+        <b class="pa" style="${x.est < 0 ? 'color:var(--red)' : ''}">${eur(x.est)}</b>
+        <span class="ps">aggiornato il ${f(a.date)}: ${eur(num(a.amount))}</span>
+        ${accCardsLine(a.id)}
+        <button class="btn sm full" data-act="acc-edit" data-id="${a.id}">🔄 Aggiorna</button>
+      </div>`;
+}
+function accForm(id){
+  const a = id ? accById(id) : null, x = a ? accInfo(a) : null;
+  const EM = ['🏦', '💳', '🟣', '🟠', '🔵', '🟢', '🐷', '📱'];
+  const em = a ? a.emoji || '🏦' : EM[(accList().length + 1) % EM.length];
+  openModal(`<h3 style="font-size:20px">${a ? (a.emoji || '🏦') + ' ' + esc(a.name) : '🏦 Nuovo conto'}</h3>
+    <div class="sm mut" style="margin-top:4px;line-height:1.45">${a ? 'Aggiorna i soldi che ci sono adesso, oppure cambia nome e carte.' : 'Hai più conti o carte con soldi separati (es. Revolut, PostePay, un secondo conto)? Ognuno ha il suo saldo: le spese pagate con le sue carte scendono da lì.'}</div>
+    <label>Nome</label><input id="ac-name" value="${a ? esc(a.name) : ''}" placeholder="Es. Revolut, PostePay, Conto 2" maxlength="24" autocomplete="off">
+    <label>Icona</label><div class="emo" id="ac-emo">${EM.map(e => `<button type="button" data-emo="${e}" class="${e === em ? 'on' : ''}">${e}</button>`).join('')}</div>
+    <div class="inline"><div><label>Soldi adesso (€)</label><input id="ac-amt" inputmode="decimal" value="${x ? esc(String(Math.round(x.est * 100) / 100).replace('.', ',')) : ''}" placeholder="Es. 300"></div><div><label>Data</label><input id="ac-date" type="date" value="${todayStr()}"></div></div>
+    <div class="xs mut" style="margin-top:4px">Guarda l'app di questo conto e scrivi quanto c'è.</div>
+    <label>Quali carte prendono i soldi da qui?</label>
+    <div class="sp-chips" id="ac-cards">${S.cards.map(c => { const on = a ? c.acc === a.id : false, other = !on && c.acc && accById(c.acc); return `<button type="button" class="chip ${on ? 'on' : ''}" data-act="ac-card" data-id="${c.id}">💳 ${esc(c.name)}${other ? ` <span class="xs" style="opacity:.6">(ora ${esc(accById(c.acc).name)})</span>` : ''}</button>`; }).join('')}<button type="button" class="chip" data-act="ac-card" data-id="__new">＋ Nuova carta</button></div>
+    <div class="xs mut" style="margin-top:6px;line-height:1.4">Le carte che non scegli restano su 🏦 In banca. «＋ Nuova carta» ne crea una con lo stesso nome del conto.</div>
+    <button class="btn pri full" style="margin-top:16px" data-act="acc-save" data-id="${a ? a.id : ''}">Salva</button>
+    ${a ? `<button class="btn ghost danger sm full" style="margin-top:8px" data-act="acc-del" data-id="${a.id}">🗑️ Elimina conto</button>` : ''}`);
+  if(!a) setTimeout(() => { const n = $('#ac-name'); if(n) n.focus(); }, 250);
+}
+function cardAccFields(c, id){
+  const A = accList(); let h = '';
+  if(A.length) h += `<label>I soldi escono da</label><select id="f-cacc"><option value="">🏦 In banca (conto principale)</option>${A.map(a => `<option value="${a.id}" ${c.acc === a.id ? 'selected' : ''}>${a.emoji || '🏦'} ${esc(a.name)}</option>`).join('')}</select>`;
+  const isDef = id ? defCardId() === id : !S.cards.length;
+  h += `<label class="row between" style="color:var(--txt);margin-top:14px;gap:12px"><span>⭐ Carta predefinita<small class="xs mut" style="display:block;font-weight:400;margin-top:2px;line-height:1.35">La uso quando non riconosco la carta di uno scontrino o di Apple Pay</small></span><input type="checkbox" id="f-cdef" ${isDef ? 'checked' : ''} style="width:24px;height:24px;-webkit-appearance:checkbox;appearance:auto;flex-shrink:0"></label>`;
+  return h;
+}
+function cardAccSave(c){
+  const s = $('#f-cacc'); if(s){ if(s.value && accById(s.value)) c.acc = s.value; else delete c.acc; }
+  const d = $('#f-cdef'); if(d){ if(d.checked) S.defCard = c.id; else if(S.defCard === c.id) S.defCard = ''; }
+}
+function cardAccLabel(c){ return accList().length ? (c.acc && accById(c.acc) ? accName(c.acc) : '🏦 In banca') : ''; }
+// carta da proporre nella spesa veloce: se lo scontrino non dice quale carta, la predefinita
+function qCardPick(pre){
+  if(pre.cardId === undefined) return defCardId();
+  if(pre.scanned && (!pre.cardId || pre.cardId === '__pos') && S.cards.length){ pre.defUsed = 1; return defCardId(); }
+  return pre.cardId;
+}
+/* --- interruttore "Togli dal conto" --- */
+function accToggle(it){
+  if(!moneyTracked()) return '';
+  const on = !(it && it.noAcc);
+  setTimeout(accTogRefresh, 0);
+  return `<div class="acct" id="acct-row">
+      <button type="button" class="acct-main" data-act="acc-tog"><span class="ie">🏦</span><span class="acct-t"><b>Togli dal conto</b><small id="acct-sub">${on ? 'I soldi scendono dal conto' : 'Resta nelle statistiche, ma i soldi del conto non cambiano'}</small></span><span class="sw ${on ? 'on' : ''}" id="acct-sw"><i></i></span></button>
+      <button type="button" class="acct-q" data-act="acc-help" aria-label="Cosa vuol dire?">?</button>
+    </div>
+    <div class="acct-help" id="acct-help" hidden>
+      <div><b>🟢 Acceso</b> (normale): la spesa fa scendere i soldi del conto o dei contanti con cui hai pagato. È quello che vuoi per le spese di oggi.</div>
+      <div style="margin-top:8px"><b>⚪ Spento</b>: la spesa resta nelle statistiche (quanto spendi al mese, categorie, Spiccio), ma i soldi in <b>Conto</b> non cambiano. Usalo per le cose comprate tempo fa, già uscite dal conto: per esempio il PC preso un mese fa, quando il saldo che hai scritto è già quello di oggi.</div>
+      <div style="margin-top:8px">💡 Se la data della spesa è <b>prima</b> dell'ultimo aggiornamento del saldo, la considero già compresa e non la tolgo comunque.</div>
+    </div>`;
+}
+function accTogOff(){ const s = $('#acct-sw'); return !!(s && !s.classList.contains('on')); }
+function accTogRefresh(){
+  const sw = $('#acct-sw'), sub = $('#acct-sub'); if(!sw || !sub) return;
+  if(!sw.classList.contains('on')){ sub.textContent = 'Resta nelle statistiche, ma i soldi del conto non cambiano'; return; }
+  const cs = $('#q-card') || $('#fu-card') || $('#f-card'), am = $('#q-amount') || $('#fu-amt') || $('#f-amount'), dt = $('#q-date') || $('#fu-date') || $('#f-date'), fq = $('#f-freq');
+  const k = accKeyOf({ cardId: cs ? cs.value : '' }), v = num(am ? am.value : 0), d = dt ? dt.value : '', one = !fq || fq.value === 'una';
+  const ref = k === 'cash' ? S.cash : k === 'bank' ? S.balance : accById(k);
+  if(!ref){ sub.textContent = 'Questa carta usa la banca, ma il saldo della banca non c\'è ancora'; return; }
+  if(one && d && ref.date && d < ref.date){ sub.textContent = `La data è prima dell'ultimo saldo (${String(ref.date).split('-').reverse().join('/')}): è già compresa, non la tolgo`; return; }
+  sub.innerHTML = `Tolgo ${v ? '<b>' + eur(v) + '</b> ' : ''}${accFrom(k)}`;
+}
+['input', 'change'].forEach(ev => document.addEventListener(ev, e => { if($('#acct-sw') && e.target && e.target.closest && e.target.closest('.modal')) accTogRefresh(); }));
+/* --- avvisi: conto a zero o in negativo, soldi spostati da un conto all'altro --- */
+function accSnap(){ const o = {}, C = contoInfo(), K = cashInfo(); if(C) o.bank = C.est; if(K) o.cash = K.est; for(const x of accInfos()) o[x.a.id] = x.est; return o; }
+function moneyWarn(snap, kind){
+  const now = accSnap(), r = n => Math.round(n * 100) / 100, up = [], down = [], lines = [];
+  for(const k of Object.keys(now)){ if(!(k in snap)) continue; const dl = r(now[k] - snap[k]); if(dl > 0) up.push([k, dl]); else if(dl < 0) down.push([k, -dl]); }
+  if(!down.length) return;
+  if(up.length === 1 && down.length === 1 && Math.abs(up[0][1] - down[0][1]) < .01) lines.push(`↔️ Rimessi <b>${eur(up[0][1])}</b> su ${accName(up[0][0])} e tolti da ${accName(down[0][0])}`);
+  const word = kind === 'atm' ? 'Con questo prelievo' : 'Con questa spesa';
+  let lvl = '';
+  for(const [k] of down){
+    const v = r(now[k]);
+    if(v < 0){ lvl = 'neg'; lines.push(r(snap[k]) < 0 ? `⚠️ ${accName(k)} resta in negativo: <b>−${eur(-v)}</b>` : `⚠️ ${word} ${accName(k)} va in negativo: <b>−${eur(-v)}</b>`); }
+    else if(v === 0){ lvl = lvl || 'zero'; lines.push(`🔔 ${word} ${accName(k)} arriva a zero: <b>${eur(0)}</b>`); }
+  }
+  if(!lines.length) return;
+  document.querySelectorAll('.toast.mwarn').forEach(x => x.remove());
+  const t = document.createElement('div');
+  t.className = 'toast mwarn' + (lvl === 'neg' ? ' neg' : lvl === 'zero' ? ' zero' : ' move');
+  t.innerHTML = lines.map(x => `<div>${x}</div>`).join('') + (lvl === 'neg' ? '<div class="xs" style="opacity:.75;font-weight:600;margin-top:4px">Se è giusto così va bene: con alcune carte di debito si può andare sotto zero, se la banca te lo concede.</div>' : '');
+  t.addEventListener('click', () => t.remove());
+  document.body.appendChild(t); setTimeout(() => t.remove(), lvl ? 6500 : 3500);
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest && e.target.closest('[data-act]'); if(!b) return;
+  const kind = { 'quick-save': 'spesa', 'item-save': 'spesa', 'fuel-save': 'spesa', 'debt-paid': 'spesa', 'atm-save': 'atm' }[b.dataset.act];
+  if(!kind || !moneyTracked()) return;
+  const snap = accSnap(); setTimeout(() => moneyWarn(snap, kind), 1900);
+}, true);
+function accAction(act, D, t){
+  switch(act){
+    case 'acc-new': accForm(); return true;
+    case 'acc-edit': accForm(D.id); return true;
+    case 'ac-card': t.classList.toggle('on'); return true;
+    case 'acc-save': {
+      const name = ($('#ac-name').value || '').trim();
+      if(!name){ toast('Dai un nome al conto'); $('#ac-name').focus(); return true; }
+      if(/\d{6,}/.test(name.replace(/\s/g, ''))){ toast('Meglio non mettere numeri di conto o di carta: usa solo un nome'); return true; }
+      const v = ($('#ac-amt').value || '').trim(); if(v === ''){ toast('Scrivi quanti soldi ci sono adesso'); $('#ac-amt').focus(); return true; }
+      const eb = document.querySelector('#ac-emo .on'), emoji = eb ? eb.dataset.emo : '🏦', amount = num(v), date = $('#ac-date').value || todayStr();
+      S.accounts = S.accounts || [];
+      let a = D.id ? accById(D.id) : null;
+      if(a) Object.assign(a, { name, emoji, amount, date, at: Date.now() });
+      else { a = { id: uid(), name, emoji, amount, date, at: Date.now() }; S.accounts.push(a); }
+      const sel = [...document.querySelectorAll('#ac-cards .chip.on')].map(x => x.dataset.id);
+      for(const c of S.cards){ if(sel.includes(c.id)) c.acc = a.id; else if(c.acc === a.id) delete c.acc; }
+      if(sel.includes('__new')) S.cards.push({ id: uid(), name: name.slice(0, 24), color: COLORS[S.cards.length % COLORS.length], last4: '', acc: a.id });
+      save(); closeModal(); ANIM = 'u'; render();
+      celebrate(emoji, D.id ? 'Conto aggiornato' : 'Conto aggiunto', esc(name), eur(amount), { burst: !D.id, ms: 1500 });
+      return true; }
+    case 'acc-del': {
+      const a = accById(D.id); if(!a) return true;
+      askConfirm({ e: '🗑️', t: `Eliminare «${esc(a.name)}»?`, s: 'Le carte collegate torneranno su 🏦 In banca. Le spese restano tutte.', yesTxt: 'Sì, elimina', noTxt: 'No',
+        yes: () => { S.accounts = accList().filter(x => x.id !== a.id); S.cards.forEach(c => { if(c.acc === a.id) delete c.acc; }); save(); ANIM = 'u'; render(); toast('🗑️ Conto eliminato', 1600); },
+        no: () => accForm(a.id) });
+      return true; }
+    case 'card-def': { const c = S.cards.find(x => x.id === D.id); if(!c) return true; S.defCard = c.id; save(); render(); toast(`⭐ ${esc(c.name)} ora è la tua carta predefinita`, 2200); return true; }
+    case 'acc-tog': { const s = $('#acct-sw'); if(s){ s.classList.toggle('on'); accTogRefresh(); } return true; }
+    case 'acc-help': { const h = $('#acct-help'); if(h) h.hidden = !h.hidden; return true; }
+  }
+  return false;
+}
+/* ---------- ATTENZIONE: le novità dopo un aggiornamento ---------- */
+// per una nuova versione: aggiungi in cima un elemento con v più alto
+const NEWS = [
+  { v: 3, items: [
+    ['🏦', 'Più conti', 'In <b>Conto</b> puoi aggiungere altri conti oltre a banca e contanti (es. Revolut, PostePay). Ognuno ha il suo saldo e scende con le spese delle sue carte.'],
+    ['⭐', 'Carta predefinita', 'In <b>Carte</b> scegli la tua carta principale. Se non riconosco la carta di uno scontrino o di Apple Pay, uso quella. Se poi nella spesa scegli un\'altra carta, i soldi tornano da soli sul conto giusto.'],
+    ['🔘', 'Togli dal conto', 'Quando segni una spesa puoi spegnere l\'interruttore: la spesa resta nelle statistiche ma non tocca i soldi del conto. Utile per le cose comprate tempo fa. Tocca <b>?</b> per la spiegazione.'],
+    ['⚠️', 'Avvisi sul saldo', 'Se una spesa porta un conto a zero o sotto zero, te lo dico subito.'] ]},
+  { v: 2, items: [
+    ['📎', 'Foto e screenshot', 'Dentro ogni spesa, sotto le note, puoi allegare foto: lo scontrino, l\'ordine Amazon con il tracking, la garanzia.'] ]},
+  { v: 1, items: [
+    ['🫴', 'Devi dare', 'Dal <b>＋</b> scegli «Devo dei soldi»: segni a chi, quanto ed entro quando, e ogni volta che apri Resto te lo ricordo. Le notifiche sul telefono arriveranno con l\'app ufficiale.'] ]},
+];
+const NEWS_V = NEWS[0].v;
+function newsPending(){ return (UI.newsSeen || 0) < NEWS_V; }
+function newsShow(all){
+  const L = NEWS.filter(n => n.v > (all ? 0 : UI.newsSeen || 0));
+  UI.newsSeen = NEWS_V; saveUI();
+  if(!L.length) return;
+  const row = x => `<div class="news-it"><span class="news-e">${x[0]}</span><div><b>${x[1]}</b><div class="sm mut">${x[2]}</div></div></div>`;
+  openModal(`<div class="news-head"><img src="resto-180.png" class="wel-logo" alt=""><div><span class="news-badge">⚠️ ATTENZIONE</span></div>
+      <h3 style="font-size:22px;margin-top:10px">${all ? 'Le novità di Resto' : 'Resto si è aggiornato'}</h3>
+      <div class="sm mut" style="margin-top:4px;line-height:1.45">Ecco cosa c'è di nuovo${!all && L.length > 1 ? ' dall\'ultima volta che l\'hai aperta' : ''}:</div></div>
+    ${L.length > 1 ? '<div class="news-sec">Ultimo aggiornamento</div>' : ''}${L[0].items.map(row).join('')}
+    ${L.length > 1 ? '<div class="news-sec">Aggiornamenti precedenti</div>' + L.slice(1).map(n => n.items.map(row).join('')).join('') : ''}
+    <div class="xs mut news-foot">🔒 I tuoi dati restano sul tuo telefono: gli aggiornamenti non li toccano.</div>
+    <button class="btn pri full" style="margin-top:14px" data-act="news-ok">Ho capito 👍</button>`);
+}
+function newsAction(act){
+  if(act === 'news-open'){ newsShow(true); return true; }
+  if(act === 'news-ok'){ closeModal(); setTimeout(debtRemind, 700); return true; }
+  return false;
+}
 /* ---------- tutorial guidato: scegli gli argomenti, salti quello che vuoi ---------- */
 const firstRow = sel => [...document.querySelectorAll(sel)].find(el => !el.closest('.acc:not(.open)') && el.getBoundingClientRect().height > 20);
 const TOUR_T = [
@@ -3551,6 +3800,7 @@ const TOUR_T = [
   { id: 'conto', e: '🏦', t: 'Banca e contanti', d: 'Quanti soldi hai davvero', steps: [
     { tab: 'conto', sel: '#t-bank', t: 'I soldi in banca', x: 'Scrivi il saldo che vedi nell\'app della banca: poi lo aggiorno io con le spese e le entrate che segni.' },
     { tab: 'conto', sel: '#t-cash', t: 'I contanti', x: 'Conta i soldi nel portafoglio e scrivili qui. Le spese pagate in contanti li fanno scendere da soli.' },
+    { tab: 'conto', sel: '[data-act="acc-new"]', t: 'Altri conti', x: 'Hai due carte con soldi separati (es. Revolut)? Tocca «＋ Aggiungi conto», scrivi quanto c\'è e scegli le carte che lo usano: ogni spesa scende dal conto della sua carta. In Carte scegli la ⭐ predefinita, che uso quando non riconosco la carta di uno scontrino.' },
     { tab: 'conto', sel: '#t-conto', t: 'Tutti i tuoi soldi', x: 'In alto vedi il totale, banca + contanti. Se prelevi al bancomat c\'è il tasto 🏧 per spostarli dalla banca ai contanti.' }]},
   { id: 'split', e: '👥', t: 'Dividere una spesa', d: 'Pizza in gruppo: chi ti deve i soldi', steps: [
     { dial: 1, sel: '#dial [data-act="split-new"]', t: 'Spesa di gruppo', x: 'Hai pagato tu per tutti? Scegli «Spesa di gruppo» (oppure tocca «👥 Dividi con altri» nella spesa veloce). Scrivi il totale e quanti siete: le quote le calcolo io.' },
@@ -3669,7 +3919,8 @@ viewMonth = ym(new Date());
 render();
 {
   const afterSplash = Math.max(0, (window.SPLASH_END || 0) - Date.now()) + 450;
-  if(FRESH){ UI.v3 = 1; saveUI(); setTimeout(welcomeForm, afterSplash + 150); }
+  if(FRESH){ UI.v3 = 1; UI.newsSeen = NEWS_V; saveUI(); setTimeout(welcomeForm, afterSplash + 150); }
+  else if(newsPending()){ UI.v3 = 1; saveUI(); setTimeout(() => { if(!$('#modal') && !TOUR) newsShow(); }, afterSplash); }
   else if(!UI.v3){ UI.v3 = 1; saveUI(); setTimeout(() => toast('✨ Ora mi chiamo <b>Resto</b>! Il tutorial guidato è in ⚙️', 4500), afterSplash + 250); }
 }
 document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'visible' && !TOUR) render(); });
