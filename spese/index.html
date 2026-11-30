@@ -299,6 +299,27 @@ input.flash{animation:flashSel 1.2s .2s}
 body.big #app,body.big .nav,body.big .dial-items,body.big .toast{zoom:1.13}
 body.big .modal{zoom:1.1;max-height:83vh}
 body.big .modal.chat{height:80vh;height:80dvh}
+/* ===== benzina ===== */
+.chip.fuelchip{border-color:rgba(255,184,0,.45)}
+.chip.fuelchip.on{background:linear-gradient(135deg,#ffb800,#ff7a00);color:#1b1100;border-color:transparent}
+.fuel-hero{background:radial-gradient(120% 90% at 50% 0%,rgba(255,170,0,.16),var(--card) 70%)}
+.fuel-big{font-size:40px;font-weight:900;letter-spacing:-1px;margin-top:8px}
+.fuel-st{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.fuel-st div{background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:12px;padding:9px 11px}
+.fuel-st b{display:block;font-size:16px;font-weight:800}
+.fuel-st span{font-size:11.5px;color:var(--mut)}
+.fuel3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.fuel3 label{font-size:12.5px}
+.style-card{display:flex;gap:12px;align-items:flex-start}
+.style-card .sc-ico{font-size:34px;line-height:1}
+.style-card.eco{border-color:rgba(25,227,161,.45);background:linear-gradient(135deg,rgba(25,227,161,.13),var(--card))}
+.style-card.aggr{border-color:rgba(255,92,92,.45);background:linear-gradient(135deg,rgba(255,92,92,.13),var(--card))}
+.style-card.reg{border-color:rgba(11,181,255,.4);background:linear-gradient(135deg,rgba(11,181,255,.11),var(--card))}
+.fm-row{display:flex;align-items:center;gap:10px;margin-top:12px}
+.fm-row .fm-m{width:62px;font-size:13px;font-weight:700}
+.fm-row .bar{flex:1}
+.fm-row .bar>i{background:linear-gradient(90deg,#ffb800,#ff7a00)}
+.fm-sub{margin-left:72px;margin-top:3px}
 /* ===== banca e contanti ===== */
 .pots{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px;text-align:left}
 .pot{display:flex;flex-direction:column;background:rgba(255,255,255,.035);border:1px solid var(--line);border-radius:16px;padding:12px;min-width:0}
@@ -586,12 +607,13 @@ function itemRow(it, M, showMonthAmt){
   const r = rataInfo(it, M);
   const ended = it.freq !== 'una' && endOf(it) && ymIdx(endOf(it)) < ymIdx(ym(new Date()));
   return `<button class="item" data-edit="${it.id}">
-    <div class="ico">${c[1]}</div>
+    <div class="ico">${it.fuel ? '⛽' : c[1]}</div>
     <div class="grow">
       <b>${esc(it.name)}</b>
       <div class="row wrap" style="gap:6px;margin-top:4px">
         <span class="cardtag"><span class="dot" style="width:8px;height:8px;border-radius:3px;background:${cd.color}"></span>${esc(cd.name)}</span>
-        ${it.day && !notYet(it) ? `<span class="xs mut">${ilN(it.day)}</span>` : ''}
+        ${it.fuel && num(it.fuel.liters) ? `<span class="xs mut">⛽ ${fmtL(num(it.fuel.liters))}${num(it.fuel.ppl) ? ' · ' + fmtPPL(num(it.fuel.ppl)) : ''}</span>` : ''}
+        ${it.day && !notYet(it) && !it.fuel ? `<span class="xs mut">${ilN(it.day)}</span>` : ''}
         ${isExtra(it) ? timeTag(it) : ''}
         ${startTag(it)}
         ${r && ymIdx(it.start) <= ymIdx(ym(new Date())) ? `<span class="xs mut">rata ${r.k}/${r.n}</span>` : ''}
@@ -697,6 +719,7 @@ function vCards(){
 
 /* ---------- form ---------- */
 function itemForm(id, preset){
+  if(id){ const f0 = S.items.find(x => x.id === id); if(f0 && f0.fuel) return fuelForm(id); }
   const it = id ? S.items.find(x => x.id === id) : Object.assign({ name:'', amount:'', freq:'mensile', cat:'streaming', cardId: S.cards[0] ? S.cards[0].id : '', day:'', start: ym(new Date()), months: 12, end:'', notes:'', active:true }, preset && preset.cat ? { cat: preset.cat, freq: preset.cat === 'bollette' ? 'bimestrale' : 'mensile' } : {});
   openModal(`
     <h3 style="font-size:20px">${id ? 'Modifica spesa' : it.cat === 'bollette' ? '💡 Nuova bolletta' : 'Nuova spesa fissa'}</h3>
@@ -1285,6 +1308,7 @@ document.addEventListener('click', e => {
     case 'm-next': viewMonth = addM(viewMonth, 1); ANIM = 'r'; render(); break;
     case 'new': openModal(`<h3 style="font-size:20px">Cosa vuoi aggiungere?</h3>
       <button class="btn pri full" style="margin-top:14px;justify-content:flex-start" data-act="quick-new">🛍️ Spesa veloce <span class="xs" style="font-weight:600;opacity:.75">· una cosa che hai comprato</span></button>
+      <button class="btn full" style="margin-top:8px;justify-content:flex-start" data-act="fuel-new">⛽ Rifornimento <span class="xs mut" style="font-weight:600">· benzina, litri, km</span></button>
       <button class="btn full" style="margin-top:8px;justify-content:flex-start" data-act="scan">📷 Scansiona scontrino <span class="xs mut" style="font-weight:600">· foto, fattura o screenshot</span></button>
       <button class="btn full" style="margin-top:8px;justify-content:flex-start" data-act="fixed-new">🔁 Spesa fissa <span class="xs mut" style="font-weight:600">· abbonamento, rata, bolletta</span></button>
       <button class="btn full" style="margin-top:8px;justify-content:flex-start" data-act="xinc-new">🎁 Soldi in più <span class="xs mut" style="font-weight:600">· regali, rimborsi</span></button>
@@ -1614,7 +1638,7 @@ const closeDial = () => { const d = $('#dial'); if(d) d.classList.remove('open')
 
 /* ---- chat ---- */
 let AI = { wait: null, q: Promise.resolve() };
-const AI_CHIPS = [['today','💸 Quanto posso spendere oggi?'],['afford','🤔 Posso permettermelo?'],['save','🎯 Voglio risparmiare…'],['status','🚦 Come sto andando?'],['habits','🍕 Le mie abitudini'],['chall','🏁 Sfide della settimana'],['report','📝 Pagella del mese'],['news','📅 Buone notizie'],['upcoming','🔔 Scadenze vicine'],['goal','🎯 I miei obiettivi']];
+const AI_CHIPS = [['today','💸 Quanto posso spendere oggi?'],['afford','🤔 Posso permettermelo?'],['save','🎯 Voglio risparmiare…'],['status','🚦 Come sto andando?'],['habits','🍕 Le mie abitudini'],['chall','🏁 Sfide della settimana'],['report','📝 Pagella del mese'],['news','📅 Buone notizie'],['upcoming','🔔 Scadenze vicine'],['goal','🎯 I miei obiettivi'],['fuel','⛽ Benzina e guida']];
 const AI_PH = 'Scrivi una domanda…';
 function aiScroll(){ const l = $('#ai-log'); if(l) setTimeout(() => l.scrollTo({ top: l.scrollHeight, behavior: 'smooth' }), 30); }
 function aiUser(text){ const l = $('#ai-log'); if(!l) return; l.insertAdjacentHTML('beforeend', `<div class="msg me">${esc(text)}</div>`); aiScroll(); }
@@ -1675,6 +1699,7 @@ function aiRun(k, v){
     case 'chall': return aiChall();
     case 'upcoming': return aiUpcoming();
     case 'goal': return aiGoal();
+    case 'fuel': return aiFuel();
   }
 }
 const aiNum = x => x.includes(',') ? parseFloat(x.replace(/\./g, '').replace(',', '.')) : /^\d{1,3}(\.\d{3})+$/.test(x) ? parseFloat(x.replace(/\./g, '')) : parseFloat(x);
@@ -1690,7 +1715,7 @@ function aiText(t){
   if(has('scadenz','rinnov','addebit')) return aiUpcoming();
   if(has('notizi',' rata',' rate ','finisc')) return aiNews();
   if(has('cena','cene','ristor','uscit','pizz','delivery','mangi','cibo','sushi',' bar ')) return aiHabits('cibo');
-  if(has('benzin')) return aiHabits('auto');
+  if(has('benzin','carburant','consum','come guido','guida','rifornim','litri')) return aiFuel();
   if(has('gioc','gaming','play','steam')) return aiHabits('gaming');
   if(has('vestit','shopping','scarpe')) return aiHabits('shopping');
   if(has('macchina','obiettivo','auto nuova')) return aiGoal();
@@ -1984,7 +2009,9 @@ function enhanceCanvas(c){
   for(let i = 0, j = 0; i < d.length; i += 4, j++){ const v = Math.max(0, Math.min(255, (g[j] - lo) * k)); d[i] = d[i + 1] = d[i + 2] = v; }
   x.putImageData(im, 0, 0); return c;
 }
-function receiptScan(){
+let RC_MODE = '';
+function receiptScan(mode){
+  RC_MODE = mode || '';
   let inp = document.getElementById('rc-file');
   if(!inp){
     inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*,application/pdf,.pdf'; inp.id = 'rc-file'; inp.style.display = 'none';
@@ -1994,8 +2021,8 @@ function receiptScan(){
   inp.click();
 }
 async function readReceipt(file){
-  openModal(`<div class="scan-wrap"><div class="scan-doc"><i></i><i></i><i style="width:55%"></i><i></i><i style="width:40%"></i><i></i><b></b><div class="scan-line"></div></div>
-    <h3 style="font-size:19px;margin-top:18px">📷 Leggo lo scontrino…</h3><div class="sm mut" id="rc-info" style="margin-top:6px;min-height:20px">Preparo la foto</div>
+  openModal(`<div class="scan-wrap"><div class="scan-doc ${RC_MODE === 'fuel' ? 'fuel' : ''}"><i></i><i></i><i style="width:55%"></i><i></i><i style="width:40%"></i><i></i><b></b><div class="scan-line"></div></div>
+    <h3 style="font-size:19px;margin-top:18px">${RC_MODE === 'fuel' ? '⛽ Leggo la ricevuta…' : '📷 Leggo lo scontrino…'}</h3><div class="sm mut" id="rc-info" style="margin-top:6px;min-height:20px">Preparo la foto</div>
     <div class="bar" style="margin-top:14px;height:8px"><i id="rc-bar" style="width:4%;transition:width .3s"></i></div>
     <div class="xs mut" style="margin-top:12px">🔒 La foto resta sul telefono: non la vede nessuno.</div></div>`);
   const info = $('#rc-info'), bar = $('#rc-bar');
@@ -2018,10 +2045,19 @@ async function readReceipt(file){
     }
   }catch(e){
     if(info) info.innerHTML = '⚠️ Non riesco a leggerlo (la prima volta serve internet).';
-    setTimeout(() => quickForm({}), 1600); return;
+    const md = RC_MODE; RC_MODE = '';
+    setTimeout(() => md === 'fuel' ? fuelForm(null, {}) : quickForm({}), 1600); return;
   }
   prog(1, 'Fatto!');
-  const r = parseReceipt(text);
+  const r = parseReceipt(text), fu = parseFuel(text, r), wantFuel = RC_MODE === 'fuel'; RC_MODE = '';
+  if(wantFuel || fu.isFuel){
+    setTimeout(() => {
+      fuelForm(null, { amount: r.amount ? r.amount.toFixed(2) : '', liters: fu.liters || '', ppl: fu.ppl || '', type: fu.type || '', date: r.date || todayStr(), time: r.time || '', name: r.name || '', place: r.place || '', cardId: r.cardId, scanned: true });
+      const miss = [!r.amount && 'importo', !fu.liters && 'litri', !fu.ppl && 'prezzo al litro'].filter(Boolean);
+      toast(miss.length ? `⛽ Letto! Non ho trovato: ${miss.join(', ')}. Completa tu e premi Salva` : '⛽ Letto! Controlla e premi Salva', 3200);
+    }, 350);
+    return;
+  }
   setTimeout(() => {
     quickForm({ amount: r.amount ? r.amount.toFixed(2).replace('.', ',') : '', date: r.date || todayStr(), time: r.time, name: r.name, place: r.place, cardId: r.cardId, cat: r.cat, scanned: r });
     const miss = [!r.amount && 'importo', !r.date && 'data'].filter(Boolean);
@@ -2202,17 +2238,155 @@ function vList(){
   return `
   <h1>Spese</h1>
   <p class="mut sm" style="margin:4px 0 12px">Tocca una spesa per modificarla · scorrila verso sinistra per eliminarla</p>
-  <div class="seg" id="t-kind" style="margin-bottom:12px">${tab('all', 'Tutte', 'tutto insieme')}${tab('extra', '🛍️ Acquisti', 'bar, negozi…')}${tab('fixed', '🔁 Fisse', 'abbonamenti, bollette')}</div>
+  ${listCat === '__fuel' ? '' : `<div class="seg" id="t-kind" style="margin-bottom:12px">${tab('all', 'Tutte', 'tutto insieme')}${tab('extra', '🛍️ Acquisti', 'bar, negozi…')}${tab('fixed', '🔁 Fisse', 'abbonamenti, bollette')}</div>`}
   <div class="chips catchips">
     <button class="chip ${listCat === 'all' ? 'on' : ''}" data-act="lcat" data-id="all">Tutte le categorie <span class="cnt">${pool.length}</span></button>
+    <button class="chip fuelchip ${listCat === '__fuel' ? 'on' : ''}" data-act="lcat" data-id="__fuel">⛽ Benzina <span class="cnt">${fuelList().length}</span></button>
     ${catsVisible().map(c => { const k = n(c[0]); return `<button class="chip ${listCat === c[0] ? 'on' : ''} ${k ? '' : 'zero'}" data-act="lcat" data-id="${c[0]}">${c[1]} ${esc(catShort(c))} <span class="cnt">${k}</span></button>`; }).join('')}
     <button class="chip" data-act="cat-settings">⚙️ Personalizza</button>
   </div>
-  <div class="row" id="t-search" style="gap:8px;margin-bottom:12px">
+  ${listCat === '__fuel' ? '' : `<div class="row" id="t-search" style="gap:8px;margin-bottom:12px">
     <input id="lf-q" type="search" placeholder="🔍 Cerca (es. Netflix, bar)" value="${esc(listQ)}" autocomplete="off" style="flex:1.25;min-width:0">
     <select id="lf-card" style="flex:1;min-width:0">${cardSel.map(([v, l]) => `<option value="${v}" ${listFilter === v ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>
+  </div>`}
+  <div id="lst">${listCat === '__fuel' ? fuelBody() : listBody()}</div>`;
+}
+
+/* ---------- ⛽ benzina: rifornimenti con litri, prezzo al litro e km ---------- */
+const FUEL_T = [['benzina','⛽ Benzina'],['diesel','🛢️ Diesel'],['gpl','🔵 GPL'],['metano','🟢 Metano']];
+const nIt = (v, d) => Number(v || 0).toLocaleString('it-IT', { minimumFractionDigits: d === 3 ? 3 : 0, maximumFractionDigits: d });
+const fmtL = v => nIt(v, 2) + ' L', fmtPPL = v => nIt(v, 3) + ' €/L', fmtKml = v => nIt(v, 1) + ' km/L';
+const fuelList = () => S.items.filter(it => it.fuel).sort((a,b) => (String(b.date) + (b.time || '')).localeCompare(String(a.date) + (a.time || '')));
+function fuelStats(){
+  const byM = {};
+  for(const it of fuelList()){
+    if(it.active === false) continue;
+    const M = String(it.date).slice(0,7), o = byM[M] = byM[M] || { M, eur: 0, L: 0, n: 0, km: 0, Lkm: 0 };
+    const L = num(it.fuel.liters), km = num(it.fuel.km);
+    o.eur += num(it.amount); o.L += L; o.n++;
+    if(km > 0 && L > 0){ o.km += km; o.Lkm += L; }
+  }
+  const months = Object.values(byM).sort((a,b) => a.M.localeCompare(b.M));
+  months.forEach(o => { o.ppl = o.L ? o.eur / o.L : 0; o.kml = o.Lkm ? o.km / o.Lkm : 0; o.eurKm = o.kml && o.ppl ? o.ppl / o.kml : 0; });
+  return { byM, months, withKm: months.filter(o => o.kml > 0) };
+}
+function fuelStyle(F){
+  const W = F.withKm; if(!W.length) return null;
+  const last = W[W.length - 1], ref = num(S.fuelRef), mon = MESI[ymParse(last.M).m - 1].toLowerCase();
+  let kind = null, x = '';
+  if(W.length >= 2){
+    const prev = W.slice(0, -1), avg = prev.reduce((s,o) => s + o.kml, 0) / prev.length, d = (last.kml - avg) / avg;
+    kind = d >= .05 ? 'eco' : d <= -.05 ? 'aggr' : 'reg';
+    x = `A ${mon} hai fatto <b>${fmtKml(last.kml)}</b>: ${kind === 'eco' ? 'meglio' : kind === 'aggr' ? 'peggio' : 'più o meno come'} della tua media dei mesi prima (${fmtKml(avg)}).`;
+  }
+  if(ref > 0){
+    const r = last.kml / ref, k2 = r >= .97 ? 'eco' : r >= .85 ? 'reg' : 'aggr';
+    if(!kind) kind = k2;
+    x += `${x ? ' ' : ''}${x ? 'La tua auto ne fa' : `A ${mon} hai fatto <b>${fmtKml(last.kml)}</b>. La tua auto ne fa`} circa ${fmtKml(ref)}.`;
+  }
+  if(!kind) return null;
+  const T = { eco: ['🌱', 'Guida risparmiosa', 'Continua così: velocità costante e frenate dolci fanno risparmiare.'],
+              reg: ['😌', 'Guida regolare', 'Nella media. Partenze più dolci e meno frenate brusche ti fanno fare qualche km in più.'],
+              aggr: ['🔥', 'Guida più aggressiva', 'Consumi più del solito: accelerate forti, velocità alta o tanto traffico. Prova a guidare più fluido.'] }[kind];
+  return { kind, e: T[0], t: T[1], x: x + ' ' + T[2], last };
+}
+function fuelRow(it){
+  const f = it.fuel || {}, L = num(f.liters), km = num(f.km);
+  return `<button class="item" data-edit="${it.id}"><div class="ico">⛽</div>
+    <div class="grow"><b>${esc(it.name)}</b>
+      <div class="row wrap" style="gap:6px;margin-top:4px">
+        ${L ? `<span class="xs mut">${fmtL(L)}${num(f.ppl) ? ' · ' + fmtPPL(num(f.ppl)) : ''}</span>` : ''}
+        ${km ? `<span class="pill">🛣️ ${nIt(km, 0)} km${L ? ' · ' + fmtKml(km / L) : ''}</span>` : '<span class="xs mut">km non segnati</span>'}
+        ${timeTag(it)}
+      </div></div>
+    <div class="price">${eur(num(it.amount))}<div class="xs mut" style="font-weight:600">${String(it.date).slice(8)}/${String(it.date).slice(5,7)}</div></div></button>`;
+}
+function fuelBody(){
+  const F = fuelStats(), M = ym(new Date()), cm = F.byM[M] || { eur: 0, L: 0, n: 0, km: 0, kml: 0, ppl: 0 }, st = fuelStyle(F), list = fuelList();
+  const fixedB = S.items.find(it => !it.fuel && !isExtra(it) && /benzin|carburant|gasolio/i.test(it.name) && it.active !== false && !(endOf(it) && ymIdx(endOf(it)) < ymIdx(M)));
+  const months = F.months.slice(-6), mx = Math.max(1, ...months.map(o => o.eur));
+  const groups = {}; list.forEach(it => (groups[String(it.date).slice(0,7)] = groups[String(it.date).slice(0,7)] || []).push(it));
+  return `<div class="card fuel-hero" id="t-fuel">
+    <div class="row between"><b style="font-size:17px">⛽ Benzina · ${MESI[ymParse(M).m - 1]}</b><button class="btn sm" data-act="fuel-ref">🚗 La mia auto</button></div>
+    <div class="fuel-big">${eur(cm.eur)}</div><div class="xs mut">${cm.n ? `${cm.n} ${cm.n === 1 ? 'rifornimento' : 'rifornimenti'} questo mese` : 'nessun rifornimento questo mese'}</div>
+    <div class="fuel-st">
+      <div><b>${cm.L ? fmtL(cm.L) : '—'}</b><span>litri messi</span></div>
+      <div><b>${cm.ppl ? fmtPPL(cm.ppl) : '—'}</b><span>prezzo medio</span></div>
+      <div><b>${cm.km ? nIt(cm.km, 0) + ' km' : '—'}</b><span>km fatti</span></div>
+      <div><b>${cm.kml ? fmtKml(cm.kml) : '—'}</b><span>${cm.kml ? `consumo · ${nIt(cm.eurKm * 100, 2)} € ogni 100 km` : 'consumo'}</span></div>
+    </div>
+    <div class="row" style="gap:8px;margin-top:14px"><button class="btn pri grow" data-act="fuel-new">＋ Rifornimento</button><button class="btn grow" data-act="fuel-scan">📷 Ricevuta</button></div>
   </div>
-  <div id="lst">${listBody()}</div>`;
+  ${fixedB ? `<div class="card sm" style="border-color:rgba(255,184,0,.4);line-height:1.45">💡 Hai anche la spesa fissa <b>«${esc(fixedB.name)}»</b> (${eur(monthlyAvg(fixedB))} al mese). Ora che segni i rifornimenti, toglila così non la conto due volte.<button class="btn sm full" style="margin-top:10px" data-act="fuel-endfixed" data-id="${fixedB.id}">Toglila da questo mese</button></div>` : ''}
+  ${st ? `<div class="card style-card ${st.kind}" id="t-style"><div class="sc-ico">${st.e}</div><div class="grow"><b style="font-size:16px">${st.t}</b><div class="sm" style="margin-top:4px;line-height:1.45">${st.x}</div></div></div>`
+    : `<div class="card style-card" id="t-style"><div class="sc-ico">📊</div><div class="grow"><b style="font-size:16px">Che guidatore sei?</b><div class="sm mut" style="margin-top:4px;line-height:1.45">Segna i <b style="color:var(--txt)">km</b> che fai con ogni pieno: dopo 2 mesi ti dico se guidi in modo risparmioso o più aggressivo. Se scrivi quanto consuma la tua auto (🚗 La mia auto) te lo dico già da questo mese.</div></div></div>`}
+  ${months.length ? `<div class="card"><b>📅 Mese per mese</b>${months.slice().reverse().map(o => `<div class="fm-row"><span class="fm-m">${MESI[ymParse(o.M).m - 1].slice(0,3)} ${o.M.slice(2,4)}</span><div class="bar"><i style="width:${Math.round(o.eur / mx * 100)}%"></i></div><b>${eur(o.eur)}</b></div><div class="xs mut fm-sub">${fmtL(o.L)} · ${fmtPPL(o.ppl)}${o.kml ? ' · <b style="color:var(--txt)">' + fmtKml(o.kml) + '</b>' : ''}</div>`).join('')}</div>` : ''}
+  <h2>🧾 Rifornimenti</h2>
+  ${list.length ? Object.keys(groups).map(k => `<div class="xs mut" style="font-weight:800;letter-spacing:.4px;margin:12px 4px 6px">${MESI[ymParse(k).m - 1].toUpperCase()} ${k.slice(0,4)}</div><div class="card" style="padding:4px 16px">${groups[k].map(fuelRow).join('')}</div>`).join('')
+    : `<div class="card empty"><div class="e">⛽</div>Nessun rifornimento ancora.<br>Premi <b>＋ Rifornimento</b> o fotografa la ricevuta del distributore.</div>`}`;
+}
+function fuelForm(id, pre){
+  const it = id ? S.items.find(x => x.id === id) : null, f = it ? it.fuel || {} : {};
+  pre = pre || {};
+  const v = (k, d) => pre[k] !== undefined && pre[k] !== '' && pre[k] !== 0 ? pre[k] : d;
+  const fx = x => x ? String(x).replace('.', ',') : '';
+  const ty = v('type', f.type || S.fuelType || 'benzina'), fl = k => pre.scanned && pre[k] ? 'flash' : '';
+  openModal(`<h3 style="font-size:20px">⛽ ${it ? 'Modifica rifornimento' : 'Rifornimento'}</h3>
+    ${pre.scanned ? `<div class="scan-ok">⛽ Letto dalla ricevuta: controlla e premi <b>Salva</b></div>` : it ? '' : `<button class="btn pri sm full" style="margin-top:12px" data-act="fuel-scan">📷 Fotografa la ricevuta del distributore</button>`}
+    <div class="chips" id="f-type" style="margin-top:12px">${FUEL_T.map(([k, l]) => `<button type="button" class="chip ${ty === k ? 'on' : ''}" data-act="fuel-type" data-id="${k}">${l}</button>`).join('')}</div>
+    <div class="fuel3">
+      <div><label>Prezzo al litro</label><input id="fu-ppl" class="${fl('ppl')}" inputmode="decimal" placeholder="1,789" value="${fx(v('ppl', f.ppl))}"></div>
+      <div><label>Litri</label><input id="fu-l" class="${fl('liters')}" inputmode="decimal" placeholder="25" value="${fx(v('liters', f.liters))}"></div>
+      <div><label>Speso (€)</label><input id="fu-amt" class="${fl('amount')}" inputmode="decimal" placeholder="45" value="${fx(v('amount', it ? it.amount : ''))}"></div>
+    </div>
+    <div class="xs mut" style="margin-top:6px">✨ Scrivine due: il terzo lo calcolo io.</div>
+    <label>🛣️ Km fatti con questa benzina <span class="mut">(facoltativo)</span></label>
+    <input id="fu-km" inputmode="numeric" placeholder="Es. 520" value="${esc(v('km', f.km || ''))}">
+    <div class="xs mut" style="margin-top:6px;line-height:1.4">Guarda il contachilometri parziale. Puoi aggiungerli anche dopo, quando finisci il pieno: servono per capire come guidi.</div>
+    <div class="inline"><div><label>Data</label><input id="fu-date" class="${fl('date')}" type="date" value="${esc(v('date', it ? it.date : todayStr()))}"></div><div><label>Ora</label><input id="fu-time" class="${fl('time')}" type="time" value="${esc(v('time', it ? it.time || '' : nowHM()))}"></div></div>
+    <label>Distributore</label><input id="fu-name" class="${fl('name')}" placeholder="Es. Eni, Q8, IP…" value="${esc(v('name', it && !/^(benzina|diesel|gpl|metano)$/i.test(it.name) ? it.name : ''))}">
+    <label>Pagato con</label><select id="fu-card">${cardOpts(v('cardId', it ? it.cardId : (S.cards[0] ? S.cards[0].id : '__pos')))}</select>
+    <label>Note <span class="mut">(facoltativo)</span></label><input id="fu-note" placeholder="Es. viaggio a Napoli, autostrada" value="${esc(v('notes', it ? it.notes || '' : ''))}">
+    <button class="btn pri full" style="margin-top:16px" data-act="fuel-save" data-id="${it ? it.id : ''}" data-place="${esc(v('place', it ? it.place || '' : ''))}">Salva</button>
+    ${it ? `<button class="btn ghost danger sm full" style="margin-top:6px" data-act="fuel-del" data-id="${it.id}">🗑️ Elimina rifornimento</button>` : ''}`);
+  // ne scrivi due, il terzo lo calcolo io
+  const ids = ['fu-ppl', 'fu-l', 'fu-amt'], P = x => { const n = parseFloat(String(x).replace(',', '.')); return isFinite(n) ? n : 0; }, touched = [];
+  ids.forEach(i => { const el = $('#' + i); if(!el) return; el.addEventListener('input', () => {
+    const k = touched.indexOf(i); if(k >= 0) touched.splice(k, 1); touched.push(i);
+    const two = touched.slice(-2).filter(j => P($('#' + j).value) > 0); if(two.length < 2) return;
+    const tg = ids.find(j => !two.includes(j)), ppl = P($('#fu-ppl').value), L = P($('#fu-l').value), A = P($('#fu-amt').value);
+    const out = tg === 'fu-amt' ? (ppl * L).toFixed(2) : tg === 'fu-l' ? (ppl ? (A / ppl).toFixed(2) : '') : (L ? (A / L).toFixed(3) : '');
+    if(out){ const t = $('#' + tg); t.value = out.replace('.', ','); t.classList.remove('flash'); void t.offsetWidth; t.classList.add('flash'); }
+  }); });
+}
+function fuelRefForm(){
+  openModal(`<h3 style="font-size:20px">🚗 La mia auto</h3>
+    <div class="xs mut" style="margin-top:4px;line-height:1.45">Quanti km fa la tua auto con un litro? Lo trovi sul libretto o cercando il modello su internet (es. «Panda 1.2 consumo km/l»). Serve per dirti subito come guidi.</div>
+    <label>Km con un litro</label><input id="fr-v" inputmode="decimal" placeholder="Es. 18" value="${S.fuelRef ? String(S.fuelRef).replace('.', ',') : ''}">
+    <button class="btn pri full" style="margin-top:16px" data-act="fuel-ref-save">Salva</button>`);
+  setTimeout(() => { const a = $('#fr-v'); if(a) a.focus(); }, 250);
+}
+function parseFuel(raw, r){
+  const low = String(raw || '').toLowerCase().replace(/\r/g, '');
+  const N = x => parseFloat(String(x).replace(',', '.'));
+  let liters = 0, ppl = 0, m;
+  m = low.match(/(?:litri|lt\.?|quantit[aà]|qta\.?|volume|erogat[io]|q\.t[aà])\s*[:=]?\s*(\d{1,3}[.,]\d{1,3})/) || low.match(/(\d{1,3}[.,]\d{1,3})\s*(?:lt\.?|litri|l)(?![a-z])/);
+  if(m) liters = N(m[1]);
+  m = low.match(/(?:prezzo(?:\s*(?:unit\w*|al\s*litro|\/\s*l\w*))?|p\.\s*u\.|€\s*\/\s*l\w*|eur(?:o)?\s*\/\s*l\w*)\s*[:=]?\s*(?:€|eur(?:o)?)?\s*(\d[.,]\d{2,3})/) || low.match(/(\d[.,]\d{3})\s*(?:€|eur(?:o)?)?\s*\/\s*l/);
+  if(m) ppl = N(m[1]);
+  if(!(liters >= 1 && liters <= 200)) liters = 0;
+  if(!(ppl >= .4 && ppl <= 4)) ppl = 0;
+  const A = r && r.amount || 0;
+  if(A && liters && !ppl) ppl = Math.round(A / liters * 1000) / 1000;
+  if(A && ppl && !liters) liters = Math.round(A / ppl * 100) / 100;
+  const type = /gasolio|diesel/.test(low) ? 'diesel' : /\bgpl\b/.test(low) ? 'gpl' : /metano/.test(low) ? 'metano' : /benzin|senza\s*piombo|s\.\s*piombo|\bsp\s?95|\bverde\b/.test(low) ? 'benzina' : '';
+  const isFuel = !!(liters || ppl) && (!!type || /carbur|distribut|erogat|pompa|self|litr/.test(low));
+  return { liters, ppl, type, isFuel };
+}
+function aiFuel(){
+  const F = fuelStats(), M = ym(new Date()), cm = F.byM[M], st = fuelStyle(F);
+  if(!F.months.length) return aiSay('⛽ Non hai ancora segnato rifornimenti.<div style="margin-top:6px">Vai in <b>Spese → ⛽ Benzina</b> e segna prezzo al litro, litri e km (o fotografa la ricevuta): ti dico quanto consumi e come guidi.</div>');
+  aiSay(`⛽ ${cm ? `Questo mese di benzina hai speso <b>${eur(cm.eur)}</b> (${fmtL(cm.L)}, in media ${fmtPPL(cm.ppl)}).` : 'Questo mese non hai ancora fatto benzina.'}${st ? `<div style="margin-top:8px">${st.e} <b>${st.t}</b>: ${st.x}</div>` : '<div style="margin-top:8px">📊 Segna i km di ogni pieno: dopo 2 mesi ti dico se guidi in modo risparmioso o aggressivo.</div>'}`);
 }
 
 /* ---------- conferma prima di eliminare + elimina con lo swipe ---------- */
@@ -2413,6 +2587,29 @@ function v2Action(act, D, t){
     case 'cf-no': dismissModal(); return true;
     case 'fix-sort': UI.fixSort = D.id; saveUI(); render(); return true;
     case 'go-conto': closeModal(); go('conto'); return true;
+    case 'fuel-new': fuelForm(); return true;
+    case 'fuel-scan': receiptScan('fuel'); return true;
+    case 'fuel-type': { const box = t.closest('#f-type'); if(box) box.querySelectorAll('.chip').forEach(x => x.classList.toggle('on', x === t)); return true; }
+    case 'fuel-ref': fuelRefForm(); return true;
+    case 'fuel-ref-save': { const r = parseFloat(String($('#fr-v').value).replace(',', '.')); S.fuelRef = r > 0 ? r : 0; save(); closeModal(); render(); toast(S.fuelRef ? '🚗 Salvato: ' + fmtKml(S.fuelRef) : '🚗 Consumo tolto'); return true; }
+    case 'fuel-endfixed': { const it = S.items.find(x => x.id === D.id); if(!it) return true; askConfirm({ e: '⛽', t: 'Togliere la benzina fissa?', s: `<b style="color:var(--txt)">${esc(it.name)}</b> non verrà più contata da questo mese. Quella dei mesi passati resta.`, yesTxt: 'Sì, toglila', noTxt: 'No', yes: () => { it.end = addM(ym(new Date()), -1); if(it.freq === 'una') it.active = false; save(); render(); toast('⛽ Fatto: ora contano solo i rifornimenti'); } }); return true; }
+    case 'fuel-del': deleteItem(D.id); return true;
+    case 'fuel-save': {
+      const P = x => { const n = parseFloat(String(x).replace(',', '.')); return isFinite(n) ? n : 0; };
+      let ppl = P($('#fu-ppl').value), L = P($('#fu-l').value), A = P($('#fu-amt').value);
+      if(!A && ppl && L) A = Math.round(ppl * L * 100) / 100;
+      if(!L && A && ppl) L = Math.round(A / ppl * 100) / 100;
+      if(!ppl && A && L) ppl = Math.round(A / L * 1000) / 1000;
+      if(!A){ toast('Scrivi almeno quanto hai speso'); return true; }
+      const date = $('#fu-date').value || todayStr(), tb = $('#f-type .on'), type = tb ? tb.dataset.id : 'benzina'; S.fuelType = type;
+      const km = Math.round(P($('#fu-km').value)) || 0;
+      const name = $('#fu-name').value.trim() || ({ diesel: 'Diesel', gpl: 'GPL', metano: 'Metano' }[type] || 'Benzina');
+      const data = { name, amount: A, freq: 'una', cat: 'auto', date, day: +date.slice(8), start: date.slice(0,7), time: $('#fu-time').value || '', cardId: $('#fu-card').value, notes: $('#fu-note').value.trim(), active: true, months: 1, end: '', fuel: { ppl, liters: L, km, type } };
+      if(D.place) data.place = D.place;
+      const old = D.id && S.items.find(x => x.id === D.id);
+      if(old) Object.assign(old, data); else S.items.push(Object.assign({ id: uid() }, data));
+      save(); closeModal(); listCat = '__fuel'; listKind = 'all'; TAB = 'list'; ANIM = 'u'; render();
+      celebrate('⛽', old ? 'Rifornimento aggiornato' : 'Rifornimento segnato', L ? fmtL(L) + (ppl ? ' · ' + fmtPPL(ppl) : '') : '', eur(A), { burst: false, ms: 1500 }); return true; }
     case 'cash-edit': cashForm(); return true;
     case 'cash-save': { const v = $('#k-amount').value.trim(); if(v === ''){ toast('Scrivi quanti contanti hai'); return true; }
       S.cash = { amount: num(v), date: $('#k-date').value || todayStr(), at: Date.now() }; save(); closeModal(); ANIM = 'u'; render(); celebrate('💵', 'Contanti aggiornati', '', eur(num(v)), { burst: false, ms: 1300 }); return true; }
@@ -2468,6 +2665,10 @@ const TOUR_T = [
     { tab: 'conto', sel: '#t-bank', t: 'I soldi in banca', x: 'Scrivi il saldo che vedi nell\'app della banca: poi lo aggiorno io con le spese e le entrate che segni.' },
     { tab: 'conto', sel: '#t-cash', t: 'I contanti', x: 'Conta i soldi nel portafoglio e scrivili qui. Le spese pagate in contanti li fanno scendere da soli.' },
     { tab: 'conto', sel: '#t-conto', t: 'Tutti i tuoi soldi', x: 'In alto vedi il totale, banca + contanti. Se prelevi al bancomat c\'è il tasto 🏧 per spostarli dalla banca ai contanti.' }]},
+  { id: 'fuel', e: '⛽', t: 'Benzina', d: 'Rifornimenti, consumi e come guidi', steps: [
+    { tab: 'list', sel: '#app .chip.fuelchip', t: 'La benzina', x: 'In Spese tocca ⛽ Benzina: segni ogni rifornimento con prezzo al litro, litri, quanto hai speso e i km.' },
+    { big: '🛣️', t: 'Che guidatore sei?', x: 'Con i km di ogni pieno calcolo quanti km fai con un litro. Dopo un paio di mesi ti dico se guidi in modo risparmioso o più aggressivo.' },
+    { big: '📷', t: 'Foto della ricevuta', x: 'Fotografa la ricevuta del distributore: leggo io litri, prezzo al litro, totale, data e distributore.' }]},
   { id: 'goal', e: '🎯', t: 'Obiettivi', d: 'Risparmiare per le cose che vuoi', steps: [
     { tab: 'goal', sel: '#app .card.hero, #app .card.empty', t: 'Obiettivi', x: 'Metti da parte i soldi per le cose che vuoi: macchina, viaggio, fondo emergenze… Anche più di uno.' },
     { tab: 'goal', sel: '#app .btn[data-act="goal-new"]', t: 'Nuovo obiettivo', x: 'Scegli cosa, quanto ed entro quando: ti dico quanto mettere da parte ogni mese.' },
