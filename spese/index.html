@@ -387,6 +387,34 @@ body.big .modal.chat{height:80vh;height:80dvh}
 .db-when{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 10px}
 .db-when .chip{padding:7px 12px}
 .db-note{margin:14px 0 0;background:var(--card2);line-height:1.5;font-size:13px}
+/* ===== foto e screenshot ===== */
+.att-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.att-th{position:relative;aspect-ratio:1;border-radius:13px;overflow:hidden;background:var(--card2);border:1px solid var(--line);padding:0}
+.att-th img{width:100%;height:100%;object-fit:cover;display:block;opacity:0;transition:opacity .25s}
+.att-th img.ok{opacity:1}
+.att-th.miss::after{content:"⚠️";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:20px}
+.att-th:active{transform:scale(.93)}
+.att-new{position:absolute;left:4px;bottom:4px;font-size:9.5px;font-weight:800;padding:1px 6px;border-radius:6px;background:rgba(0,0,0,.65);color:#fff}
+label.att-add{aspect-ratio:1;margin:0;border-radius:13px;border:1.5px dashed rgba(25,227,161,.6);background:rgba(25,227,161,.07);color:var(--a1);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:22px;cursor:pointer;transition:transform .15s}
+label.att-add small{font-size:10.5px;font-weight:800;text-align:center;line-height:1.15}
+label.att-add:active{transform:scale(.93)}
+label.att-add.busy{opacity:.55;pointer-events:none}
+.att-tag{display:inline-block;font-size:10.5px;font-weight:700;padding:1px 7px;border-radius:99px;background:rgba(166,107,255,.16);color:#c7a6ff}
+#attv{position:fixed;inset:0;z-index:95;background:#000;display:flex;flex-direction:column;animation:fade .2s}
+#attv .av-top{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:calc(var(--st) + 10px) 14px 10px;color:#fff}
+#attv .av-img{flex:1;min-height:0;overflow:auto;display:flex;align-items:center;justify-content:center;-webkit-overflow-scrolling:touch}
+#attv .av-img img{max-width:100%;max-height:100%;display:block;-webkit-touch-callout:default}
+#attv.zoom .av-img{display:block}
+#attv.zoom .av-img img{max-width:none;max-height:none}
+#attv .av-load{color:#fff;opacity:.7;font-size:14px;padding:20px;text-align:center}
+#attv .av-nav{position:absolute;top:50%;margin-top:-24px;width:44px;height:44px;border-radius:50%;background:rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.22);color:#fff;font-size:28px;line-height:1}
+#attv .av-nav.l{left:10px}#attv .av-nav.r{right:10px}
+#attv.zoom .av-nav{display:none}
+#attv .av-bar{display:flex;gap:8px;padding:10px 12px calc(var(--sb) + 12px);background:rgba(19,25,23,.96);border-top:1px solid var(--line)}
+#attv .av-bar .btn{flex:1;padding:12px 4px;font-size:13px}
+#attv .btn.armed{background:var(--red);border-color:var(--red);color:#fff}
+#attv .av-txt{position:absolute;left:12px;right:12px;bottom:calc(var(--sb) + 80px);max-height:58vh;display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;box-shadow:0 20px 50px rgba(0,0,0,.6);animation:msgIn .35s both}
+#attv .av-txt textarea{flex:1;min-height:150px;margin-top:8px;font-size:14px;line-height:1.4;-webkit-user-select:text;user-select:text}
 /* ===== come ti entrano i soldi ===== */
 .ityp{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
 .ityp button{display:flex;align-items:center;gap:9px;background:var(--card2);border:1.5px solid var(--line);border-radius:14px;padding:11px 10px;text-align:left;transition:border-color .2s,background .2s,transform .15s}
@@ -669,7 +697,7 @@ function itemRow(it, M, showMonthAmt){
         <span class="cardtag"><span class="dot" style="width:8px;height:8px;border-radius:3px;background:${cd.color}"></span>${esc(cd.name)}</span>
         ${it.fuel && num(it.fuel.liters) ? `<span class="xs mut">⛽ ${fmtL(num(it.fuel.liters))}${num(it.fuel.ppl) ? ' · ' + fmtPPL(num(it.fuel.ppl)) : ''}</span>` : ''}
         ${it.day && !notYet(it) && !it.fuel ? `<span class="xs mut">${ilN(it.day)}</span>` : ''}
-        ${isExtra(it) ? timeTag(it) + splitTag(it) : ''}
+        ${isExtra(it) ? timeTag(it) + splitTag(it) : ''}${it.att && it.att.length ? `<span class="att-tag">📎 ${it.att.length}</span>` : ''}
         ${startTag(it)}
         ${r && ymIdx(it.start) <= ymIdx(ym(new Date())) ? `<span class="xs mut">rata ${r.k}/${r.n}</span>` : ''}
         ${it.active === false ? '<span class="pill off">in pausa</span>' : ended ? `<span class="pill off">terminata ${monY(endOf(it))}</span>` : ''}
@@ -776,6 +804,7 @@ function vCards(){
 function itemForm(id, preset){
   if(id){ const f0 = S.items.find(x => x.id === id); if(f0 && f0.fuel) return fuelForm(id); }
   const it = id ? S.items.find(x => x.id === id) : Object.assign({ name:'', amount:'', freq:'mensile', cat:'streaming', cardId: S.cards[0] ? S.cards[0].id : '', day:'', start: ym(new Date()), months: 12, end:'', notes:'', active:true }, preset && preset.cat ? { cat: preset.cat, freq: preset.cat === 'bollette' ? 'bimestrale' : 'mensile' } : {});
+  attInit(id ? it : null);
   openModal(`
     <h3 style="font-size:20px">${id ? 'Modifica spesa' : it.cat === 'bollette' ? '💡 Nuova bolletta' : 'Nuova spesa fissa'}</h3>
     ${id && it.freq === 'una' ? splitBlock(it) : ''}
@@ -801,9 +830,11 @@ function itemForm(id, preset){
     <label>Categoria</label>
     <select id="f-cat">${catOpts(it.cat)}</select>
     <label>Note</label><textarea id="f-notes" placeholder="Es. disdire entro marzo, condiviso con…">${esc(it.notes)}</textarea>
+    ${attSection('Es. lo scontrino, lo screenshot dell\'ordine con il numero di tracking, la garanzia o il contratto. Restano solo sul tuo telefono.')}
     ${id ? `<label class="row between" style="color:var(--txt);margin-top:14px"><span>Attiva</span><input type="checkbox" id="f-active" ${it.active !== false ? 'checked' : ''} style="width:24px;height:24px;-webkit-appearance:checkbox;appearance:auto"></label>` : ''}
     <button class="btn pri full" style="margin-top:16px" data-act="item-save" data-id="${id || ''}">Salva</button>
     ${id ? `<div class="row" style="margin-top:8px"><button class="btn ghost grow sm" data-act="item-dup" data-id="${id}">Duplica</button><button class="btn ghost danger grow sm" data-act="item-del" data-id="${id}">Elimina</button></div>` : ''}`);
+  attBind();
   $('#f-freq').addEventListener('change', e => {
     const f = e.target.value;
     $('#w-months').style.display = f === 'rata' ? '' : 'none';
@@ -869,6 +900,7 @@ function extrasBody(M){
 }
 function quickForm(pre){
   pre = pre || {};
+  attInit(null);
   openModal(`
     <h3 style="font-size:20px">🛍️ Spesa veloce</h3>
     ${pre.scanned ? `<div class="scan-ok">🧾 Letto ${pre.scanned.source === 'fattura' ? 'dalla fattura' : pre.scanned.source === 'screenshot' ? 'dallo screenshot' : 'dallo scontrino'}: controlla e premi <b>Salva</b></div>`
@@ -884,6 +916,7 @@ function quickForm(pre){
     <label>Pagato con</label><select id="q-card" class="${pre.scanned && pre.cardId ? 'flash' : ''}">${cardOpts(pre.cardId !== undefined ? pre.cardId : (S.cards[0] ? S.cards[0].id : ''))}</select>
     <label>Categoria <span class="xs" id="q-auto" style="color:var(--a1);opacity:0;transition:opacity .3s">· 🤖 scelta da Spiccio</span></label><select id="q-cat">${catOpts(pre.cat || 'altro')}</select>
     ${splitUI()}
+    ${attSection('Es. lo scontrino o lo screenshot dell\'ordine Amazon con il tracking. Restano solo sul tuo telefono.')}
     <button class="btn pri full" style="margin-top:16px" data-act="quick-save">Salva</button>`);
   { const qn = $('#q-name'), qc = $('#q-cat'), qa = $('#q-auto'); let manual = false;
     if(pre.cat && pre.cat !== 'altro') qa.style.opacity = 1;
@@ -891,6 +924,8 @@ function quickForm(pre){
     qn.addEventListener('input', () => { if(manual) return; const g = guessCat(qn.value); if((g || 'altro') !== qc.value){ qc.value = g || 'altro'; qc.classList.remove('flash'); void qc.offsetWidth; if(g) qc.classList.add('flash'); } qa.style.opacity = g ? 1 : 0; }); }
   window.__scanSrc = pre.scanned ? pre.scanned.source : '';
   splitQuickInit(pre);
+  attBind();
+  if(pre.scanned && window.__scanFile){ const sf = window.__scanFile; window.__scanFile = null; attAdd([sf], { scan: 1, silent: 1 }); }
   setTimeout(() => { const a = $('#q-amount'); if(a && !pre.amount && !pre.scanned) a.focus(); }, 250);
 }
 function parsePay(t){
@@ -1356,7 +1391,7 @@ document.addEventListener('click', e => {
   if(!t) return;
   const D = t.dataset;
   if(D.act !== 'dial') closeDial();
-  if(D.act && (v2Action(D.act, D, t) || splitAction(D.act, D, t) || dueAction(D.act, D, t) || debtAction(D.act, D, t))) return;
+  if(D.act && (v2Action(D.act, D, t) || splitAction(D.act, D, t) || dueAction(D.act, D, t) || debtAction(D.act, D, t) || attAction(D.act, D, t))) return;
   if(D.calc){ calcKey(D.calc); return; }
   if(D.tab){ go(D.tab); return; }
   if(D.edit){ itemForm(D.edit); return; }
@@ -1408,6 +1443,7 @@ document.addEventListener('click', e => {
       learnCat(name, $('#q-cat').value);
       S.items.push({ id: uid(), name, amount, freq:'una', cat: $('#q-cat').value, cardId: $('#q-card').value, day: Number(date.slice(8,10)), start: date.slice(0,7), date, time: $('#q-time').value || '', place: $('#q-place').value.trim(), months: 1, end:'', notes: window.__scanSrc ? '🧾 Letto da ' + window.__scanSrc : '', active: true });
       window.__scanSrc = ''; if(SP) S.items[S.items.length - 1].split = SP;
+      attCommit(S.items[S.items.length - 1]);
       save(); closeModal(); viewMonth = date.slice(0,7); ANIM = 'u'; render(); if(SP){ const nI = S.items[S.items.length - 1]; celebrate('👥', 'Spesa divisa', 'ti devono ' + eur(spOwedOf(nI)) + ' · la tua parte ' + eur(myAmt(nI)), eur(amount), { burst: false, ms: 2200 }); } else celebrate(cat(S.items[S.items.length - 1].cat)[1], 'Spesa segnata', esc(name), eur(amount), { burst: false, ms: 1300 }); break; }
     case 'dep-new': depositForm(); break;
     case 'dep-save': {
@@ -1440,7 +1476,7 @@ document.addEventListener('click', e => {
       const data = { name, amount, freq: $('#f-freq').value, cat: $('#f-cat').value, cardId: $('#f-card').value, day, start: $('#f-start').value || ym(new Date()), months: Math.max(1, parseInt($('#f-months').value) || 1), end: $('#f-end').value || '', notes: $('#f-notes').value.trim() };
       if(data.freq === 'una'){ const dt = $('#f-date').value || todayStr(); Object.assign(data, { date: dt, start: dt.slice(0,7), day: Number(dt.slice(8,10)), time: $('#f-time').value || '', place: $('#f-place').value.trim() }); }
       if(D.id){ const it = S.items.find(x => x.id === D.id); Object.assign(it, data); const a = $('#f-active'); it.active = a ? a.checked : true; }
-      else S.items.push({ id: uid(), active: true, ...data });
+      else { S.items.push({ id: uid(), active: true, ...data }); attCommit(S.items[S.items.length - 1]); }
       save(); closeModal(); ANIM = 'u'; render(); celebrate(D.id ? '✏️' : '🔁', D.id ? 'Modificata' : 'Spesa fissa aggiunta', esc(name), D.id ? '' : eur(amount), { burst: !D.id, ms: 1300 }); break; }
     case 'item-dup': { const it = S.items.find(x => x.id === D.id); S.items.push({ ...clone(it), id: uid(), name: it.name + ' (copia)' }); save(); closeModal(); render(); toast('Duplicata'); break; }
     case 'card-new': cardForm(); break;
@@ -1467,6 +1503,7 @@ async function exportData(){
   save();
   const all = { app: 'resto', v: 3, date: new Date().toISOString(), profiles: PROF, ui: UI, data: {} };
   PROF.list.forEach(p => { try{ all.data[p.id] = JSON.parse(localStorage.getItem(keyOf(p.id)) || 'null'); }catch(e){} });
+  try{ const fx = await attExport(); if(fx) all.files = fx; }catch(e){}
   const json = JSON.stringify(all), name = `resto-backup-${new Date().toISOString().slice(0,10)}.json`;
   try{ const f = new File([json], name, { type:'application/json' }); if(navigator.canShare && navigator.canShare({ files:[f] })){ await navigator.share({ files:[f], title:'Backup Resto' }); return; } }catch(e){ if(e && e.name === 'AbortError') return; }
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([json], { type:'application/json' })); a.download = name; document.body.appendChild(a); a.click(); a.remove();
@@ -1480,7 +1517,7 @@ function importData(e){
       const n = d.profiles.list.length;
       askConfirm({ e: '📦', t: 'Ripristinare il backup?', s: `${n} ${n === 1 ? 'conto' : 'conti'} e tutte le impostazioni. Quello che c'è adesso su questo telefono viene sostituito.`, yesTxt: 'Sì, ripristina', noTxt: 'Annulla',
         yes: () => { try{ Object.keys(d.data).forEach(id => { if(d.data[id]) localStorage.setItem(keyOf(id), JSON.stringify(d.data[id])); }); localStorage.setItem(PKEY, JSON.stringify(d.profiles)); if(d.ui) localStorage.setItem(UKEY, JSON.stringify(d.ui)); }catch(err){ toast('⚠️ Non sono riuscito a ripristinare'); return; }
-          toast('✅ Backup ripristinato'); setTimeout(() => location.reload(), 700); } });
+          attImport(d.files).then(() => { toast('✅ Backup ripristinato'); setTimeout(() => location.reload(), 700); }); } });
       return;
     }
     if(!d || !Array.isArray(d.items)){ toast('⚠️ Questo file non è un backup valido'); return; }
@@ -2198,6 +2235,7 @@ function receiptScan(mode){
   inp.click();
 }
 async function readReceipt(file){
+  window.__scanFile = null;
   openModal(`<div class="scan-wrap"><div class="scan-doc ${RC_MODE === 'fuel' ? 'fuel' : ''}"><i></i><i></i><i style="width:55%"></i><i></i><i style="width:40%"></i><i></i><b></b><div class="scan-line"></div></div>
     <h3 style="font-size:19px;margin-top:18px">${RC_MODE === 'fuel' ? '⛽ Leggo la ricevuta…' : '📷 Leggo lo scontrino…'}</h3><div class="sm mut" id="rc-info" style="margin-top:6px;min-height:20px">Preparo la foto</div>
     <div class="bar" style="margin-top:14px;height:8px"><i id="rc-bar" style="width:4%;transition:width .3s"></i></div>
@@ -2207,7 +2245,7 @@ async function readReceipt(file){
   let text = '';
   try{
     if(/^image\//.test(file.type) || /\.(jpe?g|png|heic|heif|webp)$/i.test(file.name)){
-      prog(.08, 'Sistemo la foto…');
+      prog(.08, 'Sistemo la foto…'); window.__scanFile = file;
       const c = await imageToCanvas(file);
       text = await ocrReceiptImage(c, p => prog(.1 + p * .85, `🔍 Leggo le scritte… ${Math.round(p * 100)}%`));
     } else {
@@ -2671,7 +2709,7 @@ function settingsBody(){
     ${HOME_SECS.map(([k, l]) => `<div class="set-row ${UI.homeHidden.includes(k) ? 'off' : ''}"><span class="grow"><b class="sm">${l}</b></span>${swBtn(!UI.homeHidden.includes(k), 'home-toggle', k)}</div>`).join('')}</div>
   <div class="set-sec"><div class="set-t">➕ Menu del pulsante ＋</div><div class="xs mut" style="margin-bottom:6px">"Spesa veloce" c'è sempre. Spegnendo Spiccio sparisce anche dal Riepilogo.</div>
     ${DIAL_ALL.map(([k, l]) => `<div class="set-row ${UI.dial[k] ? '' : 'off'}"><span class="grow"><b class="sm">${l}</b></span>${swBtn(!!UI.dial[k], 'dial-toggle', k)}</div>`).join('')}</div>
-  <div class="set-sec"><div class="set-t">💾 Backup</div><div class="xs mut" style="margin-bottom:8px;line-height:1.4">Salva in un file tutti i conti e le impostazioni (es. su File o iCloud). Serve se cambi telefono o reinstalli l'app: i dati restano solo su questo telefono.</div>
+  <div class="set-sec"><div class="set-t">💾 Backup</div><div class="xs mut" style="margin-bottom:8px;line-height:1.4">Salva in un file tutti i conti, le impostazioni e le foto delle spese (es. su File o iCloud). Serve se cambi telefono o reinstalli l'app: i dati restano solo su questo telefono.</div>
     <div class="row" style="gap:8px"><button class="btn sm grow" data-act="export">⬇️ Salva backup</button><button class="btn sm grow" data-act="set-import">⬆️ Ripristina</button></div></div>
   <div class="set-sec"><div class="set-t">❓ Come funziona</div><div class="sm" style="line-height:1.55">
     • <b>＋</b> in basso a destra: segni una spesa, scansioni uno scontrino, aggiungi abbonamenti e bollette.<br>
@@ -3219,6 +3257,264 @@ function debtAction(act, D, t){
   }
   return false;
 }
+/* ---------- foto e screenshot nelle spese: restano solo sul telefono (IndexedDB) ---------- */
+const ATT_MAX = 12, ATT_URL = {};
+let attDbP = null, ATTW = null, AV = null;
+function attDb(){
+  if(attDbP) return attDbP;
+  attDbP = new Promise((ok, ko) => {
+    if(!window.indexedDB){ ko(new Error('idb')); return; }
+    const r = indexedDB.open('resto_foto', 1);
+    r.onupgradeneeded = () => { if(!r.result.objectStoreNames.contains('f')) r.result.createObjectStore('f', { keyPath: 'id' }); };
+    r.onsuccess = () => { const db = r.result; db.onversionchange = () => { db.close(); attDbP = null; }; ok(db); };
+    r.onerror = () => ko(r.error); r.onblocked = () => ko(new Error('blocked'));
+  }).catch(e => { attDbP = null; throw e; });
+  return attDbP;
+}
+async function attTx(mode, fn){
+  const db = await attDb();
+  return new Promise((ok, ko) => {
+    const tx = db.transaction('f', mode), req = fn(tx.objectStore('f'));
+    tx.oncomplete = () => ok(req ? req.result : undefined);
+    tx.onerror = () => ko(tx.error); tx.onabort = () => ko(tx.error || new Error('abort'));
+  });
+}
+const attPut = recs => attTx('readwrite', st => { for(const r of recs) st.put(r); }).then(() => { try{ localStorage.setItem('resto_foto', '1'); }catch(e){} });
+const attGet = id => attTx('readonly', st => st.get(id));
+const attDelIds = ids => ids.length ? attTx('readwrite', st => { for(const id of ids) st.delete(id); }) : Promise.resolve();
+const attAb = b => b.arrayBuffer ? b.arrayBuffer() : new Response(b).arrayBuffer();
+function attLoadImg(file){ return new Promise((ok, ko) => { const u = URL.createObjectURL(file), im = new Image(); im.onload = () => ok({ im, u }); im.onerror = () => { URL.revokeObjectURL(u); ko(new Error('img')); }; im.src = u; }); }
+function attCanvas(im, max){
+  const W = im.naturalWidth || im.width, H = im.naturalHeight || im.height, k = Math.min(1, max / Math.max(W, H));
+  const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(W * k)); c.height = Math.max(1, Math.round(H * k));
+  const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0, c.width, c.height);
+  return c;
+}
+const attBlob = (c, q) => new Promise((ok, ko) => c.toBlob(b => b ? ok(b) : ko(new Error('blob')), 'image/jpeg', q));
+// la foto viene rimpicciolita (max 2000 px) e compressa: uno screenshot pesa circa 200-400 KB
+async function attMake(file){
+  const { im, u } = await attLoadImg(file);
+  let c, t;
+  try{
+    c = attCanvas(im, 2000); t = attCanvas(im, 360);
+    const b = await attBlob(c, .82), tb = await attBlob(t, .72);
+    return { id: uid(), type: 'image/jpeg', buf: await attAb(b), tbuf: await attAb(tb), w: c.width, h: c.height, kb: Math.max(1, Math.round(b.size / 1024)), at: Date.now() };
+  } finally { URL.revokeObjectURL(u); if(c) c.width = c.height = 0; if(t) t.width = t.height = 0; }
+}
+const attMeta = r => Object.assign({ id: r.id, w: r.w, h: r.h, kb: r.kb }, r.scan ? { scan: 1 } : {});
+function attThumbUrl(rec){ if(!ATT_URL[rec.id]) ATT_URL[rec.id] = URL.createObjectURL(new Blob([rec.tbuf || rec.buf], { type: rec.type })); return ATT_URL[rec.id]; }
+// stato della finestra aperta: per una spesa che esiste già le foto si salvano subito, per una nuova quando premi Salva
+function attInit(it){ ATTW = { it: it || null, list: it && it.att ? it.att.slice() : [], pend: {} }; }
+function attGrid(){
+  const L = ATTW ? ATTW.list : [];
+  return `<div class="att-grid">${L.map((a, i) => `<button type="button" class="att-th" data-act="att-open" data-i="${i}" aria-label="Apri la foto"><img data-att="${a.id}" alt="">${ATTW.pend[a.id] ? `<span class="att-new">${a.scan ? '🧾 scontrino' : 'nuova'}</span>` : ''}</button>`).join('')}${L.length < ATT_MAX ? `<label class="att-add" id="att-add"><span>📎</span><small>${L.length ? 'Aggiungi' : 'Aggiungi foto'}</small><input type="file" accept="image/*" multiple id="att-inp" style="display:none"></label>` : ''}</div>`;
+}
+function attSection(hint){
+  return `<label>📎 Foto e screenshot <span class="xs">(facoltativo)</span></label><div id="att-box">${attGrid()}</div><div class="xs mut" style="margin-top:6px;line-height:1.4">${hint}</div>`;
+}
+async function attFill(root){
+  for(const im of (root || document).querySelectorAll('img[data-att]:not(.ok)')){
+    const id = im.dataset.att;
+    try{
+      let u = ATT_URL[id];
+      if(!u){ const rec = (ATTW && ATTW.pend[id]) || await attGet(id); if(!rec){ const b = im.closest('.att-th'); if(b) b.classList.add('miss'); continue; } u = attThumbUrl(rec); }
+      im.onload = () => im.classList.add('ok'); im.src = u;
+    }catch(e){ const b = im.closest('.att-th'); if(b) b.classList.add('miss'); }
+  }
+}
+function attBind(){
+  const inp = $('#att-inp');
+  if(inp) inp.addEventListener('change', () => { const fs = [...inp.files]; inp.value = ''; if(fs.length) attAdd(fs); });
+  attFill($('#att-box'));
+}
+function attRefresh(){ const b = $('#att-box'); if(!b) return; b.innerHTML = attGrid(); attBind(); }
+async function attAdd(files, opt){
+  if(!ATTW) return; opt = opt || {};
+  const W = ATTW, room = ATT_MAX - W.list.length;
+  if(room <= 0){ toast(`Al massimo ${ATT_MAX} foto per spesa`); return; }
+  if(files.length > room) toast(`Ne aggiungo ${room}: al massimo ${ATT_MAX} foto per spesa`);
+  const btn = $('#att-add'); if(btn){ btn.classList.add('busy'); btn.querySelector('small').textContent = 'Un attimo…'; }
+  const recs = [];
+  for(const f of files.slice(0, room)){
+    if(f.type && !/^image\//.test(f.type)) continue;
+    try{ const r = await attMake(f); if(opt.scan) r.scan = 1; recs.push(r); }catch(e){}
+  }
+  if(ATTW !== W) return;   // nel frattempo la finestra è stata chiusa
+  if(!recs.length){ attRefresh(); if(!opt.silent) toast('⚠️ Non riesco ad aprire questa immagine'); return; }
+  try{ if(navigator.storage && navigator.storage.persist) navigator.storage.persist(); }catch(e){}
+  if(W.it){
+    try{ await attPut(recs); }catch(e){ attRefresh(); toast('⚠️ Non sono riuscito a salvare la foto: forse il telefono è pieno', 3200); return; }
+    W.it.att = (W.it.att || []).concat(recs.map(attMeta)); W.list = W.it.att.slice(); save();
+    recs.forEach(attThumbUrl); render();
+  } else {
+    recs.forEach(r => { W.pend[r.id] = r; attThumbUrl(r); }); W.list = W.list.concat(recs.map(attMeta));
+  }
+  attRefresh();
+  if(!opt.silent) toast(recs.length === 1 ? (W.it ? '📎 Foto salvata nella spesa' : '📎 Foto pronta: si salva quando premi Salva') : `📎 ${recs.length} foto ${W.it ? 'salvate nella spesa' : 'pronte: si salvano quando premi Salva'}`, 2000);
+}
+// spesa nuova: salvo le foto insieme alla spesa
+async function attCommit(it){
+  const W = ATTW; ATTW = null;
+  if(!W || !it || W.it) return;
+  const keep = W.list.filter(a => W.pend[a.id]); if(!keep.length) return;
+  it.att = keep; save();
+  try{ await attPut(keep.map(a => W.pend[a.id])); }
+  catch(e){ delete it.att; save(); render(); toast('⚠️ La spesa è salvata, ma le foto no: forse il telefono è pieno', 3500); }
+}
+/* --- foto a schermo intero --- */
+function closeAV(){ const el = $('#attv'); if(el) el.remove(); if(AV && AV.url) URL.revokeObjectURL(AV.url); AV = null; }
+function attOpen(i){
+  if(!ATTW || !ATTW.list[i]) return;
+  closeAV();
+  AV = { i, sc: 1, bw: 0, bh: 0, url: '', lt: 0, arm: 0, rec: null };
+  const el = document.createElement('div'); el.id = 'attv'; document.body.appendChild(el);
+  attShow();
+}
+function attStep(d){ if(!AV || !ATTW || ATTW.list.length < 2) return; AV.i = (AV.i + d + ATTW.list.length) % ATTW.list.length; attShow(); }
+async function attShow(){
+  const el = $('#attv'); if(!el || !AV || !ATTW) return;
+  const L = ATTW.list, a = L[AV.i]; if(!a){ closeAV(); return; }
+  if(AV.url){ URL.revokeObjectURL(AV.url); AV.url = ''; }
+  Object.assign(AV, { sc: 1, bw: 0, bh: 0, arm: 0, rec: null }); el.classList.remove('zoom');
+  el.innerHTML = `<div class="av-top"><div><b>${a.scan ? '🧾 Scontrino' : '📎 Foto'}${L.length > 1 ? ` <span style="opacity:.6;font-weight:600">· ${AV.i + 1} di ${L.length}</span>` : ''}</b><div class="xs" style="opacity:.55;margin-top:2px">Due dita o doppio tocco per ingrandire</div></div><button class="xbtn sm" data-act="att-close" aria-label="Chiudi">✕</button></div>
+    <div class="av-img" id="av-box"><div class="av-load">Apro la foto…</div></div>
+    ${L.length > 1 ? `<button class="av-nav l" data-act="att-prev" aria-label="Foto prima">‹</button><button class="av-nav r" data-act="att-next" aria-label="Foto dopo">›</button>` : ''}
+    <div class="av-bar"><button class="btn" data-act="att-ocr">🔤 Copia testo</button><button class="btn" data-act="att-share">📤 Salva / invia</button><button class="btn danger" data-act="att-del" id="av-del">🗑️ Elimina</button></div>`;
+  let rec = ATTW.pend[a.id]; if(!rec){ try{ rec = await attGet(a.id); }catch(e){} }
+  if(!AV || $('#attv') !== el || !ATTW || ATTW.list[AV.i] !== a) return;
+  const box = $('#av-box');
+  if(!rec){ box.innerHTML = '<div class="av-load">⚠️ Questa foto non c\'è più su questo telefono</div>'; return; }
+  AV.rec = rec; AV.url = URL.createObjectURL(new Blob([rec.buf], { type: rec.type }));
+  box.innerHTML = '<img id="av-im" alt="">';
+  const im = $('#av-im'); im.onload = () => { if(AV){ AV.bw = im.clientWidth; AV.bh = im.clientHeight; } }; im.src = AV.url;
+  attTouch(box);
+}
+function avZoom(sc, cx, cy){
+  const box = $('#av-box'), im = $('#av-im'); if(!AV || !box || !im || !AV.bw) return;
+  sc = Math.max(1, Math.min(5, sc));
+  const ir = im.getBoundingClientRect(), br = box.getBoundingClientRect();
+  const rx = ir.width ? (cx - ir.left) / ir.width : .5, ry = ir.height ? (cy - ir.top) / ir.height : .5;
+  AV.sc = sc; const z = sc > 1.01;
+  $('#attv').classList.toggle('zoom', z);
+  if(z){ im.style.width = AV.bw * sc + 'px'; im.style.height = AV.bh * sc + 'px'; box.scrollLeft = rx * AV.bw * sc - (cx - br.left); box.scrollTop = ry * AV.bh * sc - (cy - br.top); }
+  else { im.style.width = im.style.height = ''; AV.sc = 1; }
+}
+function attTouch(box){
+  let sx = 0, sy = 0, one = false;
+  box.addEventListener('touchstart', e => {
+    if(!AV) return;
+    if(e.touches.length === 2){ const [a, b] = e.touches; AV.pd = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY); AV.ps = AV.sc; one = false; e.preventDefault(); }
+    else if(e.touches.length === 1){ sx = e.touches[0].clientX; sy = e.touches[0].clientY; one = AV.sc <= 1.01; }
+  }, { passive: false });
+  box.addEventListener('touchmove', e => {
+    if(AV && e.touches.length === 2 && AV.pd){ const [a, b] = e.touches; avZoom(AV.ps * Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) / AV.pd, (a.clientX + b.clientX) / 2, (a.clientY + b.clientY) / 2); e.preventDefault(); }
+  }, { passive: false });
+  box.addEventListener('touchend', e => {
+    if(!AV) return;
+    if(e.touches.length < 2) AV.pd = 0;
+    if(one && !e.touches.length && e.changedTouches.length){
+      one = false; const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy;
+      if(Math.abs(dx) > 60 && Math.abs(dy) < 60) attStep(dx < 0 ? 1 : -1);
+    }
+  });
+  box.addEventListener('click', e => {
+    if(!AV || !e.target.closest('#av-im')) return;
+    const n = Date.now();
+    if(n - AV.lt < 320){ AV.lt = 0; avZoom(AV.sc > 1.01 ? 1 : 2.5, e.clientX, e.clientY); } else AV.lt = n;
+  });
+}
+// legge il testo della foto (es. il numero di tracking) per copiarlo: la foto non esce dal telefono
+async function attOcr(){
+  if(!AV || !AV.rec) return;
+  const el = $('#attv'); const old = el.querySelector('.av-txt'); if(old) old.remove();
+  const head = '<div class="row between"><b>🔤 Testo della foto</b><button class="xbtn sm" data-act="att-ocr-x" aria-label="Chiudi">✕</button></div>';
+  el.insertAdjacentHTML('beforeend', `<div class="av-txt">${head}<div class="xs mut" id="av-ocr-i" style="margin-top:8px">🔍 Leggo il testo… La foto non esce dal telefono.</div><div class="bar" style="margin-top:10px;height:6px"><i id="av-ocr-b" style="width:5%;transition:width .3s"></i></div></div>`);
+  const rec = AV.rec;
+  try{
+    const { im, u } = await attLoadImg(new Blob([rec.buf], { type: rec.type }));
+    const c = attCanvas(im, 2400); URL.revokeObjectURL(u);
+    const txt = (await ocrCanvases([binarize(c)], $('#av-ocr-i'), p => { const b = $('#av-ocr-b'); if(b) b.style.width = Math.max(5, Math.round(p * 100)) + '%'; })).replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+    const box = el.querySelector('.av-txt'); if(!box || !AV || AV.rec !== rec) return;
+    box.innerHTML = head + (txt ? `<div class="xs mut" style="margin-top:6px;line-height:1.4">Tieni premuto per selezionare solo una parte (es. il numero di tracking), oppure copia tutto.</div><textarea id="av-ocr-t" readonly>${esc(txt)}</textarea><button class="btn pri full sm" style="margin-top:10px" data-act="att-copy">📋 Copia tutto</button>`
+      : '<div class="sm mut" style="margin-top:10px">Non ho trovato scritte in questa foto.</div>');
+  }catch(e){ const i = $('#av-ocr-i'); if(i) i.textContent = '⚠️ Non riesco a leggerlo (la prima volta serve internet).'; }
+}
+async function attCopy(){
+  const t = $('#av-ocr-t'); if(!t) return;
+  try{ await navigator.clipboard.writeText(t.value); }
+  catch(e){ t.removeAttribute('readonly'); t.select(); try{ document.execCommand('copy'); }catch(e2){} t.setAttribute('readonly', ''); }
+  toast('📋 Testo copiato', 1500);
+}
+async function attShare(){
+  if(!AV || !AV.rec) return;
+  const nm = (String((ATTW && ATTW.it && ATTW.it.name) || ($('#f-name') || $('#q-name') || {}).value || 'resto').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-').slice(0, 30)) || 'resto';
+  const f = new File([AV.rec.buf], `${nm}-${AV.i + 1}.jpg`, { type: AV.rec.type });
+  try{ if(navigator.canShare && navigator.canShare({ files: [f] })){ await navigator.share({ files: [f] }); return; } }catch(e){ if(e && e.name === 'AbortError') return; }
+  const a = document.createElement('a'); a.href = AV.url; a.download = f.name; document.body.appendChild(a); a.click(); a.remove();
+}
+function attDelete(){
+  if(!AV || !ATTW) return;
+  const btn = $('#av-del');
+  if(!AV.arm){
+    const t0 = AV.arm = Date.now();
+    if(btn){ btn.textContent = 'Tocca ancora per eliminare'; btn.classList.add('armed'); }
+    setTimeout(() => { if(AV && AV.arm === t0){ AV.arm = 0; if(btn){ btn.textContent = '🗑️ Elimina'; btn.classList.remove('armed'); } } }, 2800);
+    return;
+  }
+  const W = ATTW, a = W.list[AV.i]; if(!a) return;
+  W.list.splice(AV.i, 1);
+  if(W.pend[a.id]) delete W.pend[a.id];
+  else if(W.it){
+    W.it.att = W.list.slice(); if(!W.it.att.length) delete W.it.att; save();
+    if(!S.items.some(x => (x.att || []).some(y => y.id === a.id))) attDelIds([a.id]).catch(() => {});
+    render();
+  }
+  if(ATT_URL[a.id]){ URL.revokeObjectURL(ATT_URL[a.id]); delete ATT_URL[a.id]; }
+  attRefresh(); toast('🗑️ Foto eliminata', 1500);
+  if(!W.list.length){ closeAV(); return; }
+  AV.i = Math.min(AV.i, W.list.length - 1); attShow();
+}
+function attAction(act, D, t){
+  switch(act){
+    case 'att-open': attOpen(+D.i); return true;
+    case 'att-close': closeAV(); return true;
+    case 'att-prev': attStep(-1); return true;
+    case 'att-next': attStep(1); return true;
+    case 'att-ocr': attOcr(); return true;
+    case 'att-ocr-x': { const p = document.querySelector('#attv .av-txt'); if(p) p.remove(); return true; }
+    case 'att-copy': attCopy(); return true;
+    case 'att-share': attShare(); return true;
+    case 'att-del': attDelete(); return true;
+  }
+  return false;
+}
+/* --- backup: le foto vanno anche nel file di backup --- */
+function attB64(buf){ const u = new Uint8Array(buf); let s = ''; for(let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); }
+function attUnB64(s){ const b = atob(s), u = new Uint8Array(b.length); for(let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u.buffer; }
+async function attExport(){
+  if(!localStorage.getItem('resto_foto')) return null;
+  const recs = await attTx('readonly', st => st.getAll()), out = {};
+  for(const r of recs || []) out[r.id] = { type: r.type, w: r.w, h: r.h, kb: r.kb, at: r.at, d: attB64(r.buf), t: r.tbuf ? attB64(r.tbuf) : '' };
+  return Object.keys(out).length ? out : null;
+}
+async function attImport(files){
+  if(!files || typeof files !== 'object') return;
+  try{
+    const recs = Object.entries(files).filter(([, f]) => f && f.d).map(([id, f]) => ({ id, type: f.type || 'image/jpeg', w: f.w, h: f.h, kb: f.kb, at: f.at, buf: attUnB64(f.d), tbuf: f.t ? attUnB64(f.t) : null }));
+    for(let i = 0; i < recs.length; i += 10) await attPut(recs.slice(i, i + 10));
+  }catch(e){ toast('⚠️ Alcune foto non sono state ripristinate', 2500); }
+}
+// pulizia: tolgo le foto che non appartengono più a nessuna spesa (spese eliminate, conti eliminati…)
+setTimeout(async () => {
+  if(!localStorage.getItem('resto_foto') || (ATTW && Object.keys(ATTW.pend).length)) return;
+  try{
+    const used = new Set(), add = it => { for(const a of (it && it.att) || []) used.add(a.id); };
+    for(const p of PROF.list){ const raw = localStorage.getItem(keyOf(p.id)); if(!raw) continue; const dd = JSON.parse(raw); (dd.items || []).forEach(add); }
+    S.items.forEach(add); if(LAST_DEL && LAST_DEL.it) add(LAST_DEL.it);
+    const keys = await attTx('readonly', st => st.getAllKeys());
+    const gone = (keys || []).filter(k => !used.has(k)); if(gone.length) await attDelIds(gone);
+  }catch(e){}
+}, 9000);
 /* ---------- tutorial guidato: scegli gli argomenti, salti quello che vuoi ---------- */
 const firstRow = sel => [...document.querySelectorAll(sel)].find(el => !el.closest('.acc:not(.open)') && el.getBoundingClientRect().height > 20);
 const TOUR_T = [
@@ -3242,7 +3538,8 @@ const TOUR_T = [
     { tab: 'list', prep: () => { listKind = 'all'; listCat = 'all'; listQ = ''; listFilter = 'all'; }, sel: '#t-kind', t: 'Cosa vuoi vedere', x: 'Tutte le spese insieme, solo gli acquisti (bar, negozi…) o solo le fisse (abbonamenti, bollette).' },
     { tab: 'list', sel: '#app .catchips', t: 'Filtra per categoria', x: 'Tocca una categoria per vedere solo quella, es. 💡 Bollette o 🚗 Auto. Il numero dice quante spese ci sono.' },
     { tab: 'list', sel: '#t-search', t: 'Cerca', x: 'Cerca per nome (es. «Netflix») oppure scegli una carta o i contanti.' },
-    { tab: 'list', sel: () => firstRow('#lst .item[data-edit]'), demo: 'swipe', t: 'Modifica o elimina', x: 'Tocca una spesa per modificarla. Per eliminarla scorrila verso sinistra: ti chiedo sempre «Sei sicuro?».' }]},
+    { tab: 'list', sel: () => firstRow('#lst .item[data-edit]'), demo: 'swipe', t: 'Modifica o elimina', x: 'Tocca una spesa per modificarla. Per eliminarla scorrila verso sinistra: ti chiedo sempre «Sei sicuro?».' },
+    { big: '📎', t: 'Foto e screenshot', x: 'Dentro ogni spesa, sotto le note, puoi allegare foto: lo scontrino, lo screenshot dell\'ordine Amazon con il tracking, la garanzia… Tocca la foto per ingrandirla o per copiarne il testo. Restano solo sul tuo telefono.' }]},
   { id: 'fixed', e: '🔁', t: 'Abbonamenti e bollette', d: 'Spese fisse, ordine e date di inizio', steps: [
     { tab: 'list', prep: () => { listKind = 'fixed'; listCat = 'all'; listQ = ''; listFilter = 'all'; }, sel: '#t-group', t: 'Raggruppa', x: 'Le spese fisse le raggruppi per categoria, carta, ogni quanto si pagano o data.' },
     { tab: 'list', prep: () => { listKind = 'fixed'; listGroup = 'date'; }, sel: '#t-sort', t: 'Mettile in ordine', x: 'Con «Data» scegli tu l\'ordine: le più recenti, le meno recenti o per giorno del mese, dal 1 al 31.' },
