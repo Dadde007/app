@@ -332,6 +332,42 @@ body.big .modal.chat{height:80vh;height:80dvh}
 .pot.cash .pa{color:var(--a1)}
 .pot.off .pa{color:var(--mut)}
 .cashtag{display:inline-block;font-size:10.5px;font-weight:700;padding:1px 7px;border-radius:99px;background:rgba(25,227,161,.14);color:var(--a1);margin-left:6px;vertical-align:1px}
+/* ===== dividi una spesa ===== */
+.spbtn{display:flex;align-items:center;gap:11px;width:100%;margin-top:14px;padding:12px 13px;border-radius:14px;background:var(--card2);border:1.5px solid var(--line);text-align:left;transition:border-color .2s,background .2s,transform .15s}
+.spbtn:active{transform:scale(.98)}
+.spbtn .ie{font-size:24px;line-height:1}
+.spbtn b{display:block;font-size:15px}
+.spbtn small{display:block;color:var(--mut);font-size:12px;margin-top:2px;line-height:1.3}
+.spbtn.on{border-color:var(--a1);background:rgba(25,227,161,.10)}
+.spbox{margin-top:10px;padding:13px;border-radius:16px;background:rgba(255,255,255,.035);border:1px solid var(--line);animation:itIn .3s ease both}
+.sp-head{display:flex;align-items:center;justify-content:space-between;gap:10px;font-weight:800;font-size:14.5px}
+.stepper{display:flex;align-items:center;gap:4px;background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:3px;flex-shrink:0}
+.stepper button{width:38px;height:36px;border-radius:9px;font-size:20px;font-weight:800;background:var(--card)}
+.stepper button:active{transform:scale(.9)}
+.stepper b{min-width:30px;text-align:center;font-size:19px}
+.sp-sum{margin-top:10px;padding:10px 12px;border-radius:12px;background:rgba(25,227,161,.09);font-size:14px;line-height:1.5}
+.sp-sum.bad{background:rgba(255,92,122,.13);color:var(--red)}
+.sp-row{display:flex;align-items:center;gap:8px;margin-top:8px}
+.sp-row .sp-name{flex:1;min-width:0}
+.sp-row .sp-amt{flex:0 0 88px;width:88px;text-align:right}
+.sp-row .sp-amt.cu{border-color:var(--warn)}
+.sp-av{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:15px;color:#04211a;flex-shrink:0}
+.sp-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.sp-chips:empty{display:none}
+.sp-chips .chip{padding:6px 12px;color:var(--txt)}
+.owed{background:linear-gradient(135deg,rgba(25,227,161,.11),var(--card) 65%);border-color:rgba(25,227,161,.35)}
+.ow-exp{margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}
+.spbox .ow-exp{border-top:0;padding-top:0;margin-top:4px}
+.ow-t{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;text-align:left;font-size:14px;font-weight:800}
+.ow-p{display:flex;align-items:center;gap:10px;margin-top:10px}
+.ow-p .ow-a{white-space:nowrap}
+.ow-p.done .grow,.ow-p.done .ow-a,.ow-p.done .sp-av{opacity:.55}
+.ow-p.done .ow-a{text-decoration:line-through}
+.tick{width:32px;height:32px;border-radius:50%;border:2px solid var(--mut);flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:900;color:#04211a;transition:transform .2s,background .2s,border-color .2s}
+.tick.on{background:var(--a1);border-color:var(--a1);animation:emPop .4s cubic-bezier(.3,1.8,.5,1) both}
+.tick:active{transform:scale(.85)}
+.sptag{display:inline-block;font-size:10.5px;font-weight:700;padding:1px 7px;border-radius:99px;background:rgba(11,181,255,.15);color:var(--a2)}
+.sptag.ok{background:rgba(25,227,161,.14);color:var(--a1)}
 /* ===== come ti entrano i soldi ===== */
 .ityp{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
 .ityp button{display:flex;align-items:center;gap:9px;background:var(--card2);border:1.5px solid var(--line);border-radius:14px;padding:11px 10px;text-align:left;transition:border-color .2s,background .2s,transform .15s}
@@ -539,7 +575,7 @@ function chargeIn(it, M){
     case 'trimestrale': return diff % 3 === 0 ? a : 0;
     case 'semestrale':  return diff % 6 === 0 ? a : 0;
     case 'annuale':     return diff % 12 === 0 ? a : 0;
-    case 'una':         return diff === 0 ? a : 0;
+    case 'una':         return diff === 0 ? myAmt(it) : 0;
   }
   return 0;
 }
@@ -603,7 +639,7 @@ function startTag(it){
 }
 function itemRow(it, M, showMonthAmt){
   const c = cat(it.cat), cd = card(it.cardId);
-  const amt = showMonthAmt ? chargeIn(it, M) : num(it.amount);
+  const amt = showMonthAmt ? chargeIn(it, M) : isExtra(it) ? myAmt(it) : num(it.amount);
   const r = rataInfo(it, M);
   const ended = it.freq !== 'una' && endOf(it) && ymIdx(endOf(it)) < ymIdx(ym(new Date()));
   return `<button class="item" data-edit="${it.id}">
@@ -614,13 +650,13 @@ function itemRow(it, M, showMonthAmt){
         <span class="cardtag"><span class="dot" style="width:8px;height:8px;border-radius:3px;background:${cd.color}"></span>${esc(cd.name)}</span>
         ${it.fuel && num(it.fuel.liters) ? `<span class="xs mut">⛽ ${fmtL(num(it.fuel.liters))}${num(it.fuel.ppl) ? ' · ' + fmtPPL(num(it.fuel.ppl)) : ''}</span>` : ''}
         ${it.day && !notYet(it) && !it.fuel ? `<span class="xs mut">${ilN(it.day)}</span>` : ''}
-        ${isExtra(it) ? timeTag(it) : ''}
+        ${isExtra(it) ? timeTag(it) + splitTag(it) : ''}
         ${startTag(it)}
         ${r && ymIdx(it.start) <= ymIdx(ym(new Date())) ? `<span class="xs mut">rata ${r.k}/${r.n}</span>` : ''}
         ${it.active === false ? '<span class="pill off">in pausa</span>' : ended ? `<span class="pill off">terminata ${monY(endOf(it))}</span>` : ''}
       </div>
     </div>
-    <div class="price">${eur(amt)}<div class="xs mut" style="font-weight:600">${showMonthAmt && it.freq === 'settimanale' ? 'stima' : freqShort(it)}</div></div>
+    <div class="price">${eur(amt)}<div class="xs mut" style="font-weight:600">${showMonthAmt && it.freq === 'settimanale' ? 'stima' : it.split ? 'su ' + eur(num(it.amount)) : freqShort(it)}</div></div>
   </button>`;
 }
 
@@ -654,7 +690,7 @@ function vHome(){
     <div style="text-align:center"><div class="mut xs">RIEPILOGO</div><h3 style="font-size:18px">${mLabel(M)}</h3></div>
     <button class="btn sm" data-act="m-next">›</button>
   </div>
-  ${M === cur ? (UI.dial.ai ? aiBanner() : '') + upcomingCard() : ''}
+  ${M === cur ? (UI.dial.ai ? aiBanner() : '') + owedCard() + upcomingCard() : ''}
   ${moneyCard(M)}
   <div class="card hero">
     <div class="mut sm">${M === cur ? 'Questo mese spendi' : 'In questo mese spendi'}</div>
@@ -723,6 +759,7 @@ function itemForm(id, preset){
   const it = id ? S.items.find(x => x.id === id) : Object.assign({ name:'', amount:'', freq:'mensile', cat:'streaming', cardId: S.cards[0] ? S.cards[0].id : '', day:'', start: ym(new Date()), months: 12, end:'', notes:'', active:true }, preset && preset.cat ? { cat: preset.cat, freq: preset.cat === 'bollette' ? 'bimestrale' : 'mensile' } : {});
   openModal(`
     <h3 style="font-size:20px">${id ? 'Modifica spesa' : it.cat === 'bollette' ? '💡 Nuova bolletta' : 'Nuova spesa fissa'}</h3>
+    ${id && it.freq === 'una' ? splitBlock(it) : ''}
     <label>Nome</label><input id="f-name" value="${esc(it.name)}" placeholder="${it.cat === 'bollette' ? 'Es. Luce Enel, Gas, Acqua' : 'Es. Netflix, Iliad, rata iPhone'}">
     <div class="inline">
       <div><label>Importo (€)</label><input id="f-amount" inputmode="decimal" value="${esc(it.amount)}" placeholder="9,99"></div>
@@ -808,7 +845,7 @@ function moneyCard(M){
 }
 function extrasBody(M){
   const ex = S.items.filter(it => isExtra(it) && chargeIn(it, M) > 0).sort((a,b) => (String(b.date || b.start) + (b.time || '')).localeCompare(String(a.date || a.start) + (a.time || '')));
-  return ex.length ? ex.map(it => { const cd = card(it.cardId); const d = it.date ? Number(String(it.date).slice(8,10)) : ''; return `<button class="item" data-edit="${it.id}"><div class="ico">${cat(it.cat)[1]}</div><div class="grow"><b>${esc(it.name)}</b><div class="row wrap" style="gap:6px;margin-top:4px"><span class="cardtag"><span class="dot" style="width:8px;height:8px;border-radius:3px;background:${cd.color}"></span>${esc(cd.name)}</span>${d ? `<span class="xs mut">${ilN(d)}</span>` : ''}${timeTag(it)}</div></div><div class="price">${eur(num(it.amount))}</div></button>`; }).join('')
+  return ex.length ? ex.map(it => { const cd = card(it.cardId); const d = it.date ? Number(String(it.date).slice(8,10)) : ''; return `<button class="item" data-edit="${it.id}"><div class="ico">${cat(it.cat)[1]}</div><div class="grow"><b>${esc(it.name)}</b><div class="row wrap" style="gap:6px;margin-top:4px"><span class="cardtag"><span class="dot" style="width:8px;height:8px;border-radius:3px;background:${cd.color}"></span>${esc(cd.name)}</span>${d ? `<span class="xs mut">${ilN(d)}</span>` : ''}${timeTag(it)}${splitTag(it)}</div></div>${splitPrice(it)}</button>`; }).join('')
     : `<div class="empty" style="padding:14px 6px"><div class="e" style="font-size:30px">🛍️</div>Nessuna spesa extra.<br>Hai comprato qualcosa? Premi ＋ → Spesa veloce.</div>`;
 }
 function quickForm(pre){
@@ -827,12 +864,14 @@ function quickForm(pre){
     <label>Luogo (facoltativo)</label><input id="q-place" class="${pre.place ? 'flash' : ''}" value="${esc(pre.place || '')}" placeholder="Es. Via Tiburtina, Roma">
     <label>Pagato con</label><select id="q-card" class="${pre.scanned && pre.cardId ? 'flash' : ''}">${cardOpts(pre.cardId !== undefined ? pre.cardId : (S.cards[0] ? S.cards[0].id : ''))}</select>
     <label>Categoria <span class="xs" id="q-auto" style="color:var(--a1);opacity:0;transition:opacity .3s">· 🤖 scelta da Spiccio</span></label><select id="q-cat">${catOpts(pre.cat || 'altro')}</select>
+    ${splitUI()}
     <button class="btn pri full" style="margin-top:16px" data-act="quick-save">Salva</button>`);
   { const qn = $('#q-name'), qc = $('#q-cat'), qa = $('#q-auto'); let manual = false;
     if(pre.cat && pre.cat !== 'altro') qa.style.opacity = 1;
     qc.addEventListener('change', () => { manual = true; qa.style.opacity = 0; });
     qn.addEventListener('input', () => { if(manual) return; const g = guessCat(qn.value); if((g || 'altro') !== qc.value){ qc.value = g || 'altro'; qc.classList.remove('flash'); void qc.offsetWidth; if(g) qc.classList.add('flash'); } qa.style.opacity = g ? 1 : 0; }); }
   window.__scanSrc = pre.scanned ? pre.scanned.source : '';
+  splitQuickInit(pre);
   setTimeout(() => { const a = $('#q-amount'); if(a && !pre.amount && !pre.scanned) a.focus(); }, 250);
 }
 function parsePay(t){
@@ -1045,6 +1084,7 @@ function cashInfo(){
   for(const it of S.items){ if(!isExtra(it) || it.cardId !== '__cash') continue; const d = it.date || (it.start + '-' + pad(it.day || 1)); if(inRange(d, it)) mv.push({ d, name: it.name, v: -num(it.amount), cash: 1 }); }
   for(const x of S.extraIncome || []) if(x.to === 'cash' && inRange(x.date, x)) mv.push({ d: x.date, name: '🎁 ' + (x.note || 'Soldi in più'), v: num(x.amount), cash: 1 });
   for(const w of S.withdrawals || []) if(inRange(w.date, w)) mv.push({ d: w.date, name: '🏧 Prelievo', v: num(w.amount), cash: 1 });
+  for(const r of refundsMv(true)) if(inRange(r.d, r.x)) mv.push(r);
   mv.sort((a,b) => b.d.localeCompare(a.d));
   return { k, mv, est: num(k.amount) + mv.reduce((s,m) => s + m.v, 0) };
 }
@@ -1065,6 +1105,7 @@ function contoInfo(){
   for(const w of S.withdrawals || []) if(inRange(w.date, w)) mv.push({ d: w.date, name: '🏧 Prelievo (in contanti)', v: -num(w.amount) });
   for(const x of S.extraIncome || []) if(!(S.cash && x.to === 'cash') && inRange(x.date, x)) mv.push({ d: x.date, name: '🎁 ' + (x.note || 'Soldi in più'), v: num(x.amount) });
   for(const x of S.deposits || []) if(inRange(x.date, x)) mv.push({ d: x.date, name: '💰 Messo da parte: ' + ((goalById(x.goalId || 'g1') || {}).name || 'obiettivo'), v: -num(x.amount) });
+  for(const r of refundsMv(false)) if(inRange(r.d, r.x)) mv.push(r);
   mv.sort((a,b) => b.d.localeCompare(a.d));
   const est = num(b.amount) + mv.reduce((s,m) => s + m.v, 0);
   return { b, mv, est };
@@ -1096,6 +1137,7 @@ function vConto(){
     </div>
     ${C && K ? `<button class="btn full sm" style="margin-top:10px" data-act="atm-new">🏧 Ho prelevato al bancomat</button>` : ''}
   </div>
+  ${owedCard()}
   ${any ? `<div class="grid2">
     <div class="mini"><b>${eur(G.saved)}</b><span>Messi da parte (obiettivi)</span></div>
     <div class="mini"><b>${eur(tot + G.saved)}</b><span>Tutto, risparmi compresi</span></div>
@@ -1295,7 +1337,7 @@ document.addEventListener('click', e => {
   if(!t) return;
   const D = t.dataset;
   if(D.act !== 'dial') closeDial();
-  if(D.act && v2Action(D.act, D, t)) return;
+  if(D.act && (v2Action(D.act, D, t) || splitAction(D.act, D, t))) return;
   if(D.calc){ calcKey(D.calc); return; }
   if(D.tab){ go(D.tab); return; }
   if(D.edit){ itemForm(D.edit); return; }
@@ -1343,10 +1385,11 @@ document.addEventListener('click', e => {
       const amount = num($('#q-amount').value), name = $('#q-name').value.trim() || 'Spesa';
       if(!amount){ toast('Inserisci un importo'); break; }
       const date = $('#q-date').value || todayStr();
+      const SP = splitRead(amount); if(SP === false) break;
       learnCat(name, $('#q-cat').value);
       S.items.push({ id: uid(), name, amount, freq:'una', cat: $('#q-cat').value, cardId: $('#q-card').value, day: Number(date.slice(8,10)), start: date.slice(0,7), date, time: $('#q-time').value || '', place: $('#q-place').value.trim(), months: 1, end:'', notes: window.__scanSrc ? '🧾 Letto da ' + window.__scanSrc : '', active: true });
-      window.__scanSrc = '';
-      save(); closeModal(); viewMonth = date.slice(0,7); ANIM = 'u'; render(); celebrate(cat(S.items[S.items.length - 1].cat)[1], 'Spesa segnata', esc(name), eur(amount), { burst: false, ms: 1300 }); break; }
+      window.__scanSrc = ''; if(SP) S.items[S.items.length - 1].split = SP;
+      save(); closeModal(); viewMonth = date.slice(0,7); ANIM = 'u'; render(); if(SP){ const nI = S.items[S.items.length - 1]; celebrate('👥', 'Spesa divisa', 'ti devono ' + eur(spOwedOf(nI)) + ' · la tua parte ' + eur(myAmt(nI)), eur(amount), { burst: false, ms: 2200 }); } else celebrate(cat(S.items[S.items.length - 1].cat)[1], 'Spesa segnata', esc(name), eur(amount), { burst: false, ms: 1300 }); break; }
     case 'dep-new': depositForm(); break;
     case 'dep-save': {
       const amount = num($('#d-amount').value); if(!amount){ toast('Inserisci un importo'); break; }
@@ -1555,7 +1598,7 @@ function budgetInfo(){
   // Se il saldo è stato scritto oggi, le spese di oggi sono già dentro al saldo.
   const fromC = useConto || useSoldi, refOf = it => K && it.cardId === '__cash' ? K.k : C ? C.b : null;
   const inToday = it => { if(!fromC) return true; const r = refOf(it); if(!r || r.date < today) return true; return !!(r.date === today && r.at && createdAt(it) > r.at); };
-  const spentToday = S.items.filter(it => isExtra(it) && it.active !== false && it.date === today && num(it.amount) < BIG && inToday(it)).reduce((s,it) => s + num(it.amount), 0);
+  const spentToday = S.items.filter(it => isExtra(it) && it.active !== false && it.date === today && myAmt(it) < BIG && inToday(it)).reduce((s,it) => s + myAmt(it), 0);
   if(ns && !MN) return { base: 0, days: 30, untilTxt: '', how: 'vuoto', up: 0, spentToday, perDay: 0, left: 0 };
   let base, days, untilTxt, how, up = 0;
   if(useConto){
@@ -1580,7 +1623,7 @@ function habits(){
   const cur = ym(new Date()), since = S.since || cur, hist = [];
   for(let i = 1; i <= 3; i++){ const M = addM(cur, -i); if(ymIdx(M) < ymIdx(since)) break; hist.push(M); }
   const learning = !hist.length, months = learning ? [cur] : hist, k = months.length;
-  const add = (o, it) => { const c = it.cat || 'altro'; o[c] = o[c] || { sum: 0, n: 0 }; o[c].sum += num(it.amount); o[c].n++; };
+  const add = (o, it) => { const c = it.cat || 'altro'; o[c] = o[c] || { sum: 0, n: 0 }; o[c].sum += myAmt(it); o[c].n++; };
   const per = {}, now = {};
   for(const M of months) for(const it of extrasOf(M)) if(num(it.amount) < BIG) add(per, it);
   for(const it of extrasOf(cur)) if(num(it.amount) < BIG) add(now, it);
@@ -1625,6 +1668,7 @@ function monthsChartBody(sel){
 /* ---- menu del pulsante ＋ ---- */
 function drawDial(){
   const items = [['quick-new', 'Spesa veloce', '<i class="pri">🛍️</i>']];
+  if(UI.dial.split) items.push(['split-new', 'Spesa di gruppo', '<i>👥</i>']);
   if(UI.dial.scan) items.push(['scan', 'Scansiona scontrino', '<i>📷</i>']);
   if(UI.dial.new) items.push(['new', 'Aggiungi altro', '<i>📥</i>']);
   if(UI.dial.privacy) items.push(['privacy', S.privacy ? 'Mostra gli importi' : 'Nascondi gli importi', `<i>${S.privacy ? '👁️' : '🙈'}</i>`]);
@@ -1700,6 +1744,7 @@ function aiRun(k, v){
     case 'upcoming': return aiUpcoming();
     case 'goal': return aiGoal();
     case 'fuel': return aiFuel();
+    case 'owed': return aiOwed();
   }
 }
 const aiNum = x => x.includes(',') ? parseFloat(x.replace(/\./g, '').replace(',', '.')) : /^\d{1,3}(\.\d{3})+$/.test(x) ? parseFloat(x.replace(/\./g, '')) : parseFloat(x);
@@ -1714,6 +1759,7 @@ function aiText(t){
   if(has('sfid')) return aiChall();
   if(has('scadenz','rinnov','addebit')) return aiUpcoming();
   if(has('notizi',' rata',' rate ','finisc')) return aiNews();
+  if(has('mi deve','mi devono','devono ancora','ridare','ridat','prestat','divis','dividi')) return aiOwed();
   if(has('cena','cene','ristor','uscit','pizz','delivery','mangi','cibo','sushi',' bar ')) return aiHabits('cibo');
   if(has('benzin','carburant','consum','come guido','guida','rifornim','litri')) return aiFuel();
   if(has('gioc','gaming','play','steam')) return aiHabits('gaming');
@@ -1861,7 +1907,7 @@ function aiReport(M){
     else if(saved > 0) minus.push(`Messi da parte solo ${eur(saved)} su ${eur(quota)}`);
     else { if(!partial) s -= 1; minus.push(partial ? 'Non hai ancora messo da parte niente questo mese' : 'Niente messo da parte per gli obiettivi'); }
   }
-  const ex = extrasOf(M).filter(it => num(it.amount) < BIG).reduce((s,it) => s + num(it.amount), 0);
+  const ex = extrasOf(M).filter(it => num(it.amount) < BIG).reduce((s,it) => s + myAmt(it), 0);
   if(!H.learning && H.avgExtra > 0 && M === cur){
     if(ex < H.avgExtra * .9){ s += 1; plus.push(`Spese extra sotto la tua media (${eur(ex)} contro ${eur(H.avgExtra)})`); }
     else if(ex > H.avgExtra * 1.3){ s -= 1; minus.push(`Spese extra sopra la media (+${Math.round((ex / H.avgExtra - 1) * 100)}%)`); }
@@ -1886,7 +1932,7 @@ function weekInfo(){
 }
 function challenges(){
   const W = weekInfo(), ex = S.items.filter(it => isExtra(it) && it.active !== false && W.days.includes(it.date));
-  const spent = d => ex.filter(it => it.date === d).reduce((s,it) => s + num(it.amount), 0);
+  const spent = d => ex.filter(it => it.date === d).reduce((s,it) => s + myAmt(it), 0);
   const noCat = (id, c, e, name) => { const bad = ex.some(it => it.cat === c); return { id, e, name, k: bad ? 0 : W.elapsed, n: 7, st: bad ? 'fail' : W.elapsed === 7 ? 'done' : 'go' }; };
   const under = W.days.slice(0, W.elapsed).filter(d => spent(d) < 10).length;
   const dep = (S.deposits || []).some(d => W.days.includes(d.date));
@@ -2303,7 +2349,7 @@ function listBody(){
   const emptyBox = kind => `<div class="card empty"><div class="e">${c ? c[1] : kind === 'fixed' ? '🔁' : '🛍️'}</div>${q ? 'Nessun risultato per questa ricerca.' : c ? `Nessuna ${kind === 'fixed' ? 'spesa fissa' : 'spesa'} in <b style="color:var(--txt)">${esc(catShort(c))}</b>.` : kind === 'fixed' ? 'Nessuna spesa fissa.' : 'Nessun acquisto ancora.'}
     ${q ? '' : `<div style="margin-top:12px">${kind === 'fixed' ? `<button class="btn pri sm" data-act="fixed-new-cat" data-cat="${listCat}">＋ Aggiungi ${listCat === 'bollette' ? 'una bolletta' : 'una spesa fissa'}</button>` : `<button class="btn pri sm" data-act="quick-new-cat" data-cat="${listCat}">＋ Segna una spesa</button>`}</div>`}</div>`;
   const months = [...new Set(extras.map(it => String(it.date || it.start).slice(0,7)))];
-  const xHtml = months.length ? months.map((m, k) => { const its = extras.filter(it => String(it.date || it.start).slice(0,7) === m); return acc('lm-' + m, `📅 ${mLabel(m)}`, `${its.length} · ${eur(its.reduce((s,it) => s + num(it.amount), 0))}`, its.map(it => itemRow(it, m, false)).join(''), k === 0); }).join('') : emptyBox('extra');
+  const xHtml = months.length ? months.map((m, k) => { const its = extras.filter(it => String(it.date || it.start).slice(0,7) === m); return acc('lm-' + m, `📅 ${mLabel(m)}`, `${its.length} · ${eur(its.reduce((s,it) => s + myAmt(it), 0))}`, its.map(it => itemRow(it, m, false)).join(''), k === 0); }).join('') : emptyBox('extra');
   let groups;
   if(listGroup === 'card') groups = [...S.cards, PAY_X.__pos, PAY_X.__cash, { id:'', name:'Non specificato', color:'#555' }].map(cd => ({ title: cd.name, color: cd.color, items: fixed.filter(it => (it.cardId || '') === cd.id) }));
   else if(listGroup === 'freq') groups = FREQ.filter(f => f[0] !== 'una').map(f => ({ title: f[1], items: fixed.filter(it => it.freq === f[0]) }));
@@ -2736,6 +2782,245 @@ function v2Action(act, D, t){
 }
 document.addEventListener('click', e => { const b = e.target.closest('[data-emo]'); if(!b) return; b.parentElement.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); });
 
+/* ---------- dividi una spesa: pizza in gruppo, cene, regali… ---------- */
+if(UI.dial.split === undefined) UI.dial.split = 1;
+DIAL_ALL.splice(1, 0, ['split', '👥 Spesa di gruppo']);
+AI_CHIPS.splice(AI_CHIPS.length - 1, 0, ['owed', '🤝 Chi mi deve soldi?']);
+let SPST = null, SP_CARRY = null;
+// la parte che hai pagato davvero tu (il resto te lo devono gli altri)
+function myAmt(it){
+  const a = num(it.amount), P = it.split && it.split.people;
+  if(!P || !P.length) return a;
+  return Math.max(0, Math.round((a - P.reduce((s, p) => s + num(p.amt), 0)) * 100) / 100);
+}
+function spOwedOf(it){ return it.split ? Math.round(it.split.people.filter(p => !p.paid).reduce((s, p) => s + num(p.amt), 0) * 100) / 100 : 0; }
+function spDay(d){ return d ? String(d).split('-').reverse().slice(0, 2).join('/') : ''; }
+// i soldi che ti hanno ridato: entrano in banca o nei contanti
+function refundsMv(cash){
+  const out = [];
+  for(const it of S.items){
+    if(!it.split) continue;
+    for(const p of it.split.people){
+      if(!p.paid || !p.date) continue;
+      if((p.paid === 'cash' && !!S.cash) !== cash) continue;
+      out.push(Object.assign({ d: p.date, name: `🤝 ${p.name} ti ha ridato i soldi · ${it.name}`, v: num(p.amt), x: { id: (p.at || 0).toString(36) + '_r' } }, cash ? { cash: 1 } : {}));
+    }
+  }
+  return out;
+}
+function owedList(){
+  return S.items.filter(it => it.split && it.split.people.some(p => !p.paid)).sort((a, b) => (String(b.date) + (b.time || '')).localeCompare(String(a.date) + (a.time || '')));
+}
+function spColor(n){ let h = 0; for(const ch of String(n).trim().toLowerCase()) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return COLORS[h % COLORS.length]; }
+function spAv(n, alt){ const s = String(n || '').trim() || String(alt || '?'); return `<span class="sp-av" style="background:${spColor(s)}">${esc(s[0].toUpperCase())}</span>`; }
+function splitTag(it){
+  if(!it.split) return '';
+  const o = spOwedOf(it);
+  return o ? `<span class="sptag">👥 ti devono ${eur(o)}</span>` : '<span class="sptag ok">👥 pagato da tutti ✓</span>';
+}
+function splitPrice(it){ return `<div class="price">${eur(myAmt(it))}${it.split ? `<div class="xs mut" style="font-weight:600">su ${eur(num(it.amount))}</div>` : ''}</div>`; }
+function spPeopleBox(it, head){
+  return `<div class="ow-exp">
+    ${head ? `<button class="ow-t" data-edit="${it.id}"><span>${cat(it.cat)[1]} ${esc(it.name)}${it.date ? ` <span class="xs mut">· ${spDay(it.date)}</span>` : ''}</span><span class="xs mut" style="white-space:nowrap">${eur(num(it.amount))} ›</span></button>` : ''}
+    ${it.split.people.map((p, i) => `<div class="ow-p ${p.paid ? 'done' : ''}">
+      <button class="tick ${p.paid ? 'on' : ''}" data-act="sp-tick" data-id="${it.id}" data-p="${p.id}" aria-label="Ti ha pagato">${p.paid ? '✓' : ''}</button>
+      ${spAv(p.name, i + 1)}
+      <div class="grow" style="min-width:0"><b>${esc(p.name)}</b><div class="xs mut">${p.paid ? `${p.paid === 'cash' ? '💵 in contanti' : '💳 con carta o bonifico'}${p.date ? ' · il ' + spDay(p.date) : ''}` : 'ti deve ancora'}</div></div>
+      <b class="ow-a">${eur(num(p.amt))}</b></div>`).join('')}
+  </div>`;
+}
+// riquadro "Ti devono" (Riepilogo e Conto)
+function owedCard(){
+  const L = owedList(); if(!L.length) return '';
+  const tot = L.reduce((s, it) => s + spOwedOf(it), 0);
+  const np = new Set(L.flatMap(it => it.split.people.filter(p => !p.paid).map(p => p.name.trim().toLowerCase()))).size;
+  const show = L.slice(0, 4);
+  return `<div class="card owed" id="t-owed">
+    <div class="row between"><b>🤝 Ti devono</b><b style="font-size:21px;color:var(--a1)">${eur(tot)}</b></div>
+    <div class="xs mut" style="margin-top:3px;line-height:1.4">${np === 1 ? '1 persona' : np + ' persone'} · quando qualcuno ti ridà i soldi, tocca il suo cerchio</div>
+    ${show.map(it => spPeopleBox(it, true)).join('')}
+    ${L.length > show.length ? `<div class="xs mut" style="margin-top:10px">…e altre ${L.length - show.length} spese divise: le trovi in Spese.</div>` : ''}
+  </div>`;
+}
+// dentro la scheda della spesa
+function splitBlock(it){
+  if(!it.split) return `<button type="button" class="spbtn" data-act="sp-edit" data-id="${it.id}"><span class="ie">👥</span><span class="grow"><b>Dividi con altri</b><small>Hai pagato tu per tutti? Ti calcolo chi ti deve quanto</small></span><span class="mut" style="font-size:20px">›</span></button>`;
+  const o = spOwedOf(it);
+  return `<div class="spbox">
+    <div class="row between"><b>👥 Spesa divisa</b><button type="button" class="btn sm" data-act="sp-edit" data-id="${it.id}">✏️ Modifica</button></div>
+    <div class="sp-sum">${o ? `Ti devono ancora <b style="color:var(--a1)">${eur(o)}</b>` : '🎉 Ti hanno ridato tutti i soldi'} · la tua parte <b>${eur(myAmt(it))}</b> su ${eur(num(it.amount))}</div>
+    ${spPeopleBox(it, false)}
+  </div>`;
+}
+/* --- le persone e le quote --- */
+function spBoxHTML(){
+  return `<div class="spbox" id="sp-box">
+    <div class="sp-head"><span>Quanti siete, tu compreso?</span><div class="stepper"><button type="button" data-act="sp-n" data-d="-1" aria-label="Meno">−</button><b id="sp-n">3</b><button type="button" data-act="sp-n" data-d="1" aria-label="Più">＋</button></div></div>
+    <div class="sp-sum" id="sp-sum"></div>
+    <div class="xs mut" style="margin-top:10px">Chi ti deve i soldi (scrivi i nomi, così li riconosci):</div>
+    <div id="sp-rows"></div>
+    <div class="sp-chips" id="sp-chips"></div>
+    <div class="xs mut" style="margin-top:10px;line-height:1.4">Qualcuno ha preso di più? Cambia la sua cifra: il resto lo ricalcolo io.</div>
+  </div>`;
+}
+function splitUI(){
+  return `<button type="button" class="spbtn" id="q-spbtn" data-act="q-split"><span class="ie">👥</span><span class="grow"><b>Dividi con altri</b><small>Pizza in gruppo, cena, regalo… hai pagato tu per tutti</small></span><span class="sw"><i></i></span></button>
+    <div id="sp-wrap" hidden>${spBoxHTML()}</div>`;
+}
+const spFmt = v => (Math.round(v * 100) / 100).toFixed(2).replace('.', ',');
+const spNew = () => ({ pid: uid(), name: '', amt: 0, custom: false, paid: '' });
+function spInit(totalFn, people, raw){
+  let P;
+  if(raw) P = people.map(p => Object.assign({}, p));
+  else if(people && people.length){
+    const T = totalFn(), eq = Math.floor(T / (people.length + 1) * 100 + 1e-6) / 100;
+    P = people.map(p => ({ pid: p.id, name: p.name, amt: num(p.amt), custom: Math.abs(num(p.amt) - eq) > 0.009, paid: p.paid || '', date: p.date, at: p.at }));
+  } else P = [spNew(), spNew()];
+  SPST = { tot: totalFn, ppl: P };
+  const box = $('#sp-box'); if(!box) return;
+  box.addEventListener('input', spOnInput);
+  box.addEventListener('focusout', e => { if(e.target.classList.contains('sp-name')) spChips(); else if(e.target.classList.contains('sp-amt')) spCalc(); });
+  spRows();
+}
+function spRows(){
+  const box = $('#sp-rows'); if(!box || !SPST) return;
+  const ex = ['Marco', 'Giulia', 'Luca', 'Sara', 'Ale', 'Fede'];
+  box.innerHTML = SPST.ppl.map((p, i) => `<div class="sp-row">${spAv(p.name, i + 1)}<input class="sp-name" data-pid="${p.pid}" value="${esc(p.name)}" placeholder="Nome (es. ${ex[i % ex.length]})" autocomplete="off" autocapitalize="words"><input class="sp-amt ${p.custom ? 'cu' : ''}" data-pid="${p.pid}" inputmode="decimal" value="${p.custom ? spFmt(p.amt) : ''}" placeholder="0,00"></div>${p.paid ? '<div class="xs" style="color:var(--a1);margin:3px 0 0 42px">✓ ti ha già pagato</div>' : ''}`).join('');
+  $('#sp-n').textContent = SPST.ppl.length + 1;
+  spChips(); spCalc();
+}
+function spOnInput(e){
+  const el = e.target, p = SPST && SPST.ppl.find(x => x.pid === el.dataset.pid); if(!p) return;
+  if(el.classList.contains('sp-name')){
+    p.name = el.value;
+    const av = el.parentElement.querySelector('.sp-av'), s = el.value.trim() || String(SPST.ppl.indexOf(p) + 1);
+    if(av){ av.textContent = s[0].toUpperCase(); av.style.background = spColor(s); }
+    return;
+  }
+  const v = el.value.trim(); p.custom = v !== ''; p.amt = p.custom ? Math.max(0, num(v)) : 0; el.classList.toggle('cu', p.custom); spCalc();
+}
+function spCalc(){
+  if(!SPST) return;
+  const T = Math.max(0, SPST.tot() || 0), P = SPST.ppl, cu = P.filter(p => p.custom), fr = P.filter(p => !p.custom);
+  const rest = T - cu.reduce((s, p) => s + p.amt, 0);
+  const share = Math.max(0, Math.floor(rest / (fr.length + 1) * 100 + 1e-6) / 100);
+  fr.forEach(p => { p.amt = share; });
+  P.forEach(p => { const el = document.querySelector(`.sp-amt[data-pid="${p.pid}"]`); if(el && !p.custom && document.activeElement !== el) el.value = T ? spFmt(p.amt) : ''; });
+  const others = Math.round(P.reduce((s, p) => s + p.amt, 0) * 100) / 100, mine = Math.round((T - others) * 100) / 100;
+  const s = $('#sp-sum'); if(!s) return;
+  s.classList.toggle('bad', !!T && mine < -0.004);
+  s.innerHTML = !T ? 'Scrivi quanto hai speso in tutto e ti calcolo quanto deve darti ognuno.'
+    : mine < -0.004 ? `⚠️ Le cifre degli altri superano il totale di ${eur(-mine)}`
+    : `${cu.length ? '' : `Ognuno paga <b>${eur(share)}</b><br>`}Ti devono <b style="color:var(--a1)">${eur(others)}</b> · la tua parte <b>${eur(mine)}</b>`;
+}
+function spRecent(){
+  const seen = new Set(), out = [];
+  for(const it of S.items.filter(x => x.split).sort((a, b) => String(b.date).localeCompare(String(a.date))))
+    for(const p of it.split.people){ const n = String(p.name).trim(), k = n.toLowerCase(); if(n && !/^persona \d+$/.test(k) && !seen.has(k)){ seen.add(k); out.push(n); } }
+  return out.slice(0, 10);
+}
+function spChips(){
+  const box = $('#sp-chips'); if(!box || !SPST) return;
+  const used = new Set(SPST.ppl.map(p => p.name.trim().toLowerCase())), L = spRecent().filter(n => !used.has(n.toLowerCase()));
+  box.innerHTML = L.length ? '<div class="xs mut" style="width:100%">Amici delle altre volte, tocca per aggiungerli:</div>' + L.map(n => `<button type="button" class="chip" data-act="sp-chip" data-name="${esc(n)}">${esc(n)}</button>`).join('') : '';
+}
+function splitRead(total, force){
+  if(!force){ const w = $('#sp-wrap'); if(!w || w.hidden) return null; }
+  if(!SPST || !SPST.ppl.length) return null;
+  spCalc();
+  const P = SPST.ppl, others = P.reduce((s, p) => s + p.amt, 0);
+  if(others > total + 0.004){ toast('⚠️ Le cifre degli altri superano il totale'); return false; }
+  if(others <= 0){ toast('Scrivi quanto deve darti ognuno'); return false; }
+  return { people: P.map((p, i) => Object.assign({ id: p.pid, name: p.name.trim() || 'Persona ' + (i + 1), amt: Math.round(p.amt * 100) / 100, paid: p.paid || '' }, p.paid ? { date: p.date, at: p.at } : {})) };
+}
+function spOpen(on, carry){
+  const w = $('#sp-wrap'), b = $('#q-spbtn'); if(!w) return;
+  w.hidden = !on;
+  if(b){ b.classList.toggle('on', on); const sw = b.querySelector('.sw'); if(sw) sw.classList.toggle('on', on); }
+  if(on && (carry || !$('#sp-rows').children.length)) spInit(() => num(($('#q-amount') || {}).value), carry, !!carry);
+}
+function splitQuickInit(pre){
+  const carry = SP_CARRY && Date.now() - SP_CARRY.t < 180000 ? SP_CARRY.ppl : null; SP_CARRY = null;
+  const qa = $('#q-amount'); if(qa) qa.addEventListener('input', () => { const w = $('#sp-wrap'); if(w && !w.hidden) spCalc(); });
+  if(pre.split || carry){ spOpen(true, carry); const h = $('#modal h3'); if(h && pre.split && !pre.scanned) h.textContent = '👥 Spesa di gruppo'; }
+}
+function splitForm(id){
+  const it = S.items.find(x => x.id === id); if(!it) return;
+  const T = num(it.amount);
+  openModal(`<h3 style="font-size:20px">👥 Dividi la spesa</h3>
+    <div class="sm mut" style="margin-top:4px">${cat(it.cat)[1]} ${esc(it.name)} · in tutto <b style="color:var(--txt)">${eur(T)}</b></div>
+    ${spBoxHTML()}
+    <button class="btn pri full" style="margin-top:16px" data-act="sp-save" data-id="${id}">Salva</button>
+    ${it.split ? `<button class="btn ghost danger sm full" style="margin-top:6px" data-act="sp-off" data-id="${id}">Non dividere più</button>` : ''}
+    <button class="btn ghost sm full" style="margin-top:4px" data-act="sp-back" data-id="${id}">‹ Torna alla spesa</button>`);
+  spInit(() => T, it.split ? it.split.people : null);
+}
+function paidAsk(id, pid, back){
+  const it = S.items.find(x => x.id === id), p = it && it.split && it.split.people.find(x => x.id === pid); if(!p) return;
+  const b = back ? '1' : '';
+  openModal(`<div style="text-align:center"><div class="cf-ico" style="background:rgba(25,227,161,.14)">🤝</div>
+    <h3 style="font-size:20px;margin-top:12px">${esc(p.name)} ti ha ridato ${eur(num(p.amt))}?</h3>
+    <div class="sm mut" style="margin-top:4px">per «${esc(it.name)}»</div></div>
+    <label style="margin-top:18px">Come te li ha dati?</label>
+    <div class="ityp">
+      <button type="button" data-act="sp-paid" data-id="${id}" data-p="${pid}" data-via="cash" data-back="${b}"><span class="ie">💵</span><span><b>Contanti</b><small>${S.cash ? 'li aggiungo ai tuoi contanti' : 'li conto insieme alla banca'}</small></span></button>
+      <button type="button" data-act="sp-paid" data-id="${id}" data-p="${pid}" data-via="bank" data-back="${b}"><span class="ie">💳</span><span><b>Carta o bonifico</b><small>anche Satispay, PayPal… li aggiungo in banca</small></span></button>
+    </div>
+    <button class="btn ghost sm full" style="margin-top:12px" data-act="${back ? 'sp-back' : 'close-modal'}" data-id="${id}">Non ancora</button>`);
+}
+function aiOwed(){
+  const L = owedList();
+  if(!L.length) return aiSay('🤝 In questo momento nessuno ti deve soldi.<div style="margin-top:6px">Quando paghi tu per tutti (pizza, cena…), da <b>＋ → 👥 Spesa di gruppo</b> scrivi il totale e quanti siete: calcolo le quote e ti ricordo chi deve ancora ridarteli.</div>');
+  const by = {};
+  for(const it of L) for(const p of it.split.people) if(!p.paid){ const k = p.name.trim().toLowerCase(); (by[k] = by[k] || { n: p.name.trim(), v: 0, w: [] }).v += num(p.amt); by[k].w.push(it.name); }
+  const rows = Object.values(by).sort((a, b) => b.v - a.v), tot = rows.reduce((s, r) => s + r.v, 0);
+  aiSay(`🤝 Ti devono in tutto <b>${eur(tot)}</b>:${rows.map(r => `<div style="margin-top:6px">• <b>${esc(r.n)}</b>: ${eur(r.v)} <span class="xs mut">(${esc([...new Set(r.w)].join(', '))})</span></div>`).join('')}<div class="xs mut" style="margin-top:8px">Quando qualcuno ti paga, spuntalo nel Riepilogo o nella scheda Conto: i soldi tornano da soli in banca o nei contanti.</div>`);
+}
+function splitAction(act, D, t){
+  const find = () => { const it = S.items.find(x => x.id === D.id), p = it && it.split && it.split.people.find(x => x.id === D.p); return { it, p }; };
+  switch(act){
+    case 'scan': case 'paste-pay': { const w = $('#sp-wrap'); SP_CARRY = w && !w.hidden && SPST ? { ppl: SPST.ppl.map(p => Object.assign({}, p)), t: Date.now() } : null; return false; }
+    case 'split-new': quickForm({ split: 1 }); return true;
+    case 'q-split': { const w = $('#sp-wrap'); if(!w) return true; spOpen(w.hidden); if(!w.hidden) setTimeout(() => { const b = $('#sp-box'); if(b) b.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }, 60); return true; }
+    case 'sp-n': {
+      if(!SPST) return true;
+      if(+D.d > 0){ if(SPST.ppl.length >= 30) return true; SPST.ppl.push(spNew()); }
+      else { if(SPST.ppl.length <= 1){ toast('Almeno una persona deve ridarti i soldi'); return true; } let k = SPST.ppl.length - 1; while(k >= 0 && SPST.ppl[k].paid) k--; if(k < 0){ toast('Hanno già pagato tutti'); return true; } SPST.ppl.splice(k, 1); }
+      spRows(); return true; }
+    case 'sp-chip': {
+      if(!SPST) return true;
+      let p = SPST.ppl.find(x => !x.name.trim()); if(!p){ p = spNew(); SPST.ppl.push(p); }
+      p.name = D.name; spRows(); return true; }
+    case 'sp-edit': splitForm(D.id); return true;
+    case 'sp-back': itemForm(D.id); return true;
+    case 'sp-save': {
+      const it = S.items.find(x => x.id === D.id); if(!it) return true;
+      const sp = splitRead(num(it.amount), true); if(sp === false || !sp) return true;
+      it.split = sp; save(); closeModal(); ANIM = 'u'; render(); itemForm(it.id); toast(`👥 Fatto: ti devono ${eur(spOwedOf(it))}`, 2000); return true; }
+    case 'sp-off': {
+      const it = S.items.find(x => x.id === D.id); if(!it) return true;
+      const anyPaid = it.split && it.split.people.some(p => p.paid);
+      askConfirm({ e: '👥', t: 'Non dividere più questa spesa?', s: 'Torna a contare tutta la cifra come spesa tua.' + (anyPaid ? ' I soldi che ti avevano già ridato spariscono dal conto.' : ''), yesTxt: 'Sì, non dividere', noTxt: 'No',
+        yes: () => { delete it.split; save(); render(); itemForm(it.id); }, no: () => splitForm(it.id) });
+      return true; }
+    case 'sp-tick': {
+      const { it, p } = find(); if(!p) return true;
+      const back = !!t.closest('.modal');
+      if(!p.paid){ paidAsk(it.id, p.id, back); return true; }
+      askConfirm({ e: '↩️', t: `${esc(p.name)} non ti ha ancora pagato?`, s: `Tolgo la spunta e i ${eur(num(p.amt))} che avevo aggiunto ${p.paid === 'cash' && S.cash ? 'ai contanti' : 'alla banca'}.`, yesTxt: 'Sì, togli la spunta', noTxt: 'No',
+        yes: () => { p.paid = ''; delete p.date; delete p.at; save(); ANIM = 'u'; render(); if(back) itemForm(it.id); }, no: () => { if(back) itemForm(it.id); } });
+      return true; }
+    case 'sp-paid': {
+      const { it, p } = find(); if(!p) return true;
+      Object.assign(p, { paid: D.via === 'cash' ? 'cash' : 'bank', date: todayStr(), at: Date.now() });
+      save(); closeModal(); ANIM = 'u'; render(); if(D.back) itemForm(it.id);
+      const where = D.via === 'cash' && S.cash ? 'aggiunti ai contanti 💵' : S.balance ? 'aggiunti alla banca 🏦' : 'segnato come pagato ✓';
+      if(!spOwedOf(it) && it.split.people.length > 1) celebrate('🎉', 'Ti hanno pagato tutti!', esc(it.name) + ' · ' + where, '+' + eur(num(p.amt)), { big: true, emojis: ['🎉', '💶', '🤝'], ms: 2200 });
+      else celebrate('🤝', esc(p.name) + ' ti ha pagato', where, '+' + eur(num(p.amt)), { burst: false, ms: 1600 });
+      return true; }
+  }
+  return false;
+}
 /* ---------- tutorial guidato: scegli gli argomenti, salti quello che vuoi ---------- */
 const firstRow = sel => [...document.querySelectorAll(sel)].find(el => !el.closest('.acc:not(.open)') && el.getBoundingClientRect().height > 20);
 const TOUR_T = [
@@ -2772,6 +3057,10 @@ const TOUR_T = [
     { tab: 'conto', sel: '#t-bank', t: 'I soldi in banca', x: 'Scrivi il saldo che vedi nell\'app della banca: poi lo aggiorno io con le spese e le entrate che segni.' },
     { tab: 'conto', sel: '#t-cash', t: 'I contanti', x: 'Conta i soldi nel portafoglio e scrivili qui. Le spese pagate in contanti li fanno scendere da soli.' },
     { tab: 'conto', sel: '#t-conto', t: 'Tutti i tuoi soldi', x: 'In alto vedi il totale, banca + contanti. Se prelevi al bancomat c\'è il tasto 🏧 per spostarli dalla banca ai contanti.' }]},
+  { id: 'split', e: '👥', t: 'Dividere una spesa', d: 'Pizza in gruppo: chi ti deve i soldi', steps: [
+    { dial: 1, sel: '#dial [data-act="split-new"]', t: 'Spesa di gruppo', x: 'Hai pagato tu per tutti? Scegli «Spesa di gruppo» (oppure tocca «👥 Dividi con altri» nella spesa veloce). Scrivi il totale e quanti siete: le quote le calcolo io.' },
+    { big: '✅', t: 'Spunta chi ti paga', x: 'Sotto compaiono i nomi di chi ti deve i soldi. Quando uno ti paga tocca il suo cerchio e scegli contanti o carta: i soldi tornano da soli nei contanti o in banca.' },
+    { big: '🤝', t: 'Chi ti deve ancora', x: 'Nel Riepilogo e nella scheda Conto trovi «Ti devono»: chi deve ancora pagarti e quanto. Nelle statistiche conto solo la tua parte.' }]},
   { id: 'fuel', e: '⛽', t: 'Benzina', d: 'Rifornimenti, consumi e come guidi', steps: [
     { tab: 'list', sel: '#app .chip.fuelchip', t: 'La benzina', x: 'In Spese tocca ⛽ Benzina: segni ogni rifornimento con prezzo al litro, litri, quanto hai speso e i km.' },
     { big: '🛣️', t: 'Che guidatore sei?', x: 'Con i km di ogni pieno calcolo quanti km fai con un litro. Dopo un paio di mesi ti dico se guidi in modo risparmioso o più aggressivo.' },
