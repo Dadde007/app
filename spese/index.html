@@ -299,6 +299,18 @@ input.flash{animation:flashSel 1.2s .2s}
 body.big #app,body.big .nav,body.big .dial-items,body.big .toast{zoom:1.13}
 body.big .modal{zoom:1.1;max-height:83vh}
 body.big .modal.chat{height:80vh;height:80dvh}
+/* ===== banca e contanti ===== */
+.pots{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px;text-align:left}
+.pot{display:flex;flex-direction:column;background:rgba(255,255,255,.035);border:1px solid var(--line);border-radius:16px;padding:12px;min-width:0}
+.pot .pt{font-size:12.5px;color:var(--mut);font-weight:700}
+.pot .pa{display:block;font-size:22px;font-weight:900;letter-spacing:-.4px;margin:6px 0 3px;white-space:nowrap}
+.pot .ps{font-size:11px;color:var(--mut);line-height:1.35;flex:1}
+.pot .btn{margin-top:10px;padding:8px 6px;font-size:13px}
+.pot.bank{background:linear-gradient(160deg,rgba(11,181,255,.11),rgba(255,255,255,.02))}
+.pot.cash{background:linear-gradient(160deg,rgba(25,227,161,.12),rgba(255,255,255,.02))}
+.pot.cash .pa{color:var(--a1)}
+.pot.off .pa{color:var(--mut)}
+.cashtag{display:inline-block;font-size:10.5px;font-weight:700;padding:1px 7px;border-radius:99px;background:rgba(25,227,161,.14);color:var(--a1);margin-left:6px;vertical-align:1px}
 /* ===== come ti entrano i soldi ===== */
 .ityp{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
 .ityp button{display:flex;align-items:center;gap:9px;background:var(--card2);border:1.5px solid var(--line);border-radius:14px;padding:11px 10px;text-align:left;transition:border-color .2s,background .2s,transform .15s}
@@ -750,7 +762,7 @@ const todayStr = () => { const d = new Date(); return `${d.getFullYear()}-${pad(
 const depIn = m => (S.deposits || []).filter(d => String(d.date).slice(0,7) === m).reduce((s,d) => s + num(d.amount), 0);
 const R = (l, v, st) => `<div class="row between" style="margin:9px 0"><span class="mut">${l}</span><b style="${st || ''}">${v}</b></div>`;
 function moneyCard(M){
-  const inc = incomeIn(M), fx = fixedIn(M), ex = extraIn(M), rest = inc - fx - ex, avgF = fixedAvg(), yi = num(S.income) * 12, NS = noSal(), CI = NS ? contoInfo() : null;
+  const inc = incomeIn(M), fx = fixedIn(M), ex = extraIn(M), rest = inc - fx - ex, avgF = fixedAvg(), yi = num(S.income) * 12, NS = noSal(), CI = NS ? moneyNow() : null;
   return `<div class="card" id="t-money">
     <div class="row between"><b>💶 Entrate e uscite</b><div class="row" style="gap:6px">${incType() === 'stip' ? `<button class="btn sm" data-act="payslip-quick" data-m="${M}">📄 Busta</button>` : ''}<button class="btn sm" data-act="income-edit" data-m="${M}">✏️</button></div></div>
     <div class="grid2" style="margin:12px 0 0">
@@ -759,8 +771,8 @@ function moneyCard(M){
     </div>
     ${(S.extraIncome || []).filter(x => String(x.date).slice(0,7) === M).map(x => `<div class="row between sm" style="margin:6px 0"><span>🎁 ${esc(x.note || 'Soldi in più')} <span class="xs mut">${esc(String(x.date).split('-').reverse().join('/'))}</span></span><span class="row" style="gap:8px"><b style="color:var(--a1)">+${eur(num(x.amount))}</b><button class="btn sm danger" style="padding:4px 9px" data-act="xinc-del" data-id="${x.id}">✕</button></span></div>`).join('')}
     ${NS ? `<button class="btn sm full" style="margin:10px 0 0" data-act="xinc-new">🎁 Ho ricevuto dei soldi</button>
-    <div class="row between" style="margin-top:12px;padding-top:10px;border-top:1px solid var(--line)">${CI ? `<span>Soldi che hai adesso <span class="xs mut">(stima)</span></span><b style="font-size:21px;${CI.est < 0 ? 'color:var(--red)' : ''}">${eur(CI.est)}</b>` : `<button class="btn pri sm full" data-act="bal-edit">💶 Scrivi quanti soldi hai adesso</button>`}</div>
-    ${CI ? `<button class="btn ghost sm full" style="margin-top:4px" data-act="bal-edit">🔄 Aggiorna quanti soldi hai</button>` : ''}
+    <div class="row between" style="margin-top:12px;padding-top:10px;border-top:1px solid var(--line)">${CI ? `<span>Soldi che hai adesso <span class="xs mut">(stima)</span></span><b style="font-size:21px;${CI.est < 0 ? 'color:var(--red)' : ''}">${eur(CI.est)}</b>` : `<button class="btn pri sm full" data-act="go-conto">💶 Scrivi quanti soldi hai adesso</button>`}</div>
+    ${CI ? `<button class="btn ghost sm full" style="margin-top:4px" data-act="go-conto">🔄 Aggiorna quanti soldi hai</button>` : ''}
     <div style="margin-top:10px;padding-top:8px;border-top:1px solid var(--line)">${R('Nei prossimi 12 mesi escono (spese fisse) <button class="btn sm" style="padding:3px 8px;margin-left:4px" data-act="why-year">🔍 Perché?</button>', eur(fixed12()))}</div>` : `
     <div class="row between" style="padding-top:10px;border-top:1px solid var(--line)"><span>${rest < 0 ? 'Questo mese sei sotto di' : 'Ti restano questo mese'}</span><b style="font-size:21px;${rest < 0 ? 'color:var(--red)' : ''}" data-count="${Math.abs(rest)}">${eur(Math.abs(rest))}</b></div>
     <div style="margin-top:10px;padding-top:8px;border-top:1px solid var(--line)">
@@ -996,11 +1008,24 @@ function extraIncomeForm(){
     <div class="xs mut" style="margin-top:4px">Regali, rimborsi, lavoretti… si aggiungono alle entrate di quel mese.</div>
     <div class="inline"><div><label>Importo (€)</label><input id="x-amount" inputmode="decimal" placeholder="Es. 100"></div><div><label>Data</label><input id="x-date" type="date" value="${todayStr()}"></div></div>
     <label>Da cosa</label><input id="x-note" placeholder="Es. regalo di Natale dei nonni">
+    ${S.cash ? `<label>Dove sono finiti?</label><select id="x-to"><option value="">🏦 Sul conto o sulla carta</option><option value="cash">💵 In contanti</option></select>` : ''}
     <button class="btn pri full" style="margin-top:16px" data-act="xinc-save">Salva</button>`);
   setTimeout(() => { const a = $('#x-amount'); if(a) a.focus(); }, 250);
 }
 /* ---------- conto corrente ---------- */
 const dStr = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+function cashInfo(){
+  // contanti: partono da quelli contati e scendono con le spese pagate in contanti
+  const k = S.cash; if(!k) return null;
+  const from = k.date, to = todayStr(), mv = [];
+  const inRange = (d, x) => (d > from && d <= to) || !!(x && d === from && from <= to && k.at && createdAt(x) > k.at);
+  for(const it of S.items){ if(!isExtra(it) || it.cardId !== '__cash') continue; const d = it.date || (it.start + '-' + pad(it.day || 1)); if(inRange(d, it)) mv.push({ d, name: it.name, v: -num(it.amount), cash: 1 }); }
+  for(const x of S.extraIncome || []) if(x.to === 'cash' && inRange(x.date, x)) mv.push({ d: x.date, name: '🎁 ' + (x.note || 'Soldi in più'), v: num(x.amount), cash: 1 });
+  for(const w of S.withdrawals || []) if(inRange(w.date, w)) mv.push({ d: w.date, name: '🏧 Prelievo', v: num(w.amount), cash: 1 });
+  mv.sort((a,b) => b.d.localeCompare(a.d));
+  return { k, mv, est: num(k.amount) + mv.reduce((s,m) => s + m.v, 0) };
+}
+function moneyNow(){ const C = contoInfo(), K = cashInfo(); return C || K ? { C, K, est: (C ? C.est : 0) + (K ? K.est : 0) } : null; }
 function contoInfo(){
   const b = S.balance; if(!b) return null;
   const from = b.date, to = todayStr(), mv = [];
@@ -1008,52 +1033,84 @@ function contoInfo(){
   for(let M = from.slice(0,7); ymIdx(M) <= ymIdx(to.slice(0,7)); M = addM(M, 1)){
     const last = new Date(ymParse(M).y, ymParse(M).m, 0).getDate();
     for(const it of S.items){
-      if(isExtra(it)){ const d = it.date || (it.start + '-' + pad(it.day || 1)); if(String(d).slice(0,7) === M && inRange(d, it)) mv.push({ d, name: it.name, v: -num(it.amount) }); continue; }
+      if(isExtra(it)){ if(S.cash && it.cardId === '__cash') continue; const d = it.date || (it.start + '-' + pad(it.day || 1)); if(String(d).slice(0,7) === M && inRange(d, it)) mv.push({ d, name: it.name, v: -num(it.amount) }); continue; }
       const c = chargeIn(it, M); if(!c || !it.day) continue;
       const d = `${M}-${pad(Math.min(it.day, last))}`; if(inRange(d)) mv.push({ d, name: it.name, v: -c });
     }
     if(S.payDay){ const d = `${M}-${pad(Math.min(+S.payDay, last))}`; if(inRange(d)) mv.push({ d, name: incType() === 'pag' ? 'Paghetta' : 'Stipendio', v: baseIncomeIn(M) }); }
   }
-  for(const x of S.extraIncome || []) if(inRange(x.date, x)) mv.push({ d: x.date, name: '🎁 ' + (x.note || 'Soldi in più'), v: num(x.amount) });
+  for(const w of S.withdrawals || []) if(inRange(w.date, w)) mv.push({ d: w.date, name: '🏧 Prelievo (in contanti)', v: -num(w.amount) });
+  for(const x of S.extraIncome || []) if(!(S.cash && x.to === 'cash') && inRange(x.date, x)) mv.push({ d: x.date, name: '🎁 ' + (x.note || 'Soldi in più'), v: num(x.amount) });
   for(const x of S.deposits || []) if(inRange(x.date, x)) mv.push({ d: x.date, name: '💰 Messo da parte: ' + ((goalById(x.goalId || 'g1') || {}).name || 'obiettivo'), v: -num(x.amount) });
   mv.sort((a,b) => b.d.localeCompare(a.d));
   const est = num(b.amount) + mv.reduce((s,m) => s + m.v, 0);
   return { b, mv, est };
 }
 function vConto(){
-  const C = contoInfo(), G = goalInfo();
+  const C = contoInfo(), K = cashInfo(), G = goalInfo(), NS = noSal();
   const fmtD = d => String(d).split('-').reverse().join('/');
+  const tot = (C ? C.est : 0) + (K ? K.est : 0), any = C || K;
+  const mv = [...(C ? C.mv : []), ...(K ? K.mv : [])].sort((a,b) => b.d.localeCompare(a.d));
   return `
   <h1>Conto</h1>
-  ${C ? `
-  <div class="card hero" style="margin-top:12px">
-    <div class="mut sm">${noSal() ? '💶 I tuoi soldi oggi (stima)' : '🏦 Saldo stimato oggi'}</div>
-    <div class="amt" data-count="${C.est}" style="${C.est < 0 ? 'color:var(--red)' : ''}">${eur(C.est)}</div>
-    <div class="mut sm">l'ultima volta (${fmtD(C.b.date)}) avevi ${eur(num(C.b.amount))}</div>
-    <button class="btn pri full" style="margin-top:14px" data-act="bal-edit">${noSal() ? '🔄 Aggiorna quanti soldi hai' : "🔄 Aggiorna saldo dall'app della banca"}</button>
+  <p class="mut sm" style="margin:4px 0 0">I tuoi soldi: in banca e in contanti.</p>
+  <div class="card hero" style="margin-top:12px" id="t-conto">
+    <div class="mut sm">💰 Tutti i tuoi soldi oggi${any ? ' (stima)' : ''}</div>
+    ${any ? `<div class="amt" data-count="${tot}" style="${tot < 0 ? 'color:var(--red)' : ''}">${eur(tot)}</div>` : `<div class="amt" style="color:var(--mut)">—</div><div class="sm mut">Scrivi quanto hai in banca e in contanti</div>`}
+    <div class="pots">
+      <div class="pot bank ${C ? '' : 'off'}" id="t-bank">
+        <span class="pt">🏦 ${NS ? 'Conto / carta' : 'In banca'}</span>
+        <b class="pa">${C ? eur(C.est) : '—'}</b>
+        <span class="ps">${C ? `l'ultima volta (${fmtD(C.b.date)}) avevi ${eur(num(C.b.amount))}` : 'Guarda l\'app della banca e scrivi il saldo'}</span>
+        <button class="btn ${C ? '' : 'pri'} sm full" data-act="bal-edit">${C ? '🔄 Aggiorna' : '＋ Inserisci'}</button>
+      </div>
+      <div class="pot cash ${K ? '' : 'off'}" id="t-cash">
+        <span class="pt">💵 Contanti</span>
+        <b class="pa">${K ? eur(K.est) : '—'}</b>
+        <span class="ps">${K ? `contati il ${fmtD(K.k.date)}: ${eur(num(K.k.amount))}` : 'Quanti soldi hai nel portafoglio?'}</span>
+        <button class="btn ${K ? '' : 'pri'} sm full" data-act="cash-edit">${K ? '🔄 Aggiorna' : '＋ Aggiungi'}</button>
+      </div>
+    </div>
+    ${C && K ? `<button class="btn full sm" style="margin-top:10px" data-act="atm-new">🏧 Ho prelevato al bancomat</button>` : ''}
   </div>
-  <div class="grid2">
+  ${any ? `<div class="grid2">
     <div class="mini"><b>${eur(G.saved)}</b><span>Messi da parte (obiettivi)</span></div>
-    <div class="mini"><b>${eur(C.est + G.saved)}</b><span>Tutti i tuoi soldi</span></div>
+    <div class="mini"><b>${eur(tot + G.saved)}</b><span>Tutto, risparmi compresi</span></div>
   </div>
   <h2>📒 Movimenti dall'ultimo aggiornamento</h2>
   <div class="card" style="padding:4px 16px">
-    ${C.mv.length ? C.mv.map(m => `<div class="item"><div class="grow"><b>${esc(m.name)}</b><div class="xs mut">${fmtD(m.d)}</div></div><div class="price" style="color:${m.v >= 0 ? 'var(--a1)' : 'var(--txt)'}">${m.v >= 0 ? '+' : '−'}${eur(Math.abs(m.v))}</div></div>`).join('')
+    ${mv.length ? mv.map(m => `<div class="item"><div class="grow"><b>${esc(m.name)}</b>${m.cash ? '<span class="cashtag">💵 contanti</span>' : ''}<div class="xs mut">${fmtD(m.d)}</div></div><div class="price" style="color:${m.v >= 0 ? 'var(--a1)' : 'var(--txt)'}">${m.v >= 0 ? '+' : '−'}${eur(Math.abs(m.v))}</div></div>`).join('')
       : '<div class="empty" style="padding:18px 6px">Nessun movimento da allora. Quando segni spese, soldi in più o risparmi, li vedi qui.</div>'}
-  </div>`
-  : `<div class="card empty" style="margin-top:12px">${noSal() ? `<div class="e">💶</div>Conta quanti soldi hai (contanti + conto o carta) e scrivilo qui.<br>Poi l'app lo aggiorna da sola con le spese e i soldi che ricevi.<button class="btn pri full" style="margin-top:14px" data-act="bal-edit">＋ Scrivi quanti soldi hai</button>` : `<div class="e">🏦</div>Apri l'app della tua banca, guarda il saldo e scrivilo qui.<br>Da lì l'app lo aggiorna da sola con le spese e le entrate che segni.<button class="btn pri full" style="margin-top:14px" data-act="bal-edit">＋ Inserisci il saldo del conto</button>`}</div>`}
-  ${noSal() ? '' : `<h2>⚙️ Impostazioni</h2>
+  </div>` : ''}
+  ${NS ? '' : `<h2>⚙️ Impostazioni</h2>
   <div class="card">
     <label style="margin-top:0">In che giorno del mese ti arriva ${payWord()}?</label>
     <input id="payday" inputmode="numeric" placeholder="Es. 10" value="${esc(S.payDay)}">
     <div class="xs mut" style="margin-top:6px">Così nel saldo stimato ${payWord()} entra il giorno giusto.</div>
   </div>`}
-  <div class="card sm mut">${noSal() ? `ℹ️ È una <b style="color:var(--txt)">stima</b>: parte dai soldi che hai scritto, toglie le spese che segni e aggiunge i soldi che ricevi. Quello che non segni non lo vede, quindi ogni tanto ricontali e aggiornali.` : `ℹ️ Il saldo è una <b style="color:var(--txt)">stima</b>: parte da quello che scrivi tu e toglie o aggiunge le spese e le entrate segnate nell'app. Le spese che non segni non le vede, quindi ogni tanto (es. una volta a settimana) aggiornalo guardando l'app della banca.`}</div>`;
+  <div class="card sm mut">ℹ️ Sono <b style="color:var(--txt)">stime</b>: partono da quello che scrivi tu. Le spese pagate in <b style="color:var(--txt)">contanti</b> fanno scendere i contanti, tutte le altre la banca. I soldi che ricevi li aggiungo dove dici tu. Quello che non segni non lo vedo, quindi ogni tanto ricontrolla e aggiorna.</div>`;
+}
+function cashForm(){
+  const k = S.cash || {};
+  openModal(`<h3 style="font-size:20px">💵 Contanti</h3>
+    <div class="xs mut" style="margin-top:4px;line-height:1.45">Conta i soldi che hai nel portafoglio (e a casa, se vuoi) e scrivi il totale. Le spese che paghi in contanti li faranno scendere da soli.</div>
+    <div class="inline"><div><label>Contanti (€)</label><input id="k-amount" inputmode="decimal" value="${k.amount !== undefined ? esc(String(k.amount).replace('.', ',')) : ''}" placeholder="Es. 45"></div><div><label>Data</label><input id="k-date" type="date" value="${todayStr()}"></div></div>
+    <button class="btn pri full" style="margin-top:16px" data-act="cash-save">Salva</button>
+    ${S.cash ? '<button class="btn ghost danger sm full" style="margin-top:6px" data-act="cash-del">Non voglio più contare i contanti</button>' : ''}`);
+  setTimeout(() => { const a = $('#k-amount'); if(a) a.select(); }, 250);
+}
+function atmForm(){
+  openModal(`<h3 style="font-size:20px">🏧 Prelievo</h3>
+    <div class="xs mut" style="margin-top:4px;line-height:1.45">Hai preso soldi al bancomat? Li tolgo dalla banca e li aggiungo ai contanti.</div>
+    <div class="inline"><div><label>Quanto (€)</label><input id="w-amount" inputmode="decimal" placeholder="Es. 50"></div><div><label>Data</label><input id="w-date" type="date" value="${todayStr()}"></div></div>
+    <div class="row wrap" style="gap:8px;margin-top:12px">${[20, 50, 100, 200].map(v => `<button class="chip" type="button" data-act="atm-q" data-v="${v}">${v} €</button>`).join('')}</div>
+    <button class="btn pri full" style="margin-top:16px" data-act="atm-save">Salva</button>`);
+  setTimeout(() => { const a = $('#w-amount'); if(a) a.focus(); }, 250);
 }
 function balanceForm(){
   const b = S.balance || {};
-  openModal(`${noSal() ? `<h3 style="font-size:20px">💶 Quanti soldi hai?</h3>
-    <div class="xs mut" style="margin-top:4px;line-height:1.45">Conta i contanti e i soldi sul conto o sulla carta, e scrivi il totale. Da qui tolgo le spese che segni e aggiungo i soldi che ricevi.</div>` : `<h3 style="font-size:20px">🏦 Saldo del conto</h3>
+  openModal(`${noSal() ? `<h3 style="font-size:20px">🏦 Soldi sul conto o sulla carta</h3>
+    <div class="xs mut" style="margin-top:4px;line-height:1.45">Scrivi quanti soldi hai sul conto o sulla carta (guarda la sua app). I contanti li aggiungi a parte, nella scheda Conto.</div>` : `<h3 style="font-size:20px">🏦 Saldo del conto</h3>
     <div class="xs mut" style="margin-top:4px">Guarda il saldo nell'app della banca e scrivilo qui.</div>`}
     <div class="inline"><div><label>${noSal() ? 'Soldi (€)' : 'Saldo (€)'}</label><input id="b-amount" inputmode="decimal" value="${b.amount !== undefined ? esc(String(b.amount).replace('.', ',')) : ''}" placeholder="${noSal() ? 'Es. 120' : 'Es. 2350,00'}"></div><div><label>Data</label><input id="b-date" type="date" value="${todayStr()}"></div></div>
     <button class="btn pri full" style="margin-top:16px" data-act="bal-save">Salva</button>`);
@@ -1237,7 +1294,7 @@ document.addEventListener('click', e => {
     case 'xinc-save': {
       const amount = num($('#x-amount').value); if(!amount){ toast('Inserisci un importo'); break; }
       const date = $('#x-date').value || todayStr();
-      (S.extraIncome = S.extraIncome || []).push({ id: uid(), date, amount, note: $('#x-note').value.trim() });
+      (S.extraIncome = S.extraIncome || []).push(Object.assign({ id: uid(), date, amount, note: $('#x-note').value.trim() }, $('#x-to') && $('#x-to').value === 'cash' ? { to: 'cash' } : {}));
       save(); closeModal(); viewMonth = date.slice(0,7); TAB = TAB === 'conto' ? 'conto' : 'home'; ANIM = 'u'; render(); celebrate('🎁', 'Soldi in più!', 'aggiunti alle entrate del mese', '+' + eur(amount), { big: true, emojis: ['🎁','💶','✨'] }); break; }
     case 'xinc-del': if(confirm('Eliminare questa entrata?')){ S.extraIncome = S.extraIncome.filter(x => x.id !== D.id); save(); render(); } break;
     case 'bal-edit': balanceForm(); break;
@@ -1469,22 +1526,23 @@ function upcomingCharges(n){
 function budgetInfo(){
   const t = new Date(); t.setHours(0,0,0,0);
   const today = todayStr(), cur = ym(t);
-  const C = contoInfo(), pay = nextPayDate(), ns = noSal(), useConto = !!(C && pay && !ns), useSoldi = !!(C && ns);
+  const C = contoInfo(), K = cashInfo(), MN = C || K, est = (C ? C.est : 0) + (K ? K.est : 0), pay = nextPayDate(), ns = noSal(), useConto = !!(MN && pay && !ns), useSoldi = !!(MN && ns);
   // le spese piccole di oggi contano sulla quota di oggi; gli acquisti grossi si spalmano su tutti i giorni.
   // Se il saldo è stato scritto oggi, le spese di oggi sono già dentro al saldo.
-  const fromC = useConto || useSoldi, inToday = it => !(fromC && C.b.date >= today) || !!(C.b.date === today && C.b.at && createdAt(it) > C.b.at);
+  const fromC = useConto || useSoldi, refOf = it => K && it.cardId === '__cash' ? K.k : C ? C.b : null;
+  const inToday = it => { if(!fromC) return true; const r = refOf(it); if(!r || r.date < today) return true; return !!(r.date === today && r.at && createdAt(it) > r.at); };
   const spentToday = S.items.filter(it => isExtra(it) && it.active !== false && it.date === today && num(it.amount) < BIG && inToday(it)).reduce((s,it) => s + num(it.amount), 0);
-  if(ns && !C) return { base: 0, days: 30, untilTxt: '', how: 'vuoto', up: 0, spentToday, perDay: 0, left: 0 };
+  if(ns && !MN) return { base: 0, days: 30, untilTxt: '', how: 'vuoto', up: 0, spentToday, perDay: 0, left: 0 };
   let base, days, untilTxt, how, up = 0;
   if(useConto){
     days = Math.max(1, Math.round((pay - t) / DAY));
     up = upcomingCharges(days - 1).filter(u => u.i >= 1).reduce((s,u) => s + u.v, 0);
-    base = C.est - up; how = 'conto'; untilTxt = `fino al${incType() === 'pag' ? 'la paghetta' : 'lo stipendio'} ${delD(pay)}`;
+    base = est - up; how = 'conto'; untilTxt = `fino al${incType() === 'pag' ? 'la paghetta' : 'lo stipendio'} ${delD(pay)}`;
   } else if(useSoldi){
     // niente stipendio: i soldi che hai, tolte le fisse dei prossimi 30 giorni, divisi per 30 giorni
     days = 30;
     up = upcomingCharges(29).filter(u => u.i >= 1).reduce((s,u) => s + u.v, 0);
-    base = C.est - up; how = 'soldi'; untilTxt = 'per farli durare un mese';
+    base = est - up; how = 'soldi'; untilTxt = 'per farli durare un mese';
   } else {
     const last = new Date(t.getFullYear(), t.getMonth() + 1, 0);
     days = last.getDate() - t.getDate() + 1;
@@ -1514,7 +1572,7 @@ const cntTxt = c => c < 1 ? 'meno di 1 volta' : `${r1(c)} ${Math.round(c * 10) =
 /* ---- riquadri nel Riepilogo ---- */
 function aiBanner(){
   const B = budgetInfo(), m = mood(B);
-  if(B.how === 'vuoto') return `<button class="ai-banner ok" data-act="bal-edit"><div class="orb sm"><div class="eyes"><i></i><i></i></div></div>
+  if(B.how === 'vuoto') return `<button class="ai-banner ok" data-act="go-conto"><div class="orb sm"><div class="eyes"><i></i><i></i></div></div>
     <div class="grow"><div class="xs mut">🤖 Spiccio · Ciao!</div><b style="font-size:17px">Quanti soldi hai adesso?</b><div class="xs mut">Dimmelo e ti dico quanto puoi spendere al giorno</div></div>
     <span class="mut" style="font-size:24px">›</span></button>`;
   const txt = m === 'bad' ? 'Stai spendendo troppo' : m === 'warn' ? (B.left < 0 ? 'Oggi hai già sforato' : 'Budget stretto') : 'Va bene così';
@@ -1646,7 +1704,7 @@ function aiText(t){
 }
 
 /* ---- le risposte ---- */
-const askSoldi = () => aiSay(`💶 Per dirti quanto puoi spendere mi serve sapere <b>quanti soldi hai adesso</b>: contanti + conto o carta.<div style="margin-top:6px">Non serve avere uno stipendio: parto da lì, tolgo le spese che segni e aggiungo i soldi che ricevi.</div><button class="btn pri sm full" style="margin-top:10px" data-act="bal-edit">💶 Scrivi quanti soldi hai</button>`);
+const askSoldi = () => aiSay(`💶 Per dirti quanto puoi spendere mi serve sapere <b>quanti soldi hai adesso</b>: in banca (o sulla carta) e in contanti.<div style="margin-top:6px">Non serve avere uno stipendio: parto da lì, tolgo le spese che segni e aggiungo i soldi che ricevi.</div><button class="btn pri sm full" style="margin-top:10px" data-act="go-conto">💶 Scrivi quanti soldi hai</button>`);
 function aiToday(){
   const B = budgetInfo(), m = mood(B), G = goalInfo();
   if(B.how === 'vuoto') return askSoldi();
@@ -1659,10 +1717,10 @@ function aiToday(){
   aiSay(`${stamp}<div class="sm mut">${B.left < 0 ? 'Oggi hai sforato di' : 'Oggi puoi spendere ancora'}</div><div class="big" data-cnt="${Math.abs(B.left)}" style="${B.left < 0 ? 'background:none;color:var(--red)' : ''}">${eur(Math.abs(B.left))}</div>
     ${ln('Al giorno ' + B.untilTxt, eur(Math.max(0, B.perDay)))}
     ${B.spentToday ? ln('Oggi hai già speso', eur(B.spentToday)) : ''}
-    ${ln(B.how === 'conto' ? 'Soldi liberi sul conto' : B.how === 'soldi' ? 'Soldi liberi, tolte le fisse' : 'Soldi liberi questo mese', eur(B.base), B.base < 0 ? 'color:var(--red)' : '')}
+    ${ln(B.how === 'conto' ? 'Soldi liberi (banca + contanti)' : B.how === 'soldi' ? 'Soldi liberi, tolte le fisse' : 'Soldi liberi questo mese', eur(B.base), B.base < 0 ? 'color:var(--red)' : '')}
     ${B.up ? ln(B.how === 'soldi' ? 'Fisse dei prossimi 30 giorni' : 'Fisse in arrivo prima del' + payWord().slice(1), '−' + eur(B.up)) : ''}
     <div style="margin-top:8px">${tip}</div>
-    <div class="xs mut" style="margin-top:8px">${B.how === 'soldi' ? 'Calcolato dai soldi che hai (stima), tolte le spese fisse dei prossimi 30 giorni, divisi per 30 giorni. Quando ricevi dei soldi segnali con ＋ → Soldi in più.' : B.how === 'conto' ? `Calcolato dal saldo stimato del conto, tolte le spese fisse che arrivano prima del${payWord().slice(1)}.` : `Calcolato così: entrate del mese − spese − quota obiettivi (${eur(G.perMonth)}). 💡 Se in <b>Conto</b> metti il saldo e il giorno dello stipendio, divento più preciso.`}</div>`);
+    <div class="xs mut" style="margin-top:8px">${B.how === 'soldi' ? 'Calcolato dai soldi che hai (stima), tolte le spese fisse dei prossimi 30 giorni, divisi per 30 giorni. Quando ricevi dei soldi segnali con ＋ → Soldi in più.' : B.how === 'conto' ? `Calcolato dai tuoi soldi (banca + contanti), tolte le spese fisse che arrivano prima del${payWord().slice(1)}.` : `Calcolato così: entrate del mese − spese − quota obiettivi (${eur(G.perMonth)}). 💡 Se in <b>Conto</b> metti il saldo e il giorno dello stipendio, divento più preciso.`}</div>`);
 }
 function aiAfford(p){
   if(!(p > 0)) return aiSay('Mi serve un prezzo, tipo <b>120</b> 🙂');
@@ -2218,8 +2276,9 @@ function welcomeForm(){
       <label>In che giorno arriva? (facoltativo)</label><input id="w-day" inputmode="numeric" placeholder="Es. 10"></div>
     <div class="it-sec" data-for="pag"><label>Quanto ti danno al mese?</label><input id="w-pinc" inputmode="decimal" placeholder="Es. 50">
       <label>In che giorno? (facoltativo)</label><input id="w-pday" inputmode="numeric" placeholder="Es. 1"></div>
-    <div class="it-sec" data-for="var none"><label>Quanti soldi hai adesso? (facoltativo)</label><input id="w-bal" inputmode="decimal" placeholder="Es. 120">
-      <div class="xs mut" style="margin-top:6px;line-height:1.45">Conta contanti + conto o carta. Così ti dico quanto puoi spendere al giorno. Quando ricevi dei soldi (regali, lavoretti…) li segni con ＋ → Soldi in più.</div></div>
+    <div class="it-sec" data-for="var none"><label style="color:var(--txt);font-weight:700;margin-top:16px">Quanti soldi hai adesso? (facoltativo)</label>
+      <div class="inline" style="margin-top:0"><div><label>🏦 Conto o carta</label><input id="w-bal" inputmode="decimal" placeholder="Es. 80"></div><div><label>💵 Contanti</label><input id="w-cash" inputmode="decimal" placeholder="Es. 40"></div></div>
+      <div class="xs mut" style="margin-top:6px;line-height:1.45">Così ti dico quanto puoi spendere al giorno. Quando ricevi dei soldi (regali, lavoretti…) li segni con ＋ → Soldi in più.</div></div>
     <button class="btn pri full" style="margin-top:18px" data-act="welcome-save">Inizia 🚀</button>
     <button class="btn ghost full sm" style="margin-top:6px" data-act="close-modal">Lo faccio dopo</button>`);
 }
@@ -2329,7 +2388,7 @@ function v2Action(act, D, t){
       if(wty) S.incType = wty;
       if(wty === 'stip'){ S.income = num($('#w-inc').value); S.payDay = wday($('#w-day').value); }
       else if(wty === 'pag'){ S.income = num($('#w-pinc').value); S.payDay = wday($('#w-pday').value); }
-      else if(wty){ S.income = 0; S.payDay = ''; const wb = $('#w-bal').value.trim(); if(wb !== '') S.balance = { amount: num(wb), date: todayStr(), at: Date.now() }; }
+      else if(wty){ S.income = 0; S.payDay = ''; const wb = $('#w-bal').value.trim(), wc = $('#w-cash').value.trim(); if(wb !== '') S.balance = { amount: num(wb), date: todayStr(), at: Date.now() }; if(wc !== '') S.cash = { amount: num(wc), date: todayStr(), at: Date.now() }; }
       save(); closeModal(); ANIM = 'u'; render(); celebrate('🎉', 'Tutto pronto!', 'Premi ＋ per segnare la prima spesa', '', { burst: true, ms: 1900 }); setTimeout(() => { if(!$('#modal') && !TOUR) tourOffer(); }, 2300); return true; }
     case 'lcat': listCat = D.id; render(); return true;
     case 'cat-go': listCat = D.id; listKind = 'all'; go('list'); return true;
@@ -2353,6 +2412,15 @@ function v2Action(act, D, t){
     case 'cf-yes': { const c = CONFIRM; CONFIRM = null; closeModal(); if(c && c.yes) c.yes(); return true; }
     case 'cf-no': dismissModal(); return true;
     case 'fix-sort': UI.fixSort = D.id; saveUI(); render(); return true;
+    case 'go-conto': closeModal(); go('conto'); return true;
+    case 'cash-edit': cashForm(); return true;
+    case 'cash-save': { const v = $('#k-amount').value.trim(); if(v === ''){ toast('Scrivi quanti contanti hai'); return true; }
+      S.cash = { amount: num(v), date: $('#k-date').value || todayStr(), at: Date.now() }; save(); closeModal(); ANIM = 'u'; render(); celebrate('💵', 'Contanti aggiornati', '', eur(num(v)), { burst: false, ms: 1300 }); return true; }
+    case 'cash-del': askConfirm({ e: '💵', t: 'Smettere di contare i contanti?', s: 'Le spese in contanti torneranno a scendere dal conto, come prima.', yesTxt: 'Sì', noTxt: 'No', yes: () => { S.cash = null; save(); render(); }, no: () => cashForm() }); return true;
+    case 'atm-new': atmForm(); return true;
+    case 'atm-q': { const a = $('#w-amount'); if(a) a.value = D.v; return true; }
+    case 'atm-save': { const v = num($('#w-amount').value); if(!v){ toast('Scrivi quanto hai prelevato'); return true; }
+      (S.withdrawals = S.withdrawals || []).push({ id: uid(), date: $('#w-date').value || todayStr(), amount: v }); save(); closeModal(); ANIM = 'u'; render(); celebrate('🏧', 'Prelievo segnato', 'dalla banca ai contanti', eur(v), { burst: false, ms: 1500 }); return true; }
     case 'inc-type': { const box = t.closest('.ityp'); if(!box) return true; box.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === t)); const sc = t.closest('.modal') || document; sc.querySelectorAll('.it-sec').forEach(x => x.classList.toggle('show', x.dataset.for.split(' ').includes(D.id))); const f = sc.querySelector('.it-sec.show input'); if(f && !/var|none/.test(D.id)) setTimeout(() => f.focus(), 150); return true; }
     case 'tour-pick': tourPick(); return true;
     case 'tour-go': { const ids = TOUR_T.filter(tp => TP_SEL.has(tp.id)).map(tp => tp.id); if(!ids.length){ toast('Scegli almeno un argomento 🙂'); return true; } tourStart(ids); return true; }
@@ -2396,8 +2464,10 @@ const TOUR_T = [
   { id: 'cards', e: '💳', t: 'Le carte', d: 'Aggiungere e usare le carte', steps: [
     { tab: 'cards', sel: () => { const b = document.querySelector('#app [data-act="card-edit"]'); return b && b.closest('.card'); }, t: 'Le tue carte', x: 'Ogni carta ha il suo colore e ti dice quanto addebita questo mese.' },
     { tab: 'cards', sel: '#app [data-act="card-new"]', t: 'Aggiungi una carta', x: 'Basta un nome (es. «Hype», «PostePay»). Mai il numero intero: al massimo le ultime 4 cifre, così la riconosco sugli scontrini.' }]},
-  { id: 'conto', e: '🏦', t: 'Il saldo del conto', d: 'Quanti soldi hai davvero', steps: [
-    { tab: 'conto', sel: '#app .card.hero, #app .card.empty', t: 'Il saldo', x: 'Scrivi il saldo che vedi nell\'app della banca: poi lo aggiorno io con le spese e le entrate che segni.' }]},
+  { id: 'conto', e: '🏦', t: 'Banca e contanti', d: 'Quanti soldi hai davvero', steps: [
+    { tab: 'conto', sel: '#t-bank', t: 'I soldi in banca', x: 'Scrivi il saldo che vedi nell\'app della banca: poi lo aggiorno io con le spese e le entrate che segni.' },
+    { tab: 'conto', sel: '#t-cash', t: 'I contanti', x: 'Conta i soldi nel portafoglio e scrivili qui. Le spese pagate in contanti li fanno scendere da soli.' },
+    { tab: 'conto', sel: '#t-conto', t: 'Tutti i tuoi soldi', x: 'In alto vedi il totale, banca + contanti. Se prelevi al bancomat c\'è il tasto 🏧 per spostarli dalla banca ai contanti.' }]},
   { id: 'goal', e: '🎯', t: 'Obiettivi', d: 'Risparmiare per le cose che vuoi', steps: [
     { tab: 'goal', sel: '#app .card.hero, #app .card.empty', t: 'Obiettivi', x: 'Metti da parte i soldi per le cose che vuoi: macchina, viaggio, fondo emergenze… Anche più di uno.' },
     { tab: 'goal', sel: '#app .btn[data-act="goal-new"]', t: 'Nuovo obiettivo', x: 'Scegli cosa, quanto ed entro quando: ti dico quanto mettere da parte ogni mese.' },
