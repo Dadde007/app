@@ -423,6 +423,13 @@ label.att-add.busy{opacity:.55;pointer-events:none}
 /* ===== più conti e "togli dal conto" ===== */
 .pot.accp{background:linear-gradient(160deg,rgba(166,107,255,.12),rgba(255,255,255,.02))}
 .pot .acc-cards{flex:0;margin-top:4px;color:var(--txt);opacity:.75}
+.pots>.pot{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.pots>.pot:last-child:nth-child(odd){grid-column:1/-1;align-items:center;text-align:center}
+.pots>.pot:last-child:nth-child(odd) .btn{max-width:260px}
+.pots.moving>.pot:not(.lift){outline:1.5px dashed rgba(25,227,161,.35);outline-offset:-1.5px}
+.pot.lift{z-index:5;transform:translate(var(--px,0px),var(--py,0px)) scale(1.04);box-shadow:0 18px 44px rgba(0,0,0,.6);border-color:var(--a1)}
+.pot.lift.drop{transform:translate(0,0) scale(1);transition:transform .2s cubic-bezier(.2,.8,.2,1),box-shadow .2s}
+.pots-hint{margin-top:10px;text-align:center}
 .acctag{background:rgba(166,107,255,.16);color:#c7a6ff}
 .acct{display:flex;gap:8px;margin-top:14px}
 .acct-main{flex:1;display:flex;align-items:center;gap:11px;padding:12px 13px;border-radius:14px;background:var(--card2);border:1.5px solid var(--line);text-align:left;min-width:0}
@@ -869,17 +876,18 @@ function vHome(){
 }
 
 
+function defAccName(){ const c = S.cards.find(x => x.id === defCardId()); return accName(c && c.acc && accById(c.acc) ? c.acc : 'bank'); }
 function vCards(){
   const M = ym(new Date());
   return `
   <h1>Carte</h1>
-  <p class="mut sm" style="margin:4px 0 14px">Dai un nome alle tue carte (es. "Visa", "Revolut", "PostePay"). Non serve e non inserire mai il numero della carta.${S.cards.length > 1 ? ' La ⭐ <b style="color:var(--txt)">predefinita</b> la uso quando non riconosco la carta di uno scontrino.' : ''}</p>
+  <p class="mut sm" style="margin:4px 0 14px">Dai un nome alle tue carte (es. "Visa", "Revolut", "PostePay"). Non serve e non inserire mai il numero della carta.${S.cards.length ? ` La ⭐ <b style="color:var(--txt)">predefinita</b> la uso quando non riconosco la carta di uno scontrino, e i suoi soldi sono quelli <b style="color:var(--txt)">${defAccName()}</b> nella scheda Conto.` : ''}</p>
   ${S.cards.map(c => {
     const its = S.items.filter(it => it.cardId === c.id);
     const m = its.reduce((s,it) => s + chargeIn(it, M), 0);
     const avg = its.reduce((s,it) => s + monthlyAvg(it), 0);
     return `<div class="card" style="background:linear-gradient(135deg, ${c.color}33, var(--card) 70%);border-color:${c.color}55">
-      <div class="row between"><div class="row"><span class="dot" style="width:16px;height:16px;background:${c.color}"></span><h3 style="font-size:20px">${esc(c.name)}</h3>${defCardId() === c.id && S.cards.length > 1 ? '<span class="pill paid">⭐ Predefinita</span>' : ''}</div><button aria-label="Modifica carta" class="btn sm" data-act="card-edit" data-id="${c.id}">✏️</button></div>
+      <div class="row between"><div class="row"><span class="dot" style="width:16px;height:16px;background:${c.color}"></span><h3 style="font-size:20px">${esc(c.name)}</h3>${defCardId() === c.id ? '<span class="pill paid">⭐ Predefinita</span>' : ''}</div><button aria-label="Modifica carta" class="btn sm" data-act="card-edit" data-id="${c.id}">✏️</button></div>
       <div class="grid2" style="margin:14px 0 4px"><div><div class="xs mut">QUESTO MESE</div><b style="font-size:22px">${eur(m)}</b></div><div><div class="xs mut">MEDIA MENSILE</div><b style="font-size:22px">${eur(avg)}</b></div></div>
       <div class="row between" style="gap:8px;flex-wrap:wrap"><div class="xs mut">${its.length} ${its.length === 1 ? 'voce collegata' : 'voci collegate'}${cardAccLabel(c) ? ' · soldi da ' + cardAccLabel(c) : ''}</div>${S.cards.length > 1 && defCardId() !== c.id ? `<button class="btn ghost sm" data-act="card-def" data-id="${c.id}">☆ Rendi predefinita</button>` : ''}</div>
     </div>`; }).join('')}
@@ -1292,22 +1300,22 @@ function vConto(){
   <div class="card hero" style="margin-top:12px" id="t-conto">
     <div class="mut sm">💰 Tutti i tuoi soldi oggi${any ? ' (stima)' : ''}</div>
     ${any ? `<div class="amt" data-count="${tot}" style="${tot < 0 ? 'color:var(--red)' : ''}">${eur(tot)}</div>` : `<div class="amt" style="color:var(--mut)">—</div><div class="sm mut">Scrivi quanto hai in banca e in contanti</div>`}
-    <div class="pots">
-      <div class="pot bank ${C ? '' : 'off'}" id="t-bank">
+    <div class="pots" id="t-pots">${potSort([['bank', `
+      <div class="pot bank ${C ? '' : 'off'}" id="t-bank" data-pot="bank">
         <span class="pt">🏦 ${NS ? 'Conto / carta' : 'In banca'}</span>
         <b class="pa">${C ? eur(C.est) : '—'}</b>
         <span class="ps">${C ? `l'ultima volta (${fmtD(C.b.date)}) avevi ${eur(num(C.b.amount))}` : 'Guarda l\'app della banca e scrivi il saldo'}</span>
-        ${AI.length ? accCardsLine('bank') : ''}
+        ${bankCardsLine()}
         <button class="btn ${C ? '' : 'pri'} sm full" data-act="bal-edit">${C ? '🔄 Aggiorna' : '＋ Inserisci'}</button>
-      </div>
-      <div class="pot cash ${K ? '' : 'off'}" id="t-cash">
+      </div>`], ['cash', `
+      <div class="pot cash ${K ? '' : 'off'}" id="t-cash" data-pot="cash">
         <span class="pt">💵 Contanti</span>
         <b class="pa">${K ? eur(K.est) : '—'}</b>
         <span class="ps">${K ? `contati il ${fmtD(K.k.date)}: ${eur(num(K.k.amount))}` : 'Quanti soldi hai nel portafoglio?'}</span>
         <button class="btn ${K ? '' : 'pri'} sm full" data-act="cash-edit">${K ? '🔄 Aggiorna' : '＋ Aggiungi'}</button>
-      </div>
-      ${AI.map(accPot).join('')}
+      </div>`], ...AI.map(x => [x.a.id, accPot(x)])]).map(p => p[1]).join('')}
     </div>
+    ${AI.length + 2 >= 3 && !UI.potsMoved ? '<div class="xs mut pots-hint">✋ Tieni premuto un riquadro e trascinalo per spostarlo</div>' : ''}
     <div class="row" style="gap:8px;margin-top:10px">${K && (C || AI.length) ? `<button class="btn sm grow" data-act="atm-new">🏧 Prelievo bancomat</button>` : ''}<button class="btn sm grow" data-act="acc-new">＋ Aggiungi conto</button></div>
   </div>
   ${owedCard()}${debtCard()}
@@ -1351,6 +1359,7 @@ function balanceForm(){
   openModal(`${noSal() ? `<h3 style="font-size:20px">🏦 Soldi sul conto o sulla carta</h3>
     <div class="xs mut" style="margin-top:4px;line-height:1.45">Scrivi quanti soldi hai sul conto o sulla carta (guarda la sua app). I contanti li aggiungi a parte, nella scheda Conto.</div>` : `<h3 style="font-size:20px">🏦 Saldo del conto</h3>
     <div class="xs mut" style="margin-top:4px">Guarda il saldo nell'app della banca e scrivilo qui.</div>`}
+    ${bankNote()}
     <div class="inline"><div><label>${noSal() ? 'Soldi (€)' : 'Saldo (€)'}</label><input id="b-amount" inputmode="decimal" value="${b.amount !== undefined ? esc(String(b.amount).replace('.', ',')) : ''}" placeholder="${noSal() ? 'Es. 120' : 'Es. 2350,00'}"></div><div><label>Data</label><input id="b-date" type="date" value="${todayStr()}"></div></div>
     <button class="btn pri full" style="margin-top:16px" data-act="bal-save">Salva</button>`);
   { const a = $('#b-amount'); if(a) a.select(); }
@@ -3715,11 +3724,105 @@ function accFrom(k){ if(k === 'cash') return 'dai contanti'; const a = accById(k
 function accTag(k){ const a = accById(k); return a ? `<span class="cashtag acctag">${a.emoji || '🏦'} ${esc(a.name)}</span>` : ''; }
 function accCardsLine(k){
   const L = S.cards.filter(c => k === 'bank' ? !(c.acc && accById(c.acc)) : c.acc === k);
-  return L.length ? `<span class="ps acc-cards">💳 ${L.map(c => esc(c.name) + (defCardId() === c.id && S.cards.length > 1 ? ' ⭐' : '')).join(', ')}</span>` : '';
+  return L.length ? `<span class="ps acc-cards">💳 ${L.map(c => esc(c.name) + (defCardId() === c.id ? ' ⭐' : '')).join(', ')}</span>` : '';
 }
+// le carte che usano il conto principale ("In banca"): di solito la carta predefinita
+function bankCards(){ const L = S.cards.filter(c => !(c.acc && accById(c.acc))), d = L.find(c => c.id === defCardId()) || null; return { L, d, o: L.filter(c => c !== d) }; }
+function bankCardsLine(){
+  const { L, d, o } = bankCards(); if(!L.length) return '';
+  return `<span class="ps acc-cards">${d ? `⭐ <b>${esc(d.name)}</b> · carta predefinita` : ''}${d && o.length ? '<br>' : ''}${o.length ? '💳 ' + o.map(c => esc(c.name)).join(', ') : ''}</span>`;
+}
+function bankNote(){
+  const { L, d, o } = bankCards(); if(!L.length) return '';
+  const nm = a => a.map(c => `<b>${esc(c.name)}</b>`).join(', ');
+  const t = d ? `È il conto della tua carta predefinita ⭐ ${nm([d])}: qui scendono le sue spese${o.length ? ' e quelle di ' + nm(o) : ''}.${S.cards.length > 1 ? ' Per cambiare carta predefinita vai in <b>Carte</b> e tocca «☆ Rendi predefinita».' : ''}`
+    : `Qui scendono le spese di ${nm(o)}, le carte che non hai collegato a un altro conto.`;
+  return `<div class="xs" style="margin-top:10px;padding:10px 12px;border-radius:12px;background:var(--card2);border:1px solid var(--line);line-height:1.45">🏦 ${t}</div>`;
+}
+/* ---------- riquadri del Conto: tieni premuto e trascina per spostarli ---------- */
+function potSort(list){
+  const O = S.potOrder || [], ix = k => { const i = O.indexOf(k); return i < 0 ? 1000 + list.findIndex(p => p[0] === k) : i; };
+  return list.slice().sort((a, b) => ix(a[0]) - ix(b[0]));
+}
+let POT = null, POT_NOCLICK = 0;
+function potFlip(box, change){
+  const kids = [...box.children].filter(k => k.classList.contains('pot') && !k.classList.contains('lift'));
+  const before = new Map(kids.map(k => [k, k.getBoundingClientRect()]));
+  change();
+  kids.forEach(k => { k.style.transition = 'none'; k.style.transform = ''; });
+  kids.forEach(k => {
+    const a = before.get(k), b = k.getBoundingClientRect(), dx = a.left - b.left, dy = a.top - b.top;
+    if(Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
+    k.style.transform = `translate(${dx}px,${dy}px)`; k.getBoundingClientRect();
+    k.style.transition = 'transform .22s cubic-bezier(.2,.8,.2,1)'; k.style.transform = '';
+  });
+}
+function potPos(){
+  const st = POT; if(!st) return;
+  const el = st.el, br = st.box.getBoundingClientRect(), w = el.offsetWidth, h = el.offsetHeight;
+  let tx = st.x - (br.left + el.offsetLeft + st.gx * w), ty = st.y - (br.top + el.offsetTop + st.gy * h);
+  tx = Math.max(-el.offsetLeft - 12, Math.min(br.width - el.offsetLeft - w + 12, tx));
+  ty = Math.max(-el.offsetTop - 12, Math.min(br.height - el.offsetTop - h + 12, ty));
+  el.style.setProperty('--px', tx + 'px'); el.style.setProperty('--py', ty + 'px');
+}
+function potLift(st){
+  if(POT !== st || !st.el.isConnected || document.querySelector('.modal-bg,#tour,#splash')){ POT = null; return; }
+  const r = st.el.getBoundingClientRect();
+  st.on = true; st.gx = (st.x - r.left) / r.width; st.gy = (st.y - r.top) / r.height; st.cool = 0;
+  POT_NOCLICK = Date.now() + 600000;
+  st.el.style.transition = 'none'; st.box.classList.add('moving'); st.el.classList.add('lift');
+  try{ navigator.vibrate && navigator.vibrate(12); }catch(e){}
+  potPos();
+}
+function potMove(){
+  const st = POT, box = st.box, el = st.el;
+  if(Date.now() > st.cool){
+    for(const p of box.children){
+      if(p === el || !p.classList.contains('pot')) continue;
+      const r = p.getBoundingClientRect(), mx = r.width * .18, my = r.height * .18;
+      if(st.x > r.left + mx && st.x < r.right - mx && st.y > r.top + my && st.y < r.bottom - my){
+        const kids = [...box.children], i = kids.indexOf(el), j = kids.indexOf(p);
+        potFlip(box, () => box.insertBefore(el, i < j ? p.nextSibling : p));
+        st.cool = Date.now() + 260;
+        try{ navigator.vibrate && navigator.vibrate(6); }catch(e){}
+        break;
+      }
+    }
+  }
+  potPos();
+}
+function potDrop(){
+  const st = POT; POT = null; if(!st) return;
+  const el = st.el, box = st.box;
+  el.style.transition = ''; el.classList.add('drop');
+  setTimeout(() => { el.classList.remove('lift', 'drop'); el.style.removeProperty('--px'); el.style.removeProperty('--py'); box.classList.remove('moving'); [...box.children].forEach(k => { k.style.transition = ''; k.style.transform = ''; }); }, 220);
+  S.potOrder = [...box.children].map(p => p.dataset.pot).filter(Boolean); save();
+  if(!UI.potsMoved){ UI.potsMoved = 1; saveUI(); const h = document.querySelector('#app .pots-hint'); if(h) h.remove(); }
+  POT_NOCLICK = Date.now() + 450;
+}
+document.addEventListener('pointerdown', e => {
+  const p = e.target.closest && e.target.closest('#t-pots > .pot');
+  if(!p || POT || (e.pointerType === 'mouse' && e.button !== 0) || document.querySelector('.modal-bg,#tour,#splash')) return;
+  const st = { el: p, box: p.parentElement, pid: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, on: false };
+  st.t = setTimeout(() => potLift(st), 420);
+  POT = st;
+}, true);
+document.addEventListener('pointermove', e => {
+  const st = POT; if(!st || e.pointerId !== st.pid) return;
+  st.x = e.clientX; st.y = e.clientY;
+  if(!st.on){ if(Math.hypot(st.x - st.x0, st.y - st.y0) > 9){ clearTimeout(st.t); POT = null; } return; }
+  e.preventDefault(); potMove();
+}, true);
+const potEnd = e => { const st = POT; if(!st || e.pointerId !== st.pid) return; clearTimeout(st.t); if(st.on) potDrop(); else POT = null; };
+document.addEventListener('pointerup', potEnd, true);
+document.addEventListener('pointercancel', potEnd, true);
+// mentre trascini: niente scroll, niente cambio scheda, niente tocco sul tasto sotto il dito
+document.addEventListener('touchmove', e => { if(POT && POT.on){ e.preventDefault(); e.stopPropagation(); } }, { passive: false, capture: true });
+window.addEventListener('click', e => { if(Date.now() < POT_NOCLICK){ e.preventDefault(); e.stopPropagation(); POT_NOCLICK = 0; } }, true);
+window.addEventListener('contextmenu', e => { if(e.target.closest && e.target.closest('#t-pots')) e.preventDefault(); }, true);
 function accPot(x){
   const a = x.a, f = s => String(s).split('-').reverse().join('/');
-  return `<div class="pot accp" id="t-acc-${a.id}">
+  return `<div class="pot accp" id="t-acc-${a.id}" data-pot="${a.id}">
         <span class="pt">${a.emoji || '🏦'} ${esc(a.name)}</span>
         <b class="pa" style="${x.est < 0 ? 'color:var(--red)' : ''}">${eur(x.est)}</b>
         <span class="ps">aggiornato il ${f(a.date)}: ${eur(num(a.amount))}</span>
@@ -3748,14 +3851,14 @@ function cardAccFields(c, id){
   const A = accList(); let h = '';
   if(A.length) h += `<label>I soldi escono da</label><select id="f-cacc"><option value="">🏦 In banca (conto principale)</option>${A.map(a => `<option value="${a.id}" ${c.acc === a.id ? 'selected' : ''}>${a.emoji || '🏦'} ${esc(a.name)}</option>`).join('')}</select>`;
   const isDef = id ? defCardId() === id : !S.cards.length;
-  h += `<label class="row between" style="color:var(--txt);margin-top:14px;gap:12px"><span>⭐ Carta predefinita<small class="xs mut" style="display:block;font-weight:400;margin-top:2px;line-height:1.35">La uso quando non riconosco la carta di uno scontrino o di Apple Pay</small></span><input type="checkbox" id="f-cdef" ${isDef ? 'checked' : ''} style="width:24px;height:24px;-webkit-appearance:checkbox;appearance:auto;flex-shrink:0"></label>`;
+  h += `<label class="row between" style="color:var(--txt);margin-top:14px;gap:12px"><span>⭐ Carta predefinita<small class="xs mut" style="display:block;font-weight:400;margin-top:2px;line-height:1.35">La uso quando non riconosco la carta di uno scontrino o di Apple Pay. I suoi soldi sono quelli «${accName('bank')}» nella scheda Conto${A.length ? ', se sopra non scegli un altro conto' : ''}.</small></span><input type="checkbox" id="f-cdef" ${isDef ? 'checked' : ''} style="width:24px;height:24px;-webkit-appearance:checkbox;appearance:auto;flex-shrink:0"></label>`;
   return h;
 }
 function cardAccSave(c){
   const s = $('#f-cacc'); if(s){ if(s.value && accById(s.value)) c.acc = s.value; else delete c.acc; }
   const d = $('#f-cdef'); if(d){ if(d.checked) S.defCard = c.id; else if(S.defCard === c.id) S.defCard = ''; }
 }
-function cardAccLabel(c){ return accList().length ? (c.acc && accById(c.acc) ? accName(c.acc) : '🏦 In banca') : ''; }
+function cardAccLabel(c){ return c.acc && accById(c.acc) ? accName(c.acc) : accName('bank'); }
 // carta da proporre nella spesa veloce: se lo scontrino non dice quale carta, la predefinita
 function qCardPick(pre){
   if(pre.cardId === undefined) return defCardId();
@@ -3844,7 +3947,7 @@ function accAction(act, D, t){
         yes: () => { S.accounts = accList().filter(x => x.id !== a.id); S.cards.forEach(c => { if(c.acc === a.id) delete c.acc; }); save(); ANIM = 'u'; render(); toast('🗑️ Conto eliminato', 1600); },
         no: () => accForm(a.id) });
       return true; }
-    case 'card-def': { const c = S.cards.find(x => x.id === D.id); if(!c) return true; S.defCard = c.id; save(); render(); toast(`⭐ ${esc(c.name)} ora è la tua carta predefinita`, 2200); return true; }
+    case 'card-def': { const c = S.cards.find(x => x.id === D.id); if(!c) return true; S.defCard = c.id; save(); render(); toast(`⭐ ${esc(c.name)} ora è la tua carta predefinita: i suoi soldi sono quelli ${defAccName()} nella scheda Conto`, 3600); return true; }
     case 'acc-tog': { const s = $('#acct-sw'); if(s){ s.classList.toggle('on'); accTogRefresh(); } return true; }
     case 'acc-help': { const h = $('#acct-help'); if(h) h.hidden = !h.hidden; return true; }
   }
@@ -3853,6 +3956,9 @@ function accAction(act, D, t){
 /* ---------- ATTENZIONE: le novità dopo un aggiornamento ---------- */
 // per una nuova versione: aggiungi in cima un elemento con v più alto
 const NEWS = [
+  { v: 6, items: [
+    ['🧩', 'Sposta i riquadri del Conto', 'Nella scheda <b>Conto</b> tieni premuto un riquadro (banca, contanti, Hype…) e trascinalo dove vuoi. Se uno resta da solo si allarga e va al centro, così non restano buchi.'],
+    ['⭐', '«In banca» e la carta predefinita', 'Nel riquadro <b>In banca</b> ora c\'è scritto quale carta usa quel conto: la tua carta ⭐ predefinita. La cambi in <b>Carte</b> con «☆ Rendi predefinita».'] ]},
   { v: 5, items: [
     ['🎓', 'Tutorial aggiornato', 'Ora spiega anche le novità: carta predefinita, più conti, «Togli dal conto», avvisi sul saldo, dividere le spese e come ricevere gli aggiornamenti. Lo trovi in ⚙️ → Tutorial guidato.'] ]},
   { v: 4, items: [
@@ -3926,13 +4032,14 @@ const TOUR_T = [
   { id: 'cards', e: '💳', t: 'Le carte', d: 'Aggiungere e usare le carte', steps: [
     { tab: 'cards', sel: () => { const b = document.querySelector('#app [data-act="card-edit"]'); return b && b.closest('.card'); }, t: 'Le tue carte', x: 'Ogni carta ha il suo colore e ti dice quanto addebita questo mese.' },
     { tab: 'cards', sel: '#app [data-act="card-new"]', t: 'Aggiungi una carta', x: 'Puoi averne quante vuoi. Basta un nome (es. «Hype», «PostePay»). Mai il numero intero: al massimo le ultime 4 cifre, così la riconosco sugli scontrini.' },
-    { tab: 'cards', big: '⭐', t: 'La carta predefinita', x: 'Se hai più carte, scegli quella che usi di più con «☆ Rendi predefinita» (oppure dentro la carta con «⭐ Carta predefinita»). La propongo per prima nelle spese nuove e la uso quando uno scontrino o Apple Pay non dicono con che carta hai pagato.' },
+    { tab: 'cards', big: '⭐', t: 'La carta predefinita', x: 'Se hai più carte, scegli quella che usi di più con «☆ Rendi predefinita» (oppure dentro la carta con «⭐ Carta predefinita»). La propongo per prima nelle spese nuove e la uso quando uno scontrino o Apple Pay non dicono con che carta hai pagato. I suoi soldi sono quelli 🏦 In banca nella scheda Conto, se non la colleghi a un altro conto.' },
     { tab: 'cards', big: '🏦', t: 'Da quale conto escono i soldi', x: 'Se in Conto hai più conti, dentro ogni carta scegli «I soldi escono da». Per esempio Hype dalla banca e Revolut dal conto Revolut: così ogni spesa scende dal conto giusto.' },
     { tab: 'cards', big: '🔀', t: 'Hai sbagliato carta?', x: 'Apri la spesa e cambia la carta. Se le due carte usano conti diversi, rimetto i soldi sul primo conto e li tolgo dall\'altro, e te lo dico con un avviso.' }]},
   { id: 'conto', e: '🏦', t: 'Banca, contanti e conti', d: 'Quanti soldi hai e dove', steps: [
-    { tab: 'conto', sel: '#t-bank', t: 'I soldi in banca', x: 'Scrivi il saldo che vedi nell\'app della banca: poi lo aggiorno io con le spese e le entrate che segni.' },
+    { tab: 'conto', sel: '#t-bank', t: 'I soldi in banca', x: 'È il conto principale, quello della tua carta ⭐ predefinita: sotto ne vedi il nome. Scrivi il saldo che vedi nell\'app della banca, poi lo aggiorno io con le spese e le entrate che segni.' },
     { tab: 'conto', sel: '#t-cash', t: 'I contanti', x: 'Conta i soldi nel portafoglio e scrivili qui. Le spese pagate in contanti li fanno scendere da soli.' },
     { tab: 'conto', sel: '[data-act="acc-new"]', t: 'Altri conti', x: 'Hai più carte con soldi separati (es. Revolut, PostePay)? Tocca «＋ Aggiungi conto», scrivi quanto c\'è e scegli le carte che lo usano. Ogni conto ha il suo saldo e scende con le spese delle sue carte.' },
+    { tab: 'conto', sel: '#t-pots', t: 'Sposta i riquadri', x: 'Tieni premuto un riquadro e trascinalo dove vuoi. Se uno resta da solo si allarga e va al centro, così non restano buchi.' },
     { tab: 'conto', sel: '#t-conto', t: 'Tutti i tuoi soldi', x: 'In alto vedi il totale di banca, contanti e altri conti. Se prelevi al bancomat tocca 🏧: scegli da quale conto e sposto i soldi nei contanti.' },
     { tab: 'conto', big: '🎁', t: 'Soldi in più', x: 'Regali, rimborsi, cose vendute: tocca ＋ → «Aggiungi altro» → «🎁 Soldi in più» e scegli dove sono finiti (banca, un altro conto o contanti). Li aggiungo lì.' },
     { tab: 'conto', big: '🔄', t: 'Aggiorna ogni tanto', x: 'Sono stime che partono dal saldo che scrivi tu. Ogni tanto guarda l\'app della banca e tocca «🔄 Aggiorna». Le spese con una data prima dell\'aggiornamento le considero già comprese.' }]},
