@@ -1927,26 +1927,48 @@ function parseReceipt(raw){
   const text = String(raw || '').replace(/\r/g, '');
   const lines = text.split('\n').map(l => l.replace(/\s+/g, ' ').trim()).filter(Boolean);
   const low = text.toLowerCase();
-  // ---- importo totale
+  // ---- importo totale: ogni riga "totale", "importo pagato", "subtotale", contanti − resto… dà un voto
   const amtRe = /(?<![\d,.])(\d{1,3}(?:[.\s]\d{3})+|\d+)\s?[,.]\s?(\d{2})(?![\d%])/g;
   const amountsIn = l => [...l.replace(/\b\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4}\b/g, ' ').replace(/\b\d{1,2}:\d{2}(?::\d{2})?\b/g, ' ').matchAll(amtRe)].map(m => parseFloat(m[1].replace(/[.\s]/g, '') + '.' + m[2])).filter(v => v > 0 && v < 50000);
-  const skip = /sub\s?tot|\biva\b|imponib|resto|sconto|di cui|aliquota|contante|contanti|riceviamo|ricevuto/i;
-  const pri = [/totale\s+complessivo/i, /totale\s+(euro|eur|€|documento|fattura|da\s+pagare|ordine|pagato|dovuto)/i, /importo\s+(pagato|totale|addebitato)/i, /^totale\b/i, /pagamento\s+elettronico/i, /\btotale\b/i, /\btotal\b/i, /\bimporto\b/i, /addebit|pagat|prezzo|amount/i];
-  let amount = 0;
-  outer: for(const re of pri){
-    for(let i = 0; i < lines.length; i++){
-      const l = lines[i];
-      if(!re.test(l) || skip.test(l.replace(re, ''))) continue;
-      let v = amountsIn(l); if(!v.length && lines[i + 1] && !skip.test(lines[i + 1])) v = amountsIn(lines[i + 1]);
-      if(v.length){ amount = v[v.length - 1]; break outer; }
-    }
-  }
+  const nrm = l => l.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[0]/g, 'o').replace(/[1|]/g, 'l');
+  const lev = (x, y) => { if(Math.abs(x.length - y.length) > 2) return 9; let p = Array.from({ length: y.length + 1 }, (_, j) => j); for(let i = 1; i <= x.length; i++){ const q = [i]; for(let j = 1; j <= y.length; j++) q[j] = Math.min(p[j] + 1, q[j - 1] + 1, p[j - 1] + (x[i - 1] === y[j - 1] ? 0 : 1)); p = q; } return p[y.length]; };
+  const hasW = (l, t) => nrm(l).split(/[^a-z]+/).some(w => w === t || (t.length >= 5 && w.length >= 4 && lev(w, t) <= (t.length >= 8 ? 2 : 1)));
+  const kindOf = l => {
+    const n = nrm(l);
+    if(hasW(l, 'resto')) return 'resto';
+    if(hasW(l, 'contante') || hasW(l, 'contanti')) return 'cash';
+    if(/di cui|\biva\b|imponib|aliquot|sconto|buono|risparm|ventilaz/.test(n)) return 'skip';
+    if(/sub\s?tot/.test(n) || hasW(l, 'subtotale')) return 'sub';
+    if(hasW(l, 'complessivo') || (hasW(l, 'totale') && /eur|€|document|fattur|pagar|dovut/.test(n))) return 'tot1';
+    if((hasW(l, 'importo') && hasW(l, 'pagato')) || /importo (totale|addebitato)/.test(n)) return 'paid';
+    if(hasW(l, 'totale') || /\btotal\b/.test(n)) return 'tot';
+    if(/elettronic|bancomat|\bpos\b|\bcarta\b|contactless/.test(n)) return 'card';
+    if(hasW(l, 'importo') || hasW(l, 'pagato') || /addebit|amount/.test(n)) return 'imp';
+    return '';
+  };
+  const WT = { tot1: 10, paid: 9, tot: 8, card: 6, imp: 5, sub: 4 };
+  const votes = {}, vote = (v, w) => { if(v > 0){ const k = v.toFixed(2); votes[k] = (votes[k] || 0) + w; } };
+  let cashGiven = 0, change = 0;
+  lines.forEach((l, i) => {
+    const kd = kindOf(l); if(!kd || kd === 'skip') return;
+    let v = amountsIn(l);
+    if(!v.length && lines[i + 1] && !kindOf(lines[i + 1])) v = amountsIn(lines[i + 1]);
+    if(!v.length) return;
+    const last = v[v.length - 1];
+    if(kd === 'cash'){ cashGiven = cashGiven || last; return; }
+    if(kd === 'resto'){ change = change || last; return; }
+    vote(last, WT[kd]);
+  });
+  if(cashGiven && change && cashGiven > change) vote(Math.round((cashGiven - change) * 100) / 100, 7);
+  let amount = 0, conf = 0;
+  for(const [k, w] of Object.entries(votes)) if(w > conf || (w === conf && +k > amount)){ conf = w; amount = +k; }
   if(!amount){
     // screenshot dei pagamenti: di solito l'importo è quello con il simbolo €
     const eu = [...text.matchAll(/(?:€\s?(\d+(?:[.,]\d{2})?)|(\d+[.,]\d{2})\s?(?:€|eur\b))/gi)].map(m => parseFloat(String(m[1] || m[2]).replace(',', '.'))).filter(v => v > 0 && v < 50000);
-    if(eu.length) amount = Math.max(...eu);
+    if(eu.length){ amount = Math.max(...eu); conf = 5; }
   }
-  if(!amount){ const all = lines.filter(l => !/tel|iva|resto|cf\b|cod/i.test(l)).flatMap(amountsIn); if(all.length) amount = Math.max(...all); }
+  if(!amount && cashGiven && !change){ amount = cashGiven; conf = 3; }
+  if(!amount){ const all = lines.filter(l => !/tel|iva|resto|cf\b|cod|contant/i.test(l)).flatMap(amountsIn); if(all.length){ amount = Math.max(...all); conf = 1; } }
   // ---- data
   const MM = { gen:1, feb:2, mar:3, apr:4, mag:5, giu:6, lug:7, ago:8, set:9, ott:10, nov:11, dic:12, jan:1, may:5, jun:6, jul:7, aug:8, sep:9, oct:10, dec:12 };
   const okD = (d, m, y) => { y = y < 100 ? 2000 + y : y; if(!(m >= 1 && m <= 12 && d >= 1 && d <= 31 && y >= 2015 && y <= 2100)) return ''; const s = `${y}-${pad(m)}-${pad(d)}`; return s > dStr(new Date(Date.now() + 2 * 864e5)) ? '' : s; };
@@ -1965,22 +1987,40 @@ function parseReceipt(raw){
   let time = dateLine >= 0 ? timeIn(lines[dateLine]) : '';
   if(!time) for(let i = 0; i < lines.length; i++){ if(i < 2 && lines[i].length < 16) continue; const t = timeIn(lines[i]); if(t){ time = t; break; } }
   // ---- negozio
-  const isApple = /\bapple\b|icloud|app store|itunes/.test(low);
-  const bad = /documento|commerciale|vendita|prestazione|scontrino|fattura|ricevuta|p\.?\s?iva|partita|c\.?\s?f\.?\b|codice|tel\b|telefono|www\.|http|@|^(via|viale|v\.le|piazza|p\.za|corso|c\.so|largo)\b|cassa|operatore|^\d|euro|totale|descrizione|matricola|grazie|benvenut|^n\.|\bcap\b|pagamento|oggi|ieri|transazion|dettagli|indietro/i;
+  const isApple = /icloud|app store|itunes|apple (music|tv\+?|one|arcade)/.test(low);
+  const bad = /documento|commerciale|vendita|prestazione|scontrino|fattura|ricevuta|p\.?\s?iva|partita|c\.?\s?f\.?\b|codice|tel\b|telefono|www\.|http|@|^(via|viale|v\.le|piazza|p\.za|corso|c\.so|largo)\b|cassa|operatore|^\d|euro|totale|descrizione|matricola|grazie|benvenut|^n\.|\bcap\b|pagamento|oggi|ieri|transazion|dettagli|indietro|apple pay|google pay|wallet|completat|^ore\b/i;
   let name = '';
   if(isApple){ const a = lines.find(l => /icloud\+?|apple (music|tv|one|arcade)|app store/i.test(l)); name = a ? a.replace(/[^\p{L}\p{N}+ .-]/gu, '').trim().slice(0, 40) : 'Apple'; }
-  else for(const l of lines.slice(0, 8)){ if((l.match(/\p{L}/gu) || []).length >= 3 && !bad.test(l) && !/^\d{1,2}[:.]\d{2}/.test(l)){ name = l; break; } }
-  name = titleCase(name.replace(/\b(s\.?\s?r\.?\s?l\.?s?|s\.?n\.?c\.?|s\.?a\.?s\.?|s\.?p\.?a\.?|unipersonale)\b/gi, '').replace(/[^\p{L}\p{N}&'’ .+-]/gu, '').replace(/\s+/g, ' ').replace(/[\s.,-]+$/, '').trim()).slice(0, 40);
+  else {
+    const BR = /esselunga|conad|\bcoop\b|carrefour|\blidl\b|eurospin|\bpam\b|despar|\bpenny\b|todis|\btigre\b|famila|\biper\b|auchan|decathlon|\bikea\b|\bzara\b|primark|\bovs\b|mediaworld|unieuro|euronics|leroy|\bobi\b|mcdonald|burger king|\bkfc\b|autogrill|starbucks|\beni\b|\bq8\b|\bip\b|tamoil|\besso\b|\bagip\b|tigot|acqua ?& ?sapone|sephora|douglas|\bkiko\b|feltrinelli|mondadori|farmacia|tabacchi|\bbar\b|pizzeria|ristorante|trattoria|osteria|pasticceria|gelateria|panificio|\bforno\b|macelleria|supermercato|market|amazon|paypal|ryanair|trenitalia|italo|uber|glovo|deliveroo|just ?eat|netflix|spotify/i;
+    let best = -2;
+    const allL = (text.match(/\p{L}/gu) || []).length, caps = allL ? (text.match(/\p{Lu}/gu) || []).length / allL > .5 : false;   // scontrino stampato (tutto maiuscolo) o schermata
+    lines.slice(0, 10).forEach((l, i) => {
+      const L = (l.match(/\p{L}/gu) || []).length;
+      if(L < 3 || bad.test(l.replace(/^[^\p{L}\d]+/u, '')) || /^\d{1,2}[:.]\d{2}/.test(l)) return;
+      const words = l.split(/\s+/).filter(Boolean), up = (l.match(/\p{Lu}/gu) || []).length / L;
+      let sc = -i * .3;
+      if(BR.test(l)) sc += 6;
+      if(/\b(s\.?\s?r\.?\s?l|s\.?p\.?a|s\.?n\.?c|s\.?a\.?s)\b/i.test(l)) sc += 5;
+      if(caps) sc += up > .7 ? 3 : up < .3 ? -2 : 0;
+      if(words.filter(w => w.replace(/[^\p{L}]/gu, '').length <= 2).length / words.length > .4) sc -= 3;
+      if(/\p{L}\d|\d\p{L}/u.test(l) && !BR.test(l)) sc -= 2;
+      if(L / l.replace(/\s/g, '').length < .6) sc -= 2;
+      if(sc > best){ best = sc; name = l; }
+    });
+  }
+  name = name.replace(/[^\p{L}\p{N}&'’ .+-]/gu, '').replace(/\b(s\.?\s?r\.?\s?l\.?s?|s\.?n\.?c\.?|s\.?a\.?s\.?|s\.?p\.?a\.?|unipersonale)(?=[\s.,]|$)/gi, '').replace(/\s+/g, ' ').replace(/[\s.,-]+$/, '').replace(/^[\s.,-]+/, '').trim();
+  name = String(name).toLowerCase().replace(/(^|[\s'’.-])(\p{L})/gu, (m, a, c) => a + c.toUpperCase()).replace(/icloud/gi, 'iCloud').slice(0, 40);
   // ---- luogo
   let place = '';
-  const ai = lines.findIndex(l => /\b(via|viale|v\.le|piazza|p\.za|p\.zza|corso|c\.so|largo|vicolo|strada|loc\.|localit)/i.test(l));
+  const ai = lines.findIndex(l => /^(via|viale|v\.le|piazza|p\.za|p\.zza|piazzale|corso|c\.so|largo|vicolo|strada|loc\.|localit|contrada|lungotevere)\b/i.test(l.replace(/^[^\p{L}]+/u, '')));
   if(ai >= 0){
-    place = titleCase(lines[ai].replace(/[^\p{L}\p{N}' ,./-]/gu, '').trim()).slice(0, 50);
-    for(const l of [lines[ai], lines[ai + 1] || '']){
-      const cm = l.match(/\b\d{5}\s+([\p{L}']+(?: [\p{L}']+){0,2})/u);
+    place = titleCase(lines[ai].replace(/^[^\p{L}]+/u, '').replace(/[^\p{L}\p{N}' ,./-]/gu, '').trim()).slice(0, 50);
+    for(const l of [lines[ai], lines[ai + 1] || '', lines[ai + 2] || '']){
+      const cm = l.match(/\b\d{5}\s*[-–]?\s*([\p{L}']+(?: [\p{L}']+){0,2})/u);
       if(!cm) continue;
       const city = titleCase(cm[1].replace(/\b(rm|mi|na|to|fi|bo)\b/gi, '').trim());
-      if(city && !place.toLowerCase().includes(city.toLowerCase())) place += ', ' + city;
+      if(city && !place.toLowerCase().endsWith(city.toLowerCase())) place += ', ' + city;
       break;
     }
   }
@@ -1998,7 +2038,74 @@ function parseReceipt(raw){
   let cat = guessCat(name);
   if(!cat) for(const [c, ws] of Object.entries(ITEM_WORDS)) if(ws.some(w => low.includes(w))){ cat = c; break; }
   const source = /fattura/.test(low) ? 'fattura' : isApple || /transazion|apple pay|wallet/.test(low) ? 'screenshot' : 'scontrino';
-  return { amount, date, time, name, place, cardId, cat: cat || 'altro', source };
+  return { amount, conf, date, time, name, place, cardId, cat: cat || 'altro', source };
+}
+function grayOf(c){
+  const d = c.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, c.width, c.height).data, g = new Uint8ClampedArray(c.width * c.height);
+  for(let i = 0, j = 0; i < d.length; i += 4, j++) g[j] = d[i] * .299 + d[i + 1] * .587 + d[i + 2] * .114;
+  return g;
+}
+function pctl(g, p){ const h = new Uint32Array(256); for(let i = 0; i < g.length; i++) h[g[i]]++; let a = 0; for(let v = 0; v < 256; v++){ a += h[v]; if(a >= g.length * p) return v; } return 255; }
+function cropReceipt(c){
+  // lo scontrino è la parte chiara della foto: tolgo il tavolo/lo sfondo intorno
+  const W = c.width, H = c.height, g = grayOf(c), thr = Math.max(110, pctl(g, .6) * .85);
+  const col = new Uint32Array(W), row = new Uint32Array(H);
+  for(let y = 0; y < H; y++){ const o = y * W; for(let x = 0; x < W; x++) if(g[o + x] > thr){ col[x]++; row[y]++; } }
+  let x0 = -1, x1 = -1, y0 = -1, y1 = -1;
+  for(let x = 0; x < W; x++) if(col[x] > H * .35){ if(x0 < 0) x0 = x; x1 = x; }
+  for(let y = 0; y < H; y++) if(row[y] > W * .25){ if(y0 < 0) y0 = y; y1 = y; }
+  if(x0 < 0 || y0 < 0) return c;
+  const w = x1 - x0 + 1, h = y1 - y0 + 1;
+  if(w < W * .2 || h < H * .2 || (w > W * .93 && h > H * .93)) return c;
+  const m = Math.round(Math.min(W, H) * .012), sx = Math.max(0, x0 - m), sy = Math.max(0, y0 - m), sw = Math.min(W - sx, w + 2 * m), sh = Math.min(H - sy, h + 2 * m);
+  const o = document.createElement('canvas'); o.width = sw; o.height = sh; o.getContext('2d').drawImage(c, sx, sy, sw, sh, 0, 0, sw, sh);
+  return o;
+}
+function binarize(src){
+  // soglia adattiva (Sauvola): ogni pezzo della foto ha la sua soglia, così ombre e pieghe non danno fastidio
+  let c = src; const MAXPX = 3.2e6;
+  if(c.width * c.height > MAXPX){ const k = Math.sqrt(MAXPX / (c.width * c.height)), o = document.createElement('canvas'); o.width = Math.round(c.width * k); o.height = Math.round(c.height * k); o.getContext('2d').drawImage(c, 0, 0, o.width, o.height); c = o; }
+  const W = c.width, H = c.height, g = grayOf(c);
+  let lo = pctl(g, .02), hi = pctl(g, .98);
+  const dark = pctl(g, .5) < 100;   // schermata scura: scritte chiare su fondo nero
+  const k0 = 255 / Math.max(1, hi - lo);
+  for(let i = 0; i < g.length; i++){ let v = (g[i] - lo) * k0; v = v < 0 ? 0 : v > 255 ? 255 : v; g[i] = dark ? 255 - v : v; }
+  const W1 = W + 1, I = new Float64Array(W1 * (H + 1)), I2 = new Float64Array(W1 * (H + 1));
+  for(let y = 1; y <= H; y++){ let s1 = 0, s2 = 0; const o = (y - 1) * W; for(let x = 1; x <= W; x++){ const v = g[o + x - 1]; s1 += v; s2 += v * v; const k = y * W1 + x; I[k] = I[k - W1] + s1; I2[k] = I2[k - W1] + s2; } }
+  const r = Math.max(7, Math.round(Math.min(W, H) / 60)), K = .2, R = 128;
+  const ctx = c === src ? (() => { const o = document.createElement('canvas'); o.width = W; o.height = H; c = o; return o.getContext('2d'); })() : c.getContext('2d');
+  const im = ctx.createImageData(W, H), d = im.data;
+  for(let y = 0; y < H; y++){
+    const ya = Math.max(0, y - r), yb = Math.min(H, y + r + 1);
+    for(let x = 0; x < W; x++){
+      const xa = Math.max(0, x - r), xb = Math.min(W, x + r + 1), n = (yb - ya) * (xb - xa);
+      const A = yb * W1 + xb, B = ya * W1 + xb, C = yb * W1 + xa, D = ya * W1 + xa;
+      const mean = (I[A] - I[B] - I[C] + I[D]) / n, sq = (I2[A] - I2[B] - I2[C] + I2[D]) / n, sd = Math.sqrt(Math.max(0, sq - mean * mean));
+      const v = g[y * W + x] > mean * (1 + K * (sd / R - 1)) ? 255 : 0, p = (y * W + x) * 4;
+      d[p] = d[p + 1] = d[p + 2] = v; d[p + 3] = 255;
+    }
+  }
+  ctx.putImageData(im, 0, 0);
+  return c;
+}
+async function ocrReceiptImage(c, onP){
+  // 1ª lettura: scontrino ritagliato e in bianco e nero, letto come un blocco unico
+  // 2ª lettura (solo se manca qualcosa): foto normale, impaginazione automatica
+  const crop = cropReceipt(c), T = await loadTesseract();
+  let pass = 0, passes = 1;
+  const worker = await T.createWorker('ita', 1, { logger: m => { if(m.status === 'recognizing text' && onP) onP((pass + m.progress) / passes); } });
+  let text = '';
+  try{
+    await worker.setParameters({ tessedit_pageseg_mode: '6', preserve_interword_spaces: '1' });
+    text = (await worker.recognize(binarize(crop))).data.text;
+    const r = parseReceipt(text);
+    if(!r.amount || r.conf < 7 || !r.date || !r.name){
+      pass = 1; passes = 2;
+      await worker.setParameters({ tessedit_pageseg_mode: '3' });
+      text += '\n' + (await worker.recognize(enhanceCanvas(crop === c ? c : crop))).data.text;
+    }
+  } finally { await worker.terminate(); }
+  return text;
 }
 function enhanceCanvas(c){
   // bianco e nero + contrasto: aiuta a leggere gli scontrini stropicciati
@@ -2031,8 +2138,8 @@ async function readReceipt(file){
   try{
     if(/^image\//.test(file.type) || /\.(jpe?g|png|heic|heif|webp)$/i.test(file.name)){
       prog(.08, 'Sistemo la foto…');
-      const c = enhanceCanvas(await imageToCanvas(file));
-      text = await ocrCanvases([c], null, p => prog(.1 + p * .85, `🔍 Leggo le scritte… ${Math.round(p * 100)}%`));
+      const c = await imageToCanvas(file);
+      text = await ocrReceiptImage(c, p => prog(.1 + p * .85, `🔍 Leggo le scritte… ${Math.round(p * 100)}%`));
     } else {
       prog(.1, 'Apro il PDF…');
       const lib = await loadPdfJs();
