@@ -430,6 +430,13 @@ label.att-add.busy{opacity:.55;pointer-events:none}
 .pot.lift{z-index:5;transform:translate(var(--px,0px),var(--py,0px)) scale(1.04);box-shadow:0 18px 44px rgba(0,0,0,.6);border-color:var(--a1)}
 .pot.lift.drop{transform:translate(0,0) scale(1);transition:transform .2s cubic-bezier(.2,.8,.2,1),box-shadow .2s}
 .pots-hint{margin-top:10px;text-align:center}
+.tour-skip{margin-top:6px;border:0;color:var(--mut);padding:6px}
+.autorow{display:flex;align-items:center;gap:8px;padding:10px 0;border-top:1px solid var(--line);transition:opacity .2s}
+.autorow .ico{width:38px;height:38px;font-size:19px;border-radius:12px}
+.autorow .btn{padding:7px 11px}
+.autorow.done{opacity:.5}.autorow.done .btn{display:none}.autorow.no b{text-decoration:line-through}
+.incgrid{display:grid;grid-template-columns:1fr auto auto;gap:6px 14px;align-items:baseline;margin:6px 0 10px;font-size:14px}
+.incgrid b{text-align:right;white-space:nowrap}.incgrid .xs{text-align:right}
 .acctag{background:rgba(166,107,255,.16);color:#c7a6ff}
 .acct{display:flex;gap:8px;margin-top:14px}
 .acct-main{flex:1;display:flex;align-items:center;gap:11px;padding:12px 13px;border-radius:14px;background:var(--card2);border:1.5px solid var(--line);text-align:left;min-width:0}
@@ -646,7 +653,7 @@ let TAB = 'home';
 let viewMonth = null;
 let listFilter = 'all';
 let listGroup = 'cat';
-let listKind = 'all';   // Spese: 'all' | 'extra' | 'fixed'
+let listKind = 'all';   // Spese: 'all' | 'extra' | 'fixed' | 'in' (soldi ricevuti)
 
 function clone(o){ return JSON.parse(JSON.stringify(o)); }
 function migrate(s){
@@ -656,6 +663,7 @@ function migrate(s){
     (s.deposits || []).forEach(d => { if(!d.goalId) d.goalId = 'g1'; });
     delete s.goal;
   }
+  if(!s.autoFrom){ const t = new Date(); s.autoFrom = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`; window.AUTO_FROM_NEW = true; }  // chiedo conferma solo dei movimenti automatici da oggi in poi
   return Object.assign(clone(DEF), s);
 }
 function load(){ const k = keyOf(PROF.cur), r = localStorage.getItem(k); if(!r) return clone(DEF); try{ return migrate(JSON.parse(r)); }catch(e){ rescueRaw(k, r); return clone(DEF); } }
@@ -918,6 +926,7 @@ function itemForm(id, preset){
     <div class="inline">
       <div><label>Importo (€)</label><input id="f-amount" inputmode="decimal" value="${esc(it.amount)}" placeholder="9,99"></div>
       <div id="w-day" style="${it.freq === 'una' ? 'display:none' : ''}"><label>Giorno addebito</label><input id="f-day" inputmode="numeric" value="${esc(it.day)}" placeholder="1-31 (vuoto = il giorno 1)"></div>
+      <div id="w-auto" style="${it.freq === 'una' ? 'display:none' : ''}"><label class="row between" style="color:var(--txt);margin-top:14px;gap:12px"><span>⚡ Scala in automatico<small class="xs mut" style="display:block;font-weight:400;margin-top:2px;line-height:1.35">Il giorno dell'addebito alle 11 la tolgo da sola dal conto e quando apri l'app ti chiedo se è giusto. Spento: la tolgo solo quando metti la spunta in «In arrivo» (comodo per gli abbonamenti che potresti disdire).</small></span><input type="checkbox" id="f-auto" ${it.manual ? '' : 'checked'} style="width:24px;height:24px;flex-shrink:0;-webkit-appearance:checkbox;appearance:auto;accent-color:var(--a1)"></label></div>
     </div>
     <div id="w-una" style="${it.freq === 'una' ? '' : 'display:none'}">
       <div class="inline"><div><label>Data</label><input id="f-date" type="date" value="${esc(it.date || (it.start + '-' + pad(it.day || 1)))}"></div><div><label>Ora</label><input id="f-time" type="time" value="${esc(it.time || '')}"></div></div>
@@ -950,6 +959,7 @@ function itemForm(id, preset){
     if(f === 'rata') $('#f-cat').value = 'rate';
     $('#w-una').style.display = f === 'una' ? '' : 'none';
     $('#w-day').style.display = f === 'una' ? 'none' : '';
+    $('#w-auto').style.display = f === 'una' ? 'none' : '';
     $('#w-startrow').style.display = f === 'una' ? 'none' : '';
   });
 }
@@ -974,19 +984,27 @@ const isExtra = it => it.freq === 'una';
 function setActive(it, on){ if(!on && it.active !== false && !isExtra(it)) it.offAt = todayStr(); if(on) delete it.offAt; it.active = on; }
 const baseIncomeIn = M => num(S.incomeMonths && S.incomeMonths[M] !== undefined ? S.incomeMonths[M] : S.income);
 const extraIncIn = M => (S.extraIncome || []).filter(x => String(x.date).slice(0,7) === M).reduce((s,x) => s + num(x.amount), 0);
-const incomeIn = M => baseIncomeIn(M) + extraIncIn(M);
+const incomeIn = M => baseIncomeIn(M) + extraIncIn(M) + recurInIn(M);
 const fixedIn = M => S.items.filter(it => !isExtra(it)).reduce((s,it) => s + chargeIn(it, M), 0);
 const extraIn = M => S.items.filter(isExtra).reduce((s,it) => s + chargeIn(it, M), 0);
 const fixedAvg = () => S.items.reduce((s,it) => s + monthlyAvg(it), 0);
 const todayStr = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`; };
 const depIn = m => (S.deposits || []).filter(d => String(d.date).slice(0,7) === m).reduce((s,d) => s + num(d.amount), 0);
+// quanto entra al mese e all'anno, con i numeri precisi: solo stipendio e (se c'è) stipendio + bonus
+function incYearBox(){
+  const tot = num(S.income); if(!tot) return '';
+  const b = incType() === 'stip' ? num(S.bonus || 0) : 0, base = Math.max(0, tot - b), two = b > 0 && tot > b;
+  const row = (l, m) => `<span class="mut">${l}</span><b>${eur(m)}</b><b>${eur(m * 12)}</b>`;
+  return `<div class="incgrid"><span></span><span class="xs mut">al mese</span><span class="xs mut">all'anno</span>
+    ${two ? row('Solo stipendio', base) + row(`Con il bonus <span class="xs">(+${eur(b)})</span>`, tot) : row(incType() === 'pag' ? 'Paghetta' : 'Stipendio', tot)}</div>`;
+}
 const R = (l, v, st) => `<div class="row between" style="margin:9px 0"><span class="mut">${l}</span><b style="${st || ''}">${v}</b></div>`;
 function moneyCard(M){
   const inc = incomeIn(M), fx = fixedIn(M), ex = extraIn(M), rest = inc - fx - ex, avgF = fixedAvg(), yi = num(S.income) * 12, NS = noSal(), CI = NS ? moneyNow() : null;
   return `<div class="card" id="t-money">
     <div class="row between"><b>💶 Entrate e uscite</b><div class="row" style="gap:6px">${incType() === 'stip' ? `<button class="btn sm" data-act="payslip-quick" data-m="${M}">📄 Busta</button>` : ''}<button aria-label="Modifica entrate" class="btn sm" data-act="income-edit" data-m="${M}">✏️</button></div></div>
     <div class="grid2" style="margin:12px 0 0">
-      <div><div class="xs mut">ENTRANO</div><b style="font-size:21px;color:var(--a1)" data-count="${inc}">${eur(inc)}</b><div class="xs mut">${NS ? (extraIncIn(M) ? 'regali e soldi in più' : 'nessuna entrata fissa') : (S.payslips && S.payslips[M] ? '📄 busta ' + eur(S.payslips[M].netto) + ' + bonus' : S.incomeMonths[M] !== undefined ? 'cifra reale del mese' : 'media stimata') + (extraIncIn(M) ? ' · 🎁 +' + eur(extraIncIn(M)) : '')}</div></div>
+      <div><div class="xs mut">ENTRANO</div><b style="font-size:21px;color:var(--a1)" data-count="${inc}">${eur(inc)}</b><div class="xs mut">${NS ? (recurInIn(M) ? 'entrate fisse' + (extraIncIn(M) ? ' e soldi in più' : '') : extraIncIn(M) ? 'regali e soldi in più' : 'nessuna entrata fissa') : (S.payslips && S.payslips[M] ? '📄 busta ' + eur(S.payslips[M].netto) + ' + bonus' : S.incomeMonths[M] !== undefined ? 'cifra reale del mese' : 'media stimata') + (extraIncIn(M) ? ' · 🎁 +' + eur(extraIncIn(M)) : '')}</div></div>
       <div><div class="xs mut">ESCONO</div><b style="font-size:21px;color:var(--red)" data-count="${fx + ex}">${eur(fx + ex)}</b><div class="xs mut">fisse ${eur(fx)} · extra ${eur(ex)}</div></div>
     </div>
     ${(S.extraIncome || []).filter(x => String(x.date).slice(0,7) === M).map(x => `<div class="row between sm" style="margin:6px 0"><span>🎁 ${esc(x.note || 'Soldi in più')} <span class="xs mut">${esc(String(x.date).split('-').reverse().join('/'))}</span></span><span class="row" style="gap:8px"><b style="color:var(--a1)">+${eur(num(x.amount))}</b><button aria-label="Elimina entrata" class="btn sm danger" style="padding:4px 9px" data-act="xinc-del" data-id="${x.id}">✕</button></span></div>`).join('')}
@@ -996,7 +1014,7 @@ function moneyCard(M){
     <div style="margin-top:10px;padding-top:8px;border-top:1px solid var(--line)">${R('Nei prossimi 12 mesi escono (spese fisse) <button class="btn sm" style="padding:3px 8px;margin-left:4px" data-act="why-year">🔍 Perché?</button>', eur(fixed12()))}</div>` : `
     <div class="row between" style="padding-top:10px;border-top:1px solid var(--line)"><span>${rest < 0 ? 'Questo mese sei sotto di' : 'Ti restano questo mese'}</span><b style="font-size:21px;${rest < 0 ? 'color:var(--red)' : ''}" data-count="${Math.abs(rest)}">${eur(Math.abs(rest))}</b></div>
     <div style="margin-top:10px;padding-top:8px;border-top:1px solid var(--line)">
-      ${R('All\'anno entrano, più o meno', S.privacy ? '~ •••• €' : '~ ' + (yi >= 5000 ? Math.round(yi / 1000) * 1000 : Math.round(yi / 10) * 10).toLocaleString('it-IT', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }))}
+      ${incYearBox()}
       ${R('Nei prossimi 12 mesi escono (spese fisse) <button class="btn sm" style="padding:3px 8px;margin-left:4px" data-act="why-year">🔍 Perché?</button>', eur(fixed12()))}
       ${R('Restano all\'anno, prima delle spese extra', eur(yi - fixed12()), yi - fixed12() < 0 ? 'color:var(--red)' : 'color:var(--a1)')}
     </div>
@@ -1239,14 +1257,16 @@ function payslipQuick(M){
   }
   inp.dataset.m = M; inp.click();
 }
-function extraIncomeForm(){
-  openModal(`<h3 style="font-size:20px">🎁 Soldi in più</h3>
-    <div class="xs mut" style="margin-top:4px">Regali, rimborsi, lavoretti… si aggiungono alle entrate di quel mese.</div>
-    <div class="inline"><div><label>Importo (€)</label><input id="x-amount" inputmode="decimal" placeholder="Es. 100"></div><div><label>Data</label><input id="x-date" type="date" value="${todayStr()}"></div></div>
-    <label>Da cosa</label><input id="x-note" placeholder="Es. regalo di Natale dei nonni">
-    ${S.cash || accList().length ? `<label>Dove sono finiti?</label><select id="x-to"><option value="">🏦 ${accList().length ? 'In banca' : 'Sul conto o sulla carta'}</option>${accList().map(a => `<option value="${a.id}">${a.emoji || '🏦'} ${esc(a.name)}</option>`).join('')}${S.cash ? '<option value="cash">💵 In contanti</option>' : ''}</select>` : ''}
-    <button class="btn pri full" style="margin-top:16px" data-act="xinc-save">Salva</button>`);
-  { const a = $('#x-amount'); if(a) a.focus(); }
+function extraIncomeForm(id){
+  const x = id ? (S.extraIncome || []).find(y => y.id === id) : null;
+  openModal(`<h3 style="font-size:20px">🎁 Soldi ricevuti</h3>
+    <div class="xs mut" style="margin-top:4px">Regali, rimborsi, soldi che qualcuno ti ha mandato… Se metti una data futura li aggiungo al conto solo da quel giorno.</div>
+    <div class="inline"><div><label>Importo (€)</label><input id="x-amount" inputmode="decimal" placeholder="Es. 100" value="${x ? esc(String(x.amount).replace('.', ',')) : ''}"></div><div><label>Data</label><input id="x-date" type="date" value="${x ? x.date : todayStr()}"></div></div>
+    <label>Da chi o per cosa</label><input id="x-note" placeholder="Es. la nonna, regalo di Natale" value="${x ? esc(x.note || '') : ''}">
+    ${S.cash || accList().length ? `<label>Dove sono finiti?</label><select id="x-to"><option value="">🏦 ${accList().length ? 'In banca' : 'Sul conto o sulla carta'}</option>${accList().map(a => `<option value="${a.id}" ${x && x.to === a.id ? 'selected' : ''}>${a.emoji || '🏦'} ${esc(a.name)}</option>`).join('')}${S.cash ? `<option value="cash" ${x && x.to === 'cash' ? 'selected' : ''}>💵 In contanti</option>` : ''}</select>` : ''}
+    <button class="btn pri full" style="margin-top:16px" data-act="xinc-save" data-id="${id || ''}">Salva</button>
+    ${x ? `<button class="btn ghost danger sm full" style="margin-top:8px" data-act="xinc-del" data-id="${x.id}">🗑️ Elimina</button>` : ''}`);
+  if(!x){ const a = $('#x-amount'); if(a) a.focus(); }
 }
 /* ---------- conto corrente ---------- */
 const dStr = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
@@ -1258,11 +1278,12 @@ function cashInfo(){
   for(const it of S.items){ if(!isExtra(it) || it.cardId !== '__cash' || it.noAcc || it.active === false) continue; const d = it.date || (it.start + '-' + pad(it.day || 1)); if(inRange(d, it)) mv.push({ d, name: it.name, v: -num(it.amount), cash: 1 }); }
   for(let M = from.slice(0,7); ymIdx(M) <= ymIdx(to.slice(0,7)); M = addM(M, 1)){
     const last = new Date(ymParse(M).y, ymParse(M).m, 0).getDate();
-    for(const it of S.items){ if(isExtra(it) || accKeyOf(it) !== 'cash') continue; const c = chargeIn(it, M); if(!c) continue; const d = `${M}-${pad(Math.min(+it.day || 1, last))}`; if(inRange(d)) mv.push({ d, name: it.name, v: -c, cash: 1 }); }
+    for(const it of S.items){ if(isExtra(it) || accKeyOf(it) !== 'cash') continue; const c = chargeIn(it, M); if(!c) continue; const d = `${M}-${pad(Math.min(+it.day || 1, last))}`; if(inRange(d) && fixHits(it, d)) mv.push({ d, name: it.name, v: -c, cash: 1 }); }
   }
   for(const x of S.extraIncome || []) if(x.to === 'cash' && inRange(x.date, x)) mv.push({ d: x.date, name: '🎁 ' + (x.note || 'Soldi in più'), v: num(x.amount), cash: 1 });
   for(const w of S.withdrawals || []) if(inRange(w.date, w)) mv.push({ d: w.date, name: '🏧 Prelievo', v: num(w.amount), cash: 1 });
   for(const r of refundsMv(true)) if(inRange(r.d, r.x)) mv.push(r);
+  mv.push(...recurMv('cash', from, inRange));
   mv.sort((a,b) => b.d.localeCompare(a.d));
   return { k, mv, est: num(k.amount) + mv.reduce((s,m) => s + m.v, 0) };
 }
@@ -1277,7 +1298,7 @@ function contoInfo(){
       if(isExtra(it)){ if(accKeyOf(it) !== 'bank') continue; const d = it.date || (it.start + '-' + pad(it.day || 1)); if(String(d).slice(0,7) === M && inRange(d, it)) mv.push({ d, name: it.name, v: -num(it.amount) }); continue; }
       if(accKeyOf(it) !== 'bank') continue;  // le fisse pagate in contanti scendono dai contanti (cashInfo)
       const c = chargeIn(it, M); if(!c) continue;
-      const d = `${M}-${pad(Math.min(+it.day || 1, last))}`; if(inRange(d)) mv.push({ d, name: it.name, v: -c });  // senza giorno: il giorno 1
+      const d = `${M}-${pad(Math.min(+it.day || 1, last))}`; if(inRange(d) && fixHits(it, d)) mv.push({ d, name: it.name, v: -c });  // senza giorno: il giorno 1
     }
     if(S.payDay){ const d = `${M}-${pad(Math.min(+S.payDay, last))}`; if(inRange(d)) mv.push({ d, name: incType() === 'pag' ? 'Paghetta' : 'Stipendio', v: baseIncomeIn(M) }); }
   }
@@ -1285,6 +1306,7 @@ function contoInfo(){
   for(const x of S.extraIncome || []) if(xTo(x) === 'bank' && inRange(x.date, x)) mv.push({ d: x.date, name: '🎁 ' + (x.note || 'Soldi in più'), v: num(x.amount) });
   for(const x of S.deposits || []) if(inRange(x.date, x)) mv.push({ d: x.date, name: '💰 Messo da parte: ' + ((goalById(x.goalId || 'g1') || {}).name || 'obiettivo'), v: -num(x.amount) });
   for(const r of refundsMv(false)) if(inRange(r.d, r.x)) mv.push(r);
+  mv.push(...recurMv('bank', from, inRange));
   mv.sort((a,b) => b.d.localeCompare(a.d));
   const est = num(b.amount) + mv.reduce((s,m) => s + m.v, 0);
   return { b, mv, est };
@@ -1317,8 +1339,9 @@ function vConto(){
     </div>
     ${AI.length + 2 >= 3 && !UI.potsMoved ? '<div class="xs mut pots-hint">✋ Tieni premuto un riquadro e trascinalo per spostarlo</div>' : ''}
     <div class="row" style="gap:8px;margin-top:10px">${K && (C || AI.length) ? `<button class="btn sm grow" data-act="atm-new">🏧 Prelievo bancomat</button>` : ''}<button class="btn sm grow" data-act="acc-new">＋ Aggiungi conto</button></div>
+    ${AI.length || (K && C) ? '<button class="btn sm full" style="margin-top:8px" data-act="mv-new">🔁 Trasferisci soldi tra conti</button>' : ''}
   </div>
-  ${owedCard()}${debtCard()}
+  ${owedCard()}${debtCard()}${recurCard()}
   ${any ? `<div class="grid2">
     <div class="mini"><b>${eur(G.saved)}</b><span>Messi da parte (obiettivi)</span></div>
     <div class="mini"><b>${eur(tot + G.saved)}</b><span>Tutto, risparmi compresi</span></div>
@@ -1520,7 +1543,7 @@ document.addEventListener('click', e => {
   if(!t) return;
   const D = t.dataset;
   if(D.act !== 'dial') closeDial();
-  if(D.act && (v2Action(D.act, D, t) || splitAction(D.act, D, t) || dueAction(D.act, D, t) || debtAction(D.act, D, t) || attAction(D.act, D, t) || accAction(D.act, D, t) || newsAction(D.act))) return;
+  if(D.act && (v2Action(D.act, D, t) || splitAction(D.act, D, t) || dueAction(D.act, D, t) || debtAction(D.act, D, t) || attAction(D.act, D, t) || accAction(D.act, D, t) || newsAction(D.act) || recurAction(D.act, D, t))) return;
   if(D.calc){ calcKey(D.calc); return; }
   if(D.tab){ go(D.tab); return; }
   if(D.edit){ itemForm(D.edit); return; }
@@ -1537,15 +1560,20 @@ document.addEventListener('click', e => {
       <button class="btn full" style="margin-top:8px;justify-content:flex-start" data-act="scan">📷 Scansiona scontrino <span class="xs mut" style="font-weight:600">· foto, fattura o screenshot</span></button>
       <button class="btn full" style="margin-top:8px;justify-content:flex-start" data-act="fixed-new">🔁 Spesa fissa <span class="xs mut" style="font-weight:600">· abbonamento, rata, bolletta</span></button>
       <button class="btn full" style="margin-top:8px;justify-content:flex-start" data-act="xinc-new">🎁 Soldi in più <span class="xs mut" style="font-weight:600">· regali, rimborsi</span></button>
+      <button class="btn full" style="margin-top:8px;justify-content:flex-start" data-act="ri-new">📥 Entrata fissa <span class="xs mut" style="font-weight:600">· soldi che arrivano ogni mese</span></button>
       <button class="btn full" style="margin-top:8px;justify-content:flex-start" data-act="dep-new">💰 Soldi messi da parte</button>`); break;
     case 'payslip-quick': payslipQuick(D.m); break;
     case 'xinc-new': extraIncomeForm(); break;
     case 'xinc-save': {
       const amount = num($('#x-amount').value); if(badAmt(amount)) break;
       const date = $('#x-date').value || todayStr();
-      (S.extraIncome = S.extraIncome || []).push(Object.assign({ id: uid(), date, amount, note: $('#x-note').value.trim() }, $('#x-to') && $('#x-to').value ? { to: $('#x-to').value } : {}));
-      save(); closeModal(); viewMonth = date.slice(0,7); TAB = TAB === 'conto' ? 'conto' : 'home'; ANIM = 'u'; render(); celebrate('🎁', 'Soldi in più!', 'aggiunti alle entrate del mese', '+' + eur(amount), { big: true, emojis: ['🎁','💶','✨'] }); break; }
-    case 'xinc-del': askConfirm({ t: 'Eliminare questa entrata?', yes: () => { S.extraIncome = S.extraIncome.filter(x => x.id !== D.id); save(); render(); } }); break;
+      const nx = Object.assign({ date, amount, note: $('#x-note').value.trim() }, $('#x-to') && $('#x-to').value ? { to: $('#x-to').value } : {});
+      const old = D.id && (S.extraIncome || []).find(y => y.id === D.id);
+      if(old){ delete old.to; Object.assign(old, nx); } else (S.extraIncome = S.extraIncome || []).push(Object.assign({ id: uid() }, nx));
+      save(); closeModal(); if(!old){ viewMonth = date.slice(0,7); TAB = TAB === 'conto' || TAB === 'list' ? TAB : 'home'; } ANIM = 'u'; render();
+      celebrate('🎁', old ? 'Modificati' : 'Soldi ricevuti!', date > todayStr() ? `li aggiungo al conto il ${date.split('-').reverse().join('/')}` : 'aggiunti alle entrate del mese', '+' + eur(amount), { big: !old, emojis: ['🎁','💶','✨'] }); break; }
+    case 'xinc-edit': extraIncomeForm(D.id); break;
+    case 'xinc-del': askConfirm({ t: 'Eliminare questa entrata?', yes: () => { S.extraIncome = S.extraIncome.filter(x => x.id !== D.id); save(); closeModal(); render(); } }); break;
     case 'bal-edit': balanceForm(); break;
     case 'calc': openCalc(); break;
     case 'dial': $('#dial').classList.toggle('open'); break;
@@ -1606,6 +1634,7 @@ document.addEventListener('click', e => {
       const data = { name, amount, freq: $('#f-freq').value, cat: $('#f-cat').value, cardId: $('#f-card').value, day, start: $('#f-start').value || ym(new Date()), months: Math.max(1, parseInt($('#f-months').value) || 1), end: $('#f-end').value || '', notes: $('#f-notes').value.trim() };
       if(data.freq === 'una'){ const dt = $('#f-date').value || todayStr(); Object.assign(data, { date: dt, start: dt.slice(0,7), day: Number(dt.slice(8,10)), time: $('#f-time').value || '', place: $('#f-place').value.trim() }); }
       if($('#acct-sw')) data.noAcc = accTogOff() || undefined;
+      if(data.freq !== 'una' && $('#f-auto')) data.manual = !$('#f-auto').checked || undefined;
       if(D.id){ const it = S.items.find(x => x.id === D.id), old = num(it.amount); Object.assign(it, data); const a = $('#f-active'); setActive(it, a ? a.checked : true); if(it.split && Math.abs(old - amount) > 0.004 && spRescale(it, old, amount)) setTimeout(() => toast('⚠️ Le quote degli altri superano il nuovo totale: apri la spesa e controllale', 5000), 1400); }
       else { S.items.push({ id: uid(), active: true, ...data }); attCommit(S.items[S.items.length - 1]); }
       save(); closeModal(); ANIM = 'u'; render(); celebrate(D.id ? '✏️' : '🔁', D.id ? 'Modificata' : 'Spesa fissa aggiunta', esc(name), D.id ? '' : eur(amount), { burst: !D.id, ms: 1300 }); break; }
@@ -1794,11 +1823,15 @@ function nextPayDate(){
 }
 function upcomingCharges(n){
   const t = new Date(); t.setHours(0,0,0,0); const out = [];
+  // spese "con la spunta" dei giorni scorsi non ancora spuntate: restano da pagare
+  const from = S.autoFrom || todayStr(), yd = dStr(new Date(t.getTime() - DAY));
+  if(from <= yd) for(const it of S.items){ if(isExtra(it) || !it.manual || it.active === false) continue; for(const o of fixDates(it, from, yd)) if(!(S.duePaid && S.duePaid[it.id + '|' + o.d])){ const d = new Date(o.d + 'T00:00:00'); out.push({ it, d, i: Math.round((d - t) / DAY), v: o.v }); } }
   for(let i = 0; i <= n; i++){
     const d = new Date(t.getFullYear(), t.getMonth(), t.getDate() + i), M = ym(d), last = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
     for(const it of S.items){
       if(isExtra(it) || it.active === false) continue;  // anche le settimanali, con la stessa regola del saldo
       if(Math.min(+it.day || 1, last) !== d.getDate()) continue;
+      if(i === 0 && !it.manual && dueTime(dStr(d))) continue;  // automatica: già scalata oggi alle 11
       const v = chargeIn(it, M); if(v && !(i === 0 && dueDone(it, d))) out.push({ it, d, i, v });
     }
   }
@@ -1817,12 +1850,12 @@ function budgetInfo(){
   let base, days, untilTxt, how, up = 0;
   if(useConto){
     days = Math.max(1, Math.round((pay - t) / DAY));
-    up = upcomingCharges(days - 1).filter(u => u.i >= 1).reduce((s,u) => s + u.v, 0);
+    up = upcomingCharges(days - 1).filter(u => u.i >= 1 || !fixHits(u.it, dStr(u.d))).reduce((s,u) => s + u.v, 0);  // metto da parte anche quelle di oggi non ancora scalate
     base = est - up; how = 'conto'; untilTxt = `fino al${incType() === 'pag' ? 'la paghetta' : 'lo stipendio'} ${delD(pay)}`;
   } else if(useSoldi){
     // niente stipendio: i soldi che hai, tolte le fisse dei prossimi 30 giorni, divisi per 30 giorni
     days = 30;
-    up = upcomingCharges(29).filter(u => u.i >= 1).reduce((s,u) => s + u.v, 0);
+    up = upcomingCharges(29).filter(u => u.i >= 1 || !fixHits(u.it, dStr(u.d))).reduce((s,u) => s + u.v, 0);
     base = est - up; how = 'soldi'; untilTxt = 'per farli durare un mese';
   } else {
     const last = new Date(t.getFullYear(), t.getMonth() + 1, 0);
@@ -1862,13 +1895,14 @@ function aiBanner(){
     <div class="grow"><div class="xs mut">🤖 Spiccio · ${txt}</div><b style="font-size:17px">${B.left < 0 ? `Oggi hai sforato di <span style="color:var(--red)">${eur(-B.left)}</span>` : `Oggi puoi spendere <span style="color:var(--a1)">${eur(B.left)}</span>`}</b><div class="xs mut">${eur(Math.max(0, B.perDay))} al giorno ${B.untilTxt}</div></div>
     <span class="mut" style="font-size:24px">›</span></button>`;
 }
-const whenTxt = (i, d) => i === 0 ? '<span class="pill soon">oggi</span>' : i === 1 ? '<span class="pill soon">domani</span>' : `tra ${i} giorni · ${WD[d.getDay()]} ${d.getDate()}`;
+const whenTxt = (i, d) => i < 0 ? `<span class="pill off">da pagare dal ${d.getDate()}</span>` : i === 0 ? '<span class="pill soon">oggi</span>' : i === 1 ? '<span class="pill soon">domani</span>' : `tra ${i} giorni · ${WD[d.getDay()]} ${d.getDate()}`;
 function upcomingCard(){
-  const U = upcomingCharges(7); if(!U.length) return '';
+  const U = upcomingCharges(7), I = upcomingIn(7); if(!U.length && !I.length) return '';
   const tot = U.reduce((s,u) => s + u.v, 0);
   return `<div class="card" id="t-up"><div class="row between"><b><span class="bell">🔔</span> In arrivo nei prossimi 7 giorni</b><b>${eur(tot)}</b></div>
-    ${U.slice(0, 4).map(u => `<div class="item uprow" style="padding:9px 0"><button class="upmain" data-edit="${u.it.id}"><div class="ico" style="width:36px;height:36px;font-size:18px;border-radius:11px">${cat(u.it.cat)[1]}</div><div class="grow"><b class="sm">${esc(u.it.name)}</b><div class="xs mut" style="margin-top:2px">${whenTxt(u.i, u.d)}${u.i === 0 ? ' · già pagato? tocca ✓' : ''}</div></div><div class="price sm">${eur(u.v)}</div></button>${u.i === 0 ? `<button class="tick duetick" data-act="due-paid" data-id="${u.it.id}" aria-label="L'ho già pagato"></button>` : ''}</div>`).join('')}
-    ${U.length > 4 ? `<div class="xs mut" style="margin-top:4px">+ altre ${U.length - 4}</div>` : ''}</div>`;
+    ${U.slice(0, 4).map(u => `<div class="item uprow" style="padding:9px 0"><button class="upmain" data-edit="${u.it.id}"><div class="ico" style="width:36px;height:36px;font-size:18px;border-radius:11px">${cat(u.it.cat)[1]}</div><div class="grow"><b class="sm">${esc(u.it.name)}</b><div class="xs mut" style="margin-top:2px">${whenTxt(u.i, u.d)}${u.it.manual ? (u.i <= 0 ? ' · pagato? tocca ✓' : ' · con la spunta') : u.i === 0 ? ' · ⚡ scende da solo alle 11' : ' · ⚡ automatico'}</div></div><div class="price sm">${eur(u.v)}</div></button>${u.i <= 0 ? `<button class="tick duetick" data-act="due-paid" data-id="${u.it.id}" data-d="${dStr(u.d)}" aria-label="L'ho già pagato"></button>` : ''}</div>`).join('')}
+    ${U.length > 4 ? `<div class="xs mut" style="margin-top:4px">+ altre ${U.length - 4}</div>` : ''}
+    ${I.slice(0, 4).map(u => `<div class="item uprow" style="padding:9px 0"><button class="upmain" data-act="${u.r.type === 'in' ? 'ri-edit' : 'mv-edit'}" data-id="${u.r.id}"><div class="ico" style="width:36px;height:36px;font-size:18px;border-radius:11px">${u.r.type === 'in' ? '📥' : '🔁'}</div><div class="grow"><b class="sm">${esc(u.r.type === 'in' ? u.r.name : recurName(u.r).slice(2))}</b><div class="xs mut" style="margin-top:2px">${u.i < 0 ? `<span class="pill off">dal ${u.d.getDate()}</span>` : whenTxt(u.i, u.d)}${u.r.manual ? (u.i <= 0 ? ` · ${u.r.type === 'in' ? 'arrivati' : 'fatto'}? tocca ✓` : ' · con la spunta') : u.i === 0 ? ' · ⚡ alle 11' : ' · ⚡ automatico'}</div></div><div class="price sm" style="color:${u.r.type === 'in' ? 'var(--a1)' : 'var(--txt)'}">${u.r.type === 'in' ? '+' : ''}${eur(u.v)}</div></button>${u.i <= 0 ? `<button class="tick duetick" data-act="due-paid" data-id="${u.r.id}" data-d="${dStr(u.d)}" aria-label="Fatto"></button>` : ''}</div>`).join('')}</div>`;
 }
 function monthsChartBody(sel){
   const cur = ym(new Date()), since = S.since || cur;
@@ -2100,7 +2134,7 @@ function aiNews(){
 function aiUpcoming(){
   const U = upcomingCharges(7);
   if(!U.length) return aiSay('🔔 Nei prossimi 7 giorni non si rinnova niente. 😌<div class="xs mut" style="margin-top:6px">Vedo solo le spese fisse con il giorno dell\'addebito impostato.</div>');
-  aiSay(`<b>🔔 Nei prossimi 7 giorni</b>${U.map(u => `<div class="ln" style="margin-top:8px"><span>${cat(u.it.cat)[1]} ${esc(u.it.name)} <span class="xs mut">· ${u.i === 0 ? 'oggi' : u.i === 1 ? 'domani' : WD[u.d.getDay()] + ' ' + u.d.getDate()}</span></span><b>${eur(u.v)}</b></div>`).join('')}
+  aiSay(`<b>🔔 Nei prossimi 7 giorni</b>${U.map(u => `<div class="ln" style="margin-top:8px"><span>${cat(u.it.cat)[1]} ${esc(u.it.name)} <span class="xs mut">· ${u.i < 0 ? 'da pagare dal ' + u.d.getDate() : u.i === 0 ? 'oggi' : u.i === 1 ? 'domani' : WD[u.d.getDay()] + ' ' + u.d.getDate()}</span></span><b>${eur(u.v)}</b></div>`).join('')}
     <div class="ln" style="margin-top:10px;padding-top:8px;border-top:1px solid var(--line)"><span>Totale</span><b>${eur(U.reduce((s,u) => s + u.v, 0))}</b></div>`);
 }
 function aiGoal(){
@@ -2549,6 +2583,21 @@ function depositForm(gid){
 /* ---------- pagina Spese: filtri chiari ---------- */
 let listCat = 'all', listQ = '';
 const cardMatch = it => listFilter === 'all' || (it.cardId || '') === (listFilter === 'none' ? '' : listFilter);
+// 📥 Spese → Ricevuti: entrate fisse e soldi ricevuti, con chi te li ha dati, quando arrivano e quando li hai segnati
+function receivedHtml(){
+  const R = (S.recur || []).filter(r => r.type === 'in'), X = (S.extraIncome || []).slice().sort((a, b) => String(b.date).localeCompare(String(a.date)));
+  const t = todayStr(), fd = d => String(d).split('-').reverse().join('/'), seg = x => { const c = createdAt(x); return c ? ' · segnati il ' + new Date(c).toLocaleDateString('it-IT', { day: '2-digit', month: '2-digit' }) : ''; };
+  const M = ym(new Date()), monthTot = X.filter(x => String(x.date).slice(0, 7) === M && x.date <= t).reduce((s, x) => s + num(x.amount), 0);
+  return `<div class="card"><div class="row between"><b>📥 Entrate fisse</b><button class="btn sm" data-act="ri-new">＋ Aggiungi</button></div>
+    ${R.length ? R.map(r => `<button class="item" data-act="ri-edit" data-id="${r.id}"><div class="ico">📥</div><div class="grow"><b class="sm">${esc(r.name)}</b><div class="xs mut">ogni mese il ${r.day} · su ${accName(moneyKey(r.to) || 'bank')} · ${r.manual ? 'con la spunta' : '⚡ automatica'}${r.start > t ? ' · dal ' + fd(r.start) : ''}</div></div><div class="price" style="color:var(--a1)">+${eur(num(r.amount))}</div></button>`).join('')
+      : '<div class="xs mut" style="margin-top:8px;line-height:1.45">Soldi che arrivano ogni mese in un giorno preciso: lo stipendio, quelli che ti manda qualcuno, un affitto… Li aggiungo al conto solo da quel giorno.</div>'}
+  </div>
+  <div class="card"><div class="row between"><b>🎁 Soldi ricevuti</b><button class="btn sm" data-act="xinc-new">＋ Aggiungi</button></div>
+    ${monthTot ? `<div class="xs mut" style="margin-top:4px">Questo mese: <b style="color:var(--a1)">+${eur(monthTot)}</b></div>` : ''}
+    ${X.length ? X.map(x => `<button class="item" data-act="xinc-edit" data-id="${x.id}"><div class="ico">🎁</div><div class="grow"><b class="sm">${esc(x.note || 'Soldi in più')}</b><div class="xs mut">${x.date > t ? '<span class="pill soon">arrivano il ' + fd(x.date) + '</span>' : fd(x.date)} · su ${accName(xTo(x) || 'bank')}${seg(x)}</div></div><div class="price" style="color:var(--a1)">+${eur(num(x.amount))}</div></button>`).join('')
+      : '<div class="xs mut" style="margin-top:8px">Regali, rimborsi, soldi che qualcuno ti ha mandato una volta.</div>'}
+  </div>`;
+}
 const kindMatch = it => listKind === 'all' || (listKind === 'extra') === isExtra(it);
 function listBody(){
   const M = ym(new Date()), q = listQ.trim().toLowerCase();
@@ -2607,11 +2656,13 @@ function vList(){
   const pool = S.items.filter(it => kindMatch(it) && cardMatch(it));
   const n = id => pool.filter(it => (it.cat || 'altro') === id).length;
   const tab = (k, l, sub) => `<button class="${listKind === k ? 'on' : ''}" data-kind="${k}">${l}<span class="seg-sub">${sub}</span></button>`;
+  if(listKind === 'in') return `<h1>Spese</h1><p class="mut sm" style="margin:4px 0 12px">Soldi che ti arrivano: tocca per modificarli</p>
+  <div class="seg" id="t-kind" style="margin-bottom:12px">${tab('all', 'Tutte', 'tutto insieme')}${tab('extra', '🛍️ Acquisti', 'bar, negozi…')}${tab('fixed', '🔁 Fisse', 'abbonamenti, bollette')}${tab('in', '📥 Ricevuti', 'soldi arrivati')}</div>${receivedHtml()}`;
   const cardSel = [['all', '💳 Tutte le carte'], ...S.cards.map(c => [c.id, '💳 ' + c.name]), ['__pos', '💳 Carta / bancomat'], ['__cash', '💵 Contanti'], ['none', '❔ Non specificato']];
   return `
   <h1>Spese</h1>
   <p class="mut sm" style="margin:4px 0 12px">Tocca una spesa per modificarla · scorrila verso sinistra per eliminarla</p>
-  ${listCat === '__fuel' ? '' : `<div class="seg" id="t-kind" style="margin-bottom:12px">${tab('all', 'Tutte', 'tutto insieme')}${tab('extra', '🛍️ Acquisti', 'bar, negozi…')}${tab('fixed', '🔁 Fisse', 'abbonamenti, bollette')}</div>`}
+  ${listCat === '__fuel' ? '' : `<div class="seg" id="t-kind" style="margin-bottom:12px">${tab('all', 'Tutte', 'tutto insieme')}${tab('extra', '🛍️ Acquisti', 'bar, negozi…')}${tab('fixed', '🔁 Fisse', 'abbonamenti, bollette')}${tab('in', '📥 Ricevuti', 'soldi arrivati')}</div>`}
   <div class="chips catchips">
     <button class="chip ${listCat === 'all' ? 'on' : ''}" data-act="lcat" data-id="all">Tutte le categorie <span class="cnt">${pool.length}</span></button>
     <button class="chip fuelchip ${listCat === '__fuel' ? 'on' : ''}" data-act="lcat" data-id="__fuel">⛽ Benzina <span class="cnt">${fuelList().length}</span></button>
@@ -2996,6 +3047,7 @@ function v2Action(act, D, t){
       (S.withdrawals = S.withdrawals || []).push({ id: uid(), date: $('#w-date').value || todayStr(), amount: v, ...($('#w-from') && $('#w-from').value ? { from: $('#w-from').value } : {}) }); save(); closeModal(); ANIM = 'u'; render(); celebrate('🏧', 'Prelievo segnato', 'dalla banca ai contanti', eur(v), { burst: false, ms: 1500 }); return true; }
     case 'inc-type': { const box = t.closest('.ityp'); if(!box) return true; box.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === t)); const sc = t.closest('.modal') || document; sc.querySelectorAll('.it-sec').forEach(x => x.classList.toggle('show', x.dataset.for.split(' ').includes(D.id))); const f = sc.querySelector('.it-sec.show input'); if(f && !/var|none/.test(D.id)) setTimeout(() => f.focus(), 150); return true; }
     case 'tour-pick': tourPick(); return true;
+    case 'tour-all': tourStart(TOUR_T.filter(tp => !tpHidden(tp)).map(tp => tp.id)); return true;  // primo avvio: tutto il giro, senza scegliere
     case 'tour-go': { const ids = TOUR_T.filter(tp => TP_SEL.has(tp.id)).map(tp => tp.id); if(!ids.length){ toast('Scegli almeno un argomento 🙂'); return true; } tourStart(ids); return true; }
     case 'tp-toggle': { if(TP_SEL.has(D.id)) TP_SEL.delete(D.id); else TP_SEL.add(D.id); t.classList.toggle('on', TP_SEL.has(D.id)); const g = $('#tp-go'); if(g) g.textContent = tpLabel(); return true; }
     case 'tp-all': { TOUR_T.forEach(tp => { if(D.id === '1') TP_SEL.add(tp.id); else TP_SEL.delete(tp.id); }); document.querySelectorAll('[data-act="tp-toggle"]').forEach(x => x.classList.toggle('on', TP_SEL.has(x.dataset.id))); const g = $('#tp-go'); if(g) g.textContent = tpLabel(); return true; }
@@ -3258,18 +3310,193 @@ function splitAction(act, D, t){
 let DUE_UNDO = null;
 const dueKey = (it, d) => it.id + '|' + dStr(d);
 const dueDone = (it, d) => !!(S.duePaid && S.duePaid[dueKey(it, d)]);
+/* ---------- ⚡ movimenti automatici: scattano il giorno stabilito alle 11, poi quando apri l'app ti chiedo se sono giusti ---------- */
+const AUTO_H = 11;
+const dueTime = d => { const t = todayStr(); return d < t || (d === t && new Date().getHours() >= AUTO_H); };
+const autoNo = k => !!(S.autoAns && S.autoAns[k] === 'no');
+// una spesa fissa scende dal conto in automatico (dal giorno dell'addebito alle 11, se non hai detto «No») oppure solo quando la spunti
+function fixHits(it, d){ const k = it.id + '|' + d, paid = !!(S.duePaid && S.duePaid[k]); return it.manual ? paid : (paid || dueTime(d)) && !autoNo(k); }
+// i giorni di addebito di una voce fissa tra due date (comprese)
+function fixDates(it, from, to){
+  const out = [];
+  for(let M = from.slice(0, 7); ymIdx(M) <= ymIdx(to.slice(0, 7)); M = addM(M, 1)){
+    const last = new Date(ymParse(M).y, ymParse(M).m, 0).getDate(), d = `${M}-${pad(Math.min(+it.day || 1, last))}`, v = chargeIn(it, M);
+    if(d >= from && d <= to && v) out.push({ d, v });
+  }
+  return out;
+}
+const AUTO_SRC = [() => {  // spese fisse automatiche già scattate e non ancora confermate
+  const out = [], from = S.autoFrom || todayStr(), to = todayStr();
+  for(const it of S.items){
+    if(isExtra(it) || it.manual || it.active === false) continue;
+    for(const o of fixDates(it, from, to)){ const k = it.id + '|' + o.d; if(dueTime(o.d) && !(S.autoAns && S.autoAns[k]) && !(S.duePaid && S.duePaid[k])) out.push({ k, d: o.d, v: -o.v, name: it.name, e: cat(it.cat)[1], acc: accKeyOf(it) || 'bank' }); }
+  }
+  return out;
+}];
+const autoPending = () => AUTO_SRC.flatMap(f => f()).sort((a, b) => a.d.localeCompare(b.d));
+let AUTO_TRY = 0, AUTO_T = 0;
+function autoAsk(){
+  clearTimeout(AUTO_T);  // una sola attesa alla volta, così la finestra non compare due volte
+  if(TOUR || document.getElementById('splash') || $('#modal') || RESTORING){ if(AUTO_TRY++ < 30) AUTO_T = setTimeout(autoAsk, 2500); return; }
+  AUTO_TRY = 0;
+  const L = autoPending(); if(!L.length) return;
+  const fd = d => { const x = new Date(d + 'T12:00:00'); return `${WD[x.getDay()]} ${x.getDate()} ${MESI[x.getMonth()].slice(0, 3).toLowerCase()}`; };
+  openModal(`<div style="text-align:center"><div class="cf-ico" style="background:rgba(25,227,161,.13)">⚡</div><h3 style="font-size:20px;margin-top:12px">${L.length === 1 ? 'Movimento automatico' : 'Movimenti automatici'}</h3>
+    <div class="sm mut" style="margin-top:6px;line-height:1.45">Li ho registrati da solo. ${L.length === 1 ? 'È giusto?' : 'Sono giusti?'} Se tocchi «No» non lo conto.</div></div>
+    <div id="auto-list" style="margin-top:10px">${L.map(x => `<div class="autorow"><div class="ico">${x.e}</div><div class="grow"><b class="sm">${esc(x.name)}</b><div class="xs mut">${fd(x.d)} · ${x.where || accName(x.acc)}</div><b class="sm" style="color:${x.v >= 0 ? 'var(--a1)' : 'var(--txt)'}">${x.v >= 0 ? '+' : '−'}${eur(Math.abs(x.v))}</b></div>
+      <button class="btn sm" data-act="auto-ans" data-k="${esc(x.k)}" data-v="ok">Sì</button><button class="btn sm danger" data-act="auto-ans" data-k="${esc(x.k)}" data-v="no">No</button></div>`).join('')}</div>
+    <button class="btn pri full" style="margin-top:14px" data-act="auto-all">✅ ${L.length === 1 ? 'Sì, è giusto' : 'Sono tutti giusti'}</button>`);
+}
+/* ---------- 📥 entrate fisse e 🔁 trasferimenti tra conti ---------- */
+// S.recur: [{ id, type: 'in' (entrata fissa) | 'move' (trasferimento ogni mese), name, amount, day, to, from, start, manual }]
+// S.moves: [{ id, from, to, amount, date, note }] trasferimenti fatti una volta
+// conto di destinazione: 'bank', 'cash' (solo se conti i contanti), l'id di un altro conto; '' = conto che non esiste più
+function moneyKey(v){ if(!v || v === 'bank') return 'bank'; if(v === 'cash') return S.cash ? 'cash' : 'bank'; return accById(v) ? v : ''; }
+function accSel(id, sel){
+  const o = [['bank', accName('bank')], ...(S.cash ? [['cash', '💵 Contanti']] : []), ...accList().map(a => [a.id, (a.emoji || '🏦') + ' ' + esc(a.name)])];
+  return `<select id="${id}">${o.map(([v, l]) => `<option value="${v}" ${v === (sel || 'bank') ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
+}
+const autoToggle = (id, on, txt) => `<label class="row between" style="color:var(--txt);margin-top:14px;gap:12px"><span>⚡ In automatico<small class="xs mut" style="display:block;font-weight:400;margin-top:2px;line-height:1.35">${txt}</small></span><input type="checkbox" id="${id}" ${on ? 'checked' : ''} style="width:24px;height:24px;flex-shrink:0;-webkit-appearance:checkbox;appearance:auto;accent-color:var(--a1)"></label>`;
+// i giorni in cui scatta una voce ogni mese, tra due date (comprese), mai prima del suo inizio
+function recurDates(r, from, to){
+  const out = [], st = r.start || from, a = from > st ? from : st;
+  for(let M = a.slice(0, 7); ymIdx(M) <= ymIdx(to.slice(0, 7)); M = addM(M, 1)){
+    const last = new Date(ymParse(M).y, ymParse(M).m, 0).getDate(), d = `${M}-${pad(Math.min(+r.day || 1, last))}`;
+    if(d >= a && d <= to) out.push(d);
+  }
+  return out;
+}
+function recurHits(r, d){ const k = r.id + '|' + d, ok = !!(S.duePaid && S.duePaid[k]); return r.manual ? ok : (ok || dueTime(d)) && !autoNo(k); }
+const recurName = r => r.type === 'in' ? '📥 ' + r.name : `🔁 ${accName(moneyKey(r.from) || 'bank')} → ${accName(moneyKey(r.to) || 'bank')}`;
+// movimenti di un conto dovuti a entrate fisse e trasferimenti (dalla data del saldo a oggi)
+function recurMv(key, from, inRange){
+  const mv = [], to = todayStr(), tag = key === 'cash' ? { cash: 1 } : key !== 'bank' ? { acc: key } : {};
+  for(const r of S.recur || []) for(const d of recurDates(r, from, to)){
+    if(!recurHits(r, d) || !inRange(d)) continue;
+    const a = num(r.amount);
+    if(r.type === 'in' && moneyKey(r.to) === key) mv.push({ d, name: '📥 ' + r.name, v: a, ...tag });
+    if(r.type === 'move'){ if(moneyKey(r.from) === key) mv.push({ d, name: recurName(r), v: -a, ...tag }); if(moneyKey(r.to) === key) mv.push({ d, name: recurName(r), v: a, ...tag }); }
+  }
+  for(const m of S.moves || []){
+    if(!inRange(m.date, m)) continue;
+    const a = num(m.amount), nm = `🔁 ${accName(moneyKey(m.from) || 'bank')} → ${accName(moneyKey(m.to) || 'bank')}`;
+    if(moneyKey(m.from) === key) mv.push({ d: m.date, name: nm, v: -a, ...tag });
+    if(moneyKey(m.to) === key) mv.push({ d: m.date, name: nm, v: a, ...tag });
+  }
+  return mv;
+}
+// entrate fisse del mese M (per «Entrano»)
+function recurInIn(M){ return (S.recur || []).filter(r => r.type === 'in' && recurDates(r, M + '-01', M + '-31').length).reduce((s, r) => s + num(r.amount), 0); }
+// prossimi giorni: entrate e trasferimenti in arrivo (e quelli con la spunta non ancora spuntati)
+function upcomingIn(n){
+  const t = new Date(); t.setHours(0, 0, 0, 0); const out = [], from = dStr(new Date(t.getTime() - 31 * DAY)), to = dStr(new Date(t.getTime() + n * DAY));
+  for(const r of S.recur || []) for(const d of recurDates(r, from > (S.autoFrom || from) ? from : (S.autoFrom || from), to)){
+    const dd = new Date(d + 'T00:00:00'), i = Math.round((dd - t) / DAY);
+    if(i < 0 && !r.manual) continue;               // automatiche dei giorni scorsi: già contate
+    if(i <= 0 && recurHits(r, d)) continue;        // già arrivate / già spuntate
+    out.push({ r, d: dd, i, v: num(r.amount) });
+  }
+  return out.sort((a, b) => a.d - b.d);
+}
+AUTO_SRC.push(() => {  // entrate fisse e trasferimenti automatici già scattati e non ancora confermati
+  const out = [], from = S.autoFrom || todayStr(), to = todayStr();
+  for(const r of S.recur || []){
+    if(r.manual) continue;
+    for(const d of recurDates(r, from, to)){ const k = r.id + '|' + d; if(dueTime(d) && !(S.autoAns && S.autoAns[k]) && !(S.duePaid && S.duePaid[k])) out.push({ k, d, v: r.type === 'in' ? num(r.amount) : -num(r.amount), name: r.type === 'in' ? r.name : 'Trasferimento', e: r.type === 'in' ? '📥' : '🔁', where: r.type === 'in' ? 'arrivati su ' + accName(moneyKey(r.to) || 'bank') : recurName(r).slice(2) }); }
+  }
+  return out;
+});
+function incForm(id){
+  const r = id ? (S.recur || []).find(x => x.id === id) : null;
+  openModal(`<h3 style="font-size:20px">📥 Entrata fissa</h3>
+    <div class="xs mut" style="margin-top:4px;line-height:1.45">Soldi che ti arrivano ogni mese in un giorno preciso: uno stipendio, quelli che ti manda qualcuno, un affitto che incassi… Li aggiungo dal giorno stabilito, mai prima.</div>
+    <label>Da chi o per cosa</label><input id="ri-name" value="${r ? esc(r.name) : ''}" placeholder="Es. Giuseppe, stipendio, affitto" maxlength="40">
+    <div class="inline"><div><label>Quanto (€)</label><input id="ri-amt" inputmode="decimal" value="${r ? esc(String(r.amount).replace('.', ',')) : ''}" placeholder="Es. 600"></div><div><label>Giorno del mese</label><input id="ri-day" inputmode="numeric" value="${r ? r.day : ''}" placeholder="Es. 5"></div></div>
+    <div class="inline"><div><label>Dove arrivano</label>${accSel('ri-to', r ? r.to : 'bank')}</div><div><label>A partire dal</label><input id="ri-start" type="date" value="${r ? r.start : todayStr()}"></div></div>
+    ${autoToggle('ri-auto', r ? !r.manual : true, 'Il giorno stabilito alle 11 li aggiungo da solo e quando apri l\'app ti chiedo se sono arrivati. Spento: li aggiungo solo quando metti la spunta in «In arrivo».')}
+    <button class="btn pri full" style="margin-top:16px" data-act="ri-save" data-id="${id || ''}">Salva</button>
+    ${id ? `<button class="btn ghost danger sm full" style="margin-top:8px" data-act="rec-del" data-id="${id}">🗑️ Elimina entrata fissa</button>` : ''}`);
+  if(!r){ const n = $('#ri-name'); if(n) n.focus(); }
+}
+function moveForm(id){
+  const keys = ['bank', ...(S.cash ? ['cash'] : []), ...accList().map(a => a.id)];
+  if(keys.length < 2){ toast('Per trasferire soldi ti servono almeno due conti: tocca «＋ Aggiungi conto»', 3500); return; }
+  const r = id ? (S.recur || []).find(x => x.id === id) || (S.moves || []).find(x => x.id === id) : null, monthly = !!(r && r.type);
+  openModal(`<h3 style="font-size:20px">🔁 Trasferisci soldi</h3>
+    <div class="xs mut" style="margin-top:4px;line-height:1.45">Sposta soldi da un conto o una carta a un altro, per esempio dalla banca alla carta Hype. Il totale dei tuoi soldi non cambia.</div>
+    <div class="inline"><div><label>Da</label>${accSel('mv-from', r ? r.from : keys[0])}</div><div><label>A</label>${accSel('mv-to', r ? r.to : keys[keys.length - 1])}</div></div>
+    <label>Quanto (€)</label><input id="mv-amt" inputmode="decimal" value="${r ? esc(String(r.amount).replace('.', ',')) : ''}" placeholder="Es. 600">
+    <label>Quando</label><div class="seg" id="mv-rep"><button type="button" class="${monthly ? '' : 'on'}" data-act="mv-rep" data-v="once">Una volta</button><button type="button" class="${monthly ? 'on' : ''}" data-act="mv-rep" data-v="month">Ogni mese</button></div>
+    <div id="mv-once" ${monthly ? 'hidden' : ''}><label>Data</label><input id="mv-date" type="date" value="${r && !monthly ? r.date : todayStr()}"></div>
+    <div id="mv-month" ${monthly ? '' : 'hidden'}><div class="inline"><div><label>Giorno del mese</label><input id="mv-day" inputmode="numeric" value="${monthly ? r.day : ''}" placeholder="Es. 5"></div><div><label>A partire dal</label><input id="mv-start" type="date" value="${monthly ? r.start : todayStr()}"></div></div>
+      ${autoToggle('mv-auto', monthly ? !r.manual : true, 'Il giorno stabilito alle 11 sposto i soldi da solo e quando apri l\'app ti chiedo se è giusto. Spento: li sposto solo quando metti la spunta in «In arrivo».')}</div>
+    <label>Nota (facoltativa)</label><input id="mv-note" value="${r ? esc(r.note || r.name || '') : ''}" placeholder="Es. ricarica Hype" maxlength="40">
+    <button class="btn pri full" style="margin-top:16px" data-act="mv-save" data-id="${id || ''}">Salva</button>
+    ${id ? `<button class="btn ghost danger sm full" style="margin-top:8px" data-act="rec-del" data-id="${id}">🗑️ Elimina trasferimento</button>` : ''}`);
+}
+function recurCard(){
+  const R = S.recur || [], lim = dStr(new Date(Date.now() - 60 * DAY)), M = (S.moves || []).filter(m => m.date >= lim).sort((a, b) => b.date.localeCompare(a.date));
+  if(!R.length && !M.length) return '';
+  const fd = d => String(d).split('-').reverse().slice(0, 2).join('/');
+  return `<div class="card"><b>🔁 Entrate fisse e trasferimenti</b>
+    ${R.map(r => `<button class="item" data-act="${r.type === 'in' ? 'ri-edit' : 'mv-edit'}" data-id="${r.id}"><div class="ico">${r.type === 'in' ? '📥' : '🔁'}</div><div class="grow"><b class="sm">${esc(r.type === 'in' ? r.name : recurName(r).slice(2))}</b><div class="xs mut">ogni mese il ${r.day} · ${r.type === 'in' ? 'su ' + accName(moneyKey(r.to) || 'bank') : esc(r.note || r.name || 'trasferimento')} · ${r.manual ? 'con la spunta' : '⚡ automatico'}</div></div><div class="price" style="color:${r.type === 'in' ? 'var(--a1)' : 'var(--txt)'}">${r.type === 'in' ? '+' : ''}${eur(num(r.amount))}</div></button>`).join('')}
+    ${M.map(m => `<button class="item" data-act="mv-edit" data-id="${m.id}"><div class="ico">🔁</div><div class="grow"><b class="sm">${accName(moneyKey(m.from) || 'bank')} → ${accName(moneyKey(m.to) || 'bank')}</b><div class="xs mut">${fd(m.date)}${m.note ? ' · ' + esc(m.note) : ''}</div></div><div class="price">${eur(num(m.amount))}</div></button>`).join('')}
+  </div>`;
+}
+function recurAction(act, D, t){
+  switch(act){
+    case 'ri-new': incForm(); return true;
+    case 'ri-edit': incForm(D.id); return true;
+    case 'mv-new': moveForm(); return true;
+    case 'mv-edit': moveForm(D.id); return true;
+    case 'mv-rep': { const m = D.v === 'month'; document.querySelectorAll('#mv-rep button').forEach(b => b.classList.toggle('on', b === t)); $('#mv-once').hidden = m; $('#mv-month').hidden = !m; return true; }
+    case 'ri-save': {
+      const name = $('#ri-name').value.trim(), amount = num($('#ri-amt').value), day = parseInt($('#ri-day').value);
+      if(!name){ toast('Scrivi da chi arrivano o per cosa'); return true; }
+      if(badAmt(amount)) return true;
+      if(!(day >= 1 && day <= 31)){ toast('Scrivi il giorno del mese (da 1 a 31)'); return true; }
+      const v = { type: 'in', name, amount, day, to: $('#ri-to').value, start: $('#ri-start').value || todayStr(), manual: !$('#ri-auto').checked || undefined };
+      S.recur = S.recur || [];
+      const r = D.id && S.recur.find(x => x.id === D.id); if(r) Object.assign(r, v); else S.recur.push({ id: uid(), ...v });
+      save(); closeModal(); ANIM = 'u'; render(); celebrate('📥', D.id ? 'Entrata modificata' : 'Entrata fissa aggiunta', `${esc(name)} · ogni mese il ${day}`, eur(amount), { burst: !D.id, ms: 1500 }); return true;
+    }
+    case 'mv-save': {
+      const from = $('#mv-from').value, to = $('#mv-to').value, amount = num($('#mv-amt').value), note = $('#mv-note').value.trim(), m = $('#mv-month') && !$('#mv-month').hidden;
+      if(from === to){ toast('Scegli due conti diversi'); return true; }
+      if(badAmt(amount)) return true;
+      S.recur = S.recur || []; S.moves = S.moves || [];
+      S.recur = S.recur.filter(x => x.id !== D.id); S.moves = S.moves.filter(x => x.id !== D.id);  // se cambi da «una volta» a «ogni mese» (o viceversa)
+      const id = D.id || uid();
+      if(m){
+        const day = parseInt($('#mv-day').value); if(!(day >= 1 && day <= 31)){ toast('Scrivi il giorno del mese (da 1 a 31)'); return true; }
+        S.recur.push({ id, type: 'move', name: note, note, from, to, amount, day, start: $('#mv-start').value || todayStr(), manual: !$('#mv-auto').checked || undefined });
+      } else S.moves.push({ id, from, to, amount, date: $('#mv-date').value || todayStr(), note });
+      save(); closeModal(); ANIM = 'u'; render(); celebrate('🔁', 'Trasferimento salvato', `${accName(moneyKey(from) || 'bank')} → ${accName(moneyKey(to) || 'bank')}${m ? '<br>ogni mese' : ''}`, eur(amount), { burst: false, ms: 1500 }); return true;
+    }
+    case 'rec-del': askConfirm({ t: 'Eliminare?', s: 'I movimenti già passati non contano più nel saldo.', yes: () => { S.recur = (S.recur || []).filter(x => x.id !== D.id); S.moves = (S.moves || []).filter(x => x.id !== D.id); save(); render(); } }); return true;
+  }
+  return false;
+}
 function dueAction(act, D, t){
+  if(act === 'auto-ans' || act === 'auto-all'){
+    S.autoAns = S.autoAns || {};
+    const rows = act === 'auto-all' ? [...document.querySelectorAll('#auto-list .autorow:not(.done)')] : [t.closest('.autorow')];
+    rows.forEach(r => { if(!r) return; const b = r.querySelector('[data-k]'), v = act === 'auto-all' ? 'ok' : D.v; S.autoAns[b.dataset.k] = v; r.classList.add('done', v); });
+    save();
+    if(!document.querySelector('#auto-list .autorow:not(.done)')) setTimeout(() => { closeModal(); ANIM = ''; render(); }, act === 'auto-all' ? 150 : 500);
+    return true;
+  }
   if(act === 'due-paid'){
-    const it = S.items.find(x => x.id === D.id); if(!it) return true;
+    const it = S.items.find(x => x.id === D.id) || (S.recur || []).find(x => x.id === D.id); if(!it) return true;
     S.duePaid = S.duePaid || {};
-    const lim = dStr(new Date(Date.now() - 60 * DAY));
+    const lim = dStr(new Date(Date.now() - 400 * DAY));
     for(const k of Object.keys(S.duePaid)) if(String(k.split('|')[1]) < lim) delete S.duePaid[k];
-    const k = dueKey(it, new Date()); S.duePaid[k] = Date.now(); DUE_UNDO = k; save();
+    const k = D.d ? it.id + '|' + D.d : dueKey(it, new Date()); S.duePaid[k] = Date.now(); DUE_UNDO = k; save();
     t.classList.add('on'); t.textContent = '✓';
     const row = t.closest('.uprow');
     setTimeout(() => { if(row){ row.style.height = row.offsetHeight + 'px'; void row.offsetWidth; row.classList.add('gone'); } }, 380);
     setTimeout(() => { ANIM = ''; render(); }, 720);
-    toast(`✅ «${esc(it.name)}» pagato, lo tolgo da «In arrivo» <button class="undo" data-act="due-undo">Annulla</button>`, 4500);
+    toast(`✅ «${esc(it.type === 'move' ? 'Trasferimento' : it.name)}» ${it.type === 'in' ? 'arrivato' : it.type === 'move' ? 'fatto' : 'pagato'}, lo tolgo da «In arrivo» <button class="undo" data-act="due-undo">Annulla</button>`, 4500);
     return true;
   }
   if(act === 'due-undo'){
@@ -3709,11 +3936,12 @@ function accInfo(a){
       if(accKeyOf(it) !== a.id) continue;
       if(isExtra(it)){ const d = it.date || (it.start + '-' + pad(it.day || 1)); if(String(d).slice(0,7) === M && inRange(d, it)) mv.push({ d, name: it.name, v: -num(it.amount), acc: a.id }); continue; }
       const c = chargeIn(it, M); if(!c) continue;
-      const d = `${M}-${pad(Math.min(+it.day || 1, last))}`; if(inRange(d)) mv.push({ d, name: it.name, v: -c, acc: a.id });
+      const d = `${M}-${pad(Math.min(+it.day || 1, last))}`; if(inRange(d) && fixHits(it, d)) mv.push({ d, name: it.name, v: -c, acc: a.id });
     }
   }
   for(const w of S.withdrawals || []) if(w.from === a.id && inRange(w.date, w)) mv.push({ d: w.date, name: '🏧 Prelievo (in contanti)', v: -num(w.amount), acc: a.id });
   for(const x of S.extraIncome || []) if(xTo(x) === a.id && inRange(x.date, x)) mv.push({ d: x.date, name: '🎁 ' + (x.note || 'Soldi in più'), v: num(x.amount), acc: a.id });
+  mv.push(...recurMv(a.id, from, inRange));
   mv.sort((p, q) => q.d.localeCompare(p.d));
   return { a, mv, est: num(a.amount) + mv.reduce((s, m) => s + m.v, 0) };
 }
@@ -3956,6 +4184,14 @@ function accAction(act, D, t){
 /* ---------- ATTENZIONE: le novità dopo un aggiornamento ---------- */
 // per una nuova versione: aggiungi in cima un elemento con v più alto
 const NEWS = [
+  { v: 7, items: [
+    ['🔁', 'Trasferire soldi tra conti', 'Nella scheda <b>Conto</b> tocca «🔁 Trasferisci soldi tra conti»: una volta sola o ogni mese in un giorno preciso (es. il 5 dalla banca a Hype).'],
+    ['📥', 'Entrate fisse', 'Soldi che arrivano ogni mese in un giorno preciso (es. 600 € il 5 e 600 € il 10): <b>＋ → Aggiungi altro → 📥 Entrata fissa</b>. Li aggiungo solo da quel giorno, non prima.'],
+    ['🎁', 'Soldi ricevuti', 'In <b>Spese → 📥 Ricevuti</b> vedi e modifichi tutti i soldi ricevuti: chi te li ha dati, quando arrivano e quando li hai segnati.'],
+    ['⚡', 'Pagamenti automatici o con la spunta', 'In ogni spesa fissa scegli se toglierla in automatico (il giorno stesso alle 11, poi ti chiedo conferma quando apri l\'app) oppure solo quando metti la spunta.'],
+    ['💶', 'Stipendio e bonus', 'Nel Riepilogo vedi quanto entra al mese e all\'anno con i numeri precisi: solo stipendio e stipendio con il bonus.'],
+    ['🎓', 'Tutorial con «← Indietro»', 'Se vai avanti per sbaglio puoi tornare al passo prima. Al primo avvio il giro parte subito, senza scegliere gli argomenti.'],
+    ['🛠️', 'Correzioni', 'Importi con il punto delle migliaia (2.350,00), salvataggi e backup più sicuri, spese fisse senza giorno, data giusta dei pagamenti Wallet e altre piccole cose.'] ]},
   { v: 6, items: [
     ['🧩', 'Sposta i riquadri del Conto', 'Nella scheda <b>Conto</b> tieni premuto un riquadro (banca, contanti, Hype…) e trascinalo dove vuoi. Se uno resta da solo si allarga e va al centro, così non restano buchi.'],
     ['⭐', '«In banca» e la carta predefinita', 'Nel riquadro <b>In banca</b> ora c\'è scritto quale carta usa quel conto: la tua carta ⭐ predefinita. La cambi in <b>Carte</b> con «☆ Rendi predefinita».'] ]},
@@ -4002,7 +4238,7 @@ const TOUR_T = [
     { tab: 'home', sel: '#t-month', t: 'Il mese', x: 'Qui vedi il mese che stai guardando. Con ‹ e › vai avanti e indietro.' },
     { tab: 'home', sel: '#app .ai-banner', t: 'Quanto puoi spendere oggi', x: 'Spiccio fa i conti per te e ti dice quanto puoi spendere oggi senza andare in rosso. Toccalo per fargli una domanda.' },
     { tab: 'home', sel: '#t-up', t: 'In arrivo', x: 'Le spese dei prossimi 7 giorni (abbonamenti, bollette, rate), così non ti prendono di sorpresa. Quella di oggi l\'hai già pagata? Tocca la spunta ✓ a destra e sparisce.' },
-    { tab: 'home', sel: '#t-money', t: 'Entrate e uscite', x: 'Quanto entra, quanto esce e quanto ti resta questo mese. Con ✏️ cambi le entrate.' },
+    { tab: 'home', sel: '#t-money', t: 'Entrate e uscite', x: 'Quanto entra, quanto esce e quanto ti resta questo mese. Sotto vedi quanto entra al mese e all\'anno, con i numeri precisi: solo stipendio e, se hai un bonus, con il bonus. Con ✏️ cambi le entrate.' },
     { tab: 'home', sel: '#t-acc', t: 'I dettagli a tendina', x: 'Più in basso ci sono i dettagli: per carta, per categoria, rate, grafico… Tocca una tendina per aprirla e ritoccala per chiuderla.' },
     { sel: '#nav', t: 'Cambiare scheda', x: 'Tocca le schede qui sotto, oppure scorri col dito a destra e a sinistra sullo schermo, come su Instagram.' }]},
   { id: 'add', e: '➕', t: 'Segnare una spesa', d: 'Il tasto ＋ e cosa c\'è dentro', steps: [
@@ -4019,7 +4255,7 @@ const TOUR_T = [
     { big: '🧾', t: 'Leggo tutto io', x: 'Trovo importo, data, ora, negozio, luogo e carta. Se sullo scontrino c\'è scritto contanti metto «contanti»; se la carta non si capisce metto la tua ⭐ carta predefinita. Se manca l\'ora, «non specificato».' },
     { big: '✅', t: 'Controlla e salva', x: 'Prima di salvare dai un\'occhiata: se qualcosa non va lo correggi al volo. La foto resta sul telefono e non la vede nessuno.' }]},
   { id: 'list', e: '🧾', t: 'Spese e filtri', d: 'Trovare, modificare ed eliminare', steps: [
-    { tab: 'list', prep: () => { listKind = 'all'; listCat = 'all'; listQ = ''; listFilter = 'all'; }, sel: '#t-kind', t: 'Cosa vuoi vedere', x: 'Tutte le spese insieme, solo gli acquisti (bar, negozi…) o solo le fisse (abbonamenti, bollette).' },
+    { tab: 'list', prep: () => { listKind = 'all'; listCat = 'all'; listQ = ''; listFilter = 'all'; }, sel: '#t-kind', t: 'Cosa vuoi vedere', x: 'Tutte le spese insieme, solo gli acquisti (bar, negozi…), solo le fisse (abbonamenti, bollette) o i soldi che hai ricevuto.' },
     { tab: 'list', sel: '#app .catchips', t: 'Filtra per categoria', x: 'Tocca una categoria per vedere solo quella, es. 💡 Bollette o 🚗 Auto. Il numero dice quante spese ci sono.' },
     { tab: 'list', sel: '#t-search', t: 'Cerca', x: 'Cerca per nome (es. «Netflix») oppure scegli una carta o i contanti.' },
     { tab: 'list', sel: () => firstRow('#lst .item[data-edit]'), demo: 'swipe', t: 'Modifica o elimina', x: 'Tocca una spesa per modificarla o duplicarla. Per eliminarla scorrila verso sinistra: ti chiedo sempre «Sei sicuro?».' },
@@ -4028,7 +4264,12 @@ const TOUR_T = [
     { tab: 'list', prep: () => { listKind = 'fixed'; listCat = 'all'; listQ = ''; listFilter = 'all'; }, sel: '#t-group', t: 'Raggruppa', x: 'Le spese fisse le raggruppi per categoria, carta, ogni quanto si pagano o data.' },
     { tab: 'list', prep: () => { listKind = 'fixed'; listGroup = 'date'; }, sel: '#t-sort', t: 'Mettile in ordine', x: 'Con «Data» scegli tu l\'ordine: le più recenti, le meno recenti o per giorno del mese, dal 1 al 31.' },
     { tab: 'list', sel: () => firstRow('#lst .item[data-edit]'), t: 'Giorno e inizio', x: 'Sotto ogni voce vedi il giorno dell\'addebito e da quando la paghi. Se parte più avanti c\'è scritto «⏳ inizia…».' },
-    { dial: 1, sel: '#dial [data-act="new"]', t: 'Aggiungerne una', x: 'Dal ＋ scegli «Aggiungi altro». Per le bollette c\'è già pronto «ogni 2 mesi».' }]},
+    { dial: 1, sel: '#dial [data-act="new"]', t: 'Aggiungerne una', x: 'Dal ＋ scegli «Aggiungi altro». Per le bollette c\'è già pronto «ogni 2 mesi».' },
+    { big: '⚡', t: 'Automatica o con la spunta', x: 'Dentro ogni spesa fissa scegli «⚡ Scala in automatico».<br><b>Acceso</b>: il giorno dell\'addebito alle 11 la tolgo da sola dal conto; quando apri l\'app ti chiedo «È giusto?» e se dici «No» non la conto.<br><b>Spento</b>: la tolgo solo quando metti la spunta ✓ in «In arrivo». Comodo per gli abbonamenti che potresti disdire.' }]},
+  { id: 'income', e: '📥', t: 'Entrate fisse e soldi ricevuti', d: 'Soldi che arrivano ogni mese o una volta', steps: [
+    { big: '📥', t: 'Entrate fisse', x: 'Soldi che ti arrivano ogni mese in un giorno preciso: lo stipendio, 600 € che qualcuno ti manda il 5, altri 600 € il 10… Tocca ＋ → «Aggiungi altro» → «📥 Entrata fissa». Li aggiungo al conto solo da quel giorno, mai prima.' },
+    { big: '⚡', t: 'Arrivano da sole', x: 'Con «⚡ In automatico» acceso li aggiungo io il giorno stabilito alle 11 e quando apri l\'app ti chiedo se sono arrivati. Spento: compaiono in «In arrivo» e li aggiungo quando metti la spunta ✓.' },
+    { tab: 'list', prep: () => { listKind = 'in'; listCat = 'all'; listQ = ''; listFilter = 'all'; }, sel: '#t-kind [data-kind="in"]', t: 'Soldi ricevuti', x: 'In Spese → «📥 Ricevuti» trovi le entrate fisse e tutti i soldi ricevuti: chi te li ha dati, quando arrivano e quando li hai segnati. Toccali per modificarli o eliminarli.' }]},
   { id: 'cards', e: '💳', t: 'Le carte', d: 'Aggiungere e usare le carte', steps: [
     { tab: 'cards', sel: () => { const b = document.querySelector('#app [data-act="card-edit"]'); return b && b.closest('.card'); }, t: 'Le tue carte', x: 'Ogni carta ha il suo colore e ti dice quanto addebita questo mese.' },
     { tab: 'cards', sel: '#app [data-act="card-new"]', t: 'Aggiungi una carta', x: 'Puoi averne quante vuoi. Basta un nome (es. «Hype», «PostePay»). Mai il numero intero: al massimo le ultime 4 cifre, così la riconosco sugli scontrini.' },
@@ -4040,6 +4281,7 @@ const TOUR_T = [
     { tab: 'conto', sel: '#t-cash', t: 'I contanti', x: 'Conta i soldi nel portafoglio e scrivili qui. Le spese pagate in contanti li fanno scendere da soli.' },
     { tab: 'conto', sel: '[data-act="acc-new"]', t: 'Altri conti', x: 'Hai più carte con soldi separati (es. Revolut, PostePay)? Tocca «＋ Aggiungi conto», scrivi quanto c\'è e scegli le carte che lo usano. Ogni conto ha il suo saldo e scende con le spese delle sue carte.' },
     { tab: 'conto', sel: '#t-pots', t: 'Sposta i riquadri', x: 'Tieni premuto un riquadro e trascinalo dove vuoi. Se uno resta da solo si allarga e va al centro, così non restano buchi.' },
+    { tab: 'conto', big: '🔁', t: 'Trasferire soldi', x: 'Con «🔁 Trasferisci soldi tra conti» sposti soldi da un conto o una carta all\'altro, per esempio dalla banca a Hype. Puoi farlo una volta o ogni mese in un giorno preciso: il totale dei tuoi soldi non cambia.' },
     { tab: 'conto', sel: '#t-conto', t: 'Tutti i tuoi soldi', x: 'In alto vedi il totale di banca, contanti e altri conti. Se prelevi al bancomat tocca 🏧: scegli da quale conto e sposto i soldi nei contanti.' },
     { tab: 'conto', big: '🎁', t: 'Soldi in più', x: 'Regali, rimborsi, cose vendute: tocca ＋ → «Aggiungi altro» → «🎁 Soldi in più» e scegli dove sono finiti (banca, un altro conto o contanti). Li aggiungo lì.' },
     { tab: 'conto', big: '🔄', t: 'Aggiorna ogni tanto', x: 'Sono stime che partono dal saldo che scrivi tu. Ogni tanto guarda l\'app della banca e tocca «🔄 Aggiorna». Le spese con una data prima dell\'aggiornamento le considero già comprese.' }]},
@@ -4083,7 +4325,7 @@ function tourPick(){
 }
 function tourOffer(){
   openModal(`<div style="text-align:center"><img src="resto-180.png" class="wel-logo" alt=""><h3 style="font-size:21px;margin-top:10px">Ti faccio fare un giro?</h3><div class="sm mut" style="margin-top:6px;line-height:1.45">In un minuto ti mostro come funziona Resto. Puoi saltare tutto quello che non ti interessa.</div></div>
-    <button class="btn pri full" style="margin-top:18px" data-act="tour-pick">🎓 Sì, fammi vedere</button>
+    <button class="btn pri full" style="margin-top:18px" data-act="tour-all">🎓 Sì, fammi vedere</button>
     <button class="btn ghost full sm" style="margin-top:6px" data-act="close-modal">No, grazie</button>`);
 }
 function tourStart(ids){
@@ -4109,7 +4351,7 @@ function tourShow(){
   if((st.tab && st.tab !== TAB) || st.prep){ if(st.tab) TAB = st.tab; ANIM = ''; render(); }
   if(st.dial){ const d = $('#dial'); if(d) d.classList.add('open'); }
   const el = tourEl(st);
-  if(st.sel && !el){ T.i++; if(T.i >= T.steps.length) return tourEnd(true); return tourShow(); }   // niente da mostrare: passo dopo
+  if(st.sel && !el){ T.i += T.dir < 0 ? -1 : 1; if(T.i < 0){ T.i = 0; T.dir = 1; } if(T.i >= T.steps.length) return tourEnd(true); return tourShow(); }   // niente da mostrare: passo dopo (o prima, se torni indietro)
   if(el && !st.dial && !el.closest('#nav,#dial')){
     if(st.top || el.closest('.topbar')) window.scrollTo(0, 0);
     else { const r = el.getBoundingClientRect(), want = r.height > innerHeight * .45 ? innerHeight * .1 : innerHeight * .2; window.scrollTo(0, Math.max(0, window.scrollY + r.top - want)); }
@@ -4131,7 +4373,8 @@ function tourPlace(st){
   card.innerHTML = `<div class="tour-in"><div class="row between" style="gap:8px"><span class="xs mut tour-crumb">${st.tp.e} ${esc(st.tp.t)} · ${st.k + 1}/${st.n}</span><button class="xbtn sm" data-tour="exit" aria-label="Esci dal tutorial">✕</button></div>
     ${st.big ? `<div class="tour-big">${st.big}</div>` : ''}<b class="tour-t">${st.t}</b><div class="sm tour-x">${st.x}</div>
     ${st.n > 1 ? `<div class="tour-dots">${Array.from({ length: st.n }, (_, j) => `<i class="${j === st.k ? 'on' : ''}"></i>`).join('')}</div>` : ''}
-    <div class="row" style="gap:8px;margin-top:14px">${lastK ? '' : '<button class="btn sm" data-tour="skip">Salta questa parte ⏭</button>'}<button class="btn pri sm grow" data-tour="next">${last ? 'Fine 🎉' : lastK ? 'Prossimo argomento →' : 'Avanti →'}</button></div></div>`;
+    <div class="row" style="gap:8px;margin-top:14px">${T.i > 0 ? '<button class="btn sm" data-tour="back">← Indietro</button>' : ''}<button class="btn pri sm grow" data-tour="next">${last ? 'Fine 🎉' : lastK ? 'Prossimo argomento →' : 'Avanti →'}</button></div>
+    ${lastK ? '' : '<button class="btn ghost sm full tour-skip" data-tour="skip">Salta questa parte ⏭</button>'}</div>`;
   const ch = card.offsetHeight;
   let top;
   if(!r) top = (vh - ch) / 2;
@@ -4155,8 +4398,9 @@ function tourEnd(done){
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-tour]'); if(!b || !TOUR) return;
   const a = b.dataset.tour, T = TOUR;
-  if(a === 'next') tourGo(T.i + 1);
-  else if(a === 'skip'){ const tp = T.steps[T.i].tp; let j = T.i; while(j < T.steps.length && T.steps[j].tp === tp) j++; tourGo(j); }
+  if(a === 'next'){ T.dir = 1; tourGo(T.i + 1); }
+  else if(a === 'back'){ if(T.i > 0){ T.dir = -1; T.i--; tourShow(); } }
+  else if(a === 'skip'){ T.dir = 1; const tp = T.steps[T.i].tp; let j = T.i; while(j < T.steps.length && T.steps[j].tp === tp) j++; tourGo(j); }
   else tourEnd(false);
 });
 addEventListener('resize', () => { if(TOUR) tourPlace(TOUR.steps[TOUR.i]); });
@@ -4164,12 +4408,14 @@ addEventListener('resize', () => { if(TOUR) tourPlace(TOUR.steps[TOUR.i]); });
 viewMonth = ym(new Date());
 render();
 if(DATA_BROKEN) refreshAlert();
+if(!S.autoFrom || window.AUTO_FROM_NEW){ S.autoFrom = S.autoFrom || todayStr(); window.AUTO_FROM_NEW = false; save(); }  // salvo subito da quando chiedere conferma
+whenUnlocked(autoAsk, 1300);
 {
   if(FRESH){ UI.v3 = 1; UI.newsSeen = NEWS_V; saveUI(); whenUnlocked(welcomeForm, 450); }
   else if(newsPending()){ UI.v3 = 1; saveUI(); whenUnlocked(() => { if(!$('#modal') && !TOUR) newsShow(); }, 350); }
   else if(!UI.v3){ UI.v3 = 1; saveUI(); whenUnlocked(() => toast('✨ Ora mi chiamo <b>Resto</b>! Il tutorial guidato è in ⚙️', 4500), 500); }
 }
-document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'visible' && !TOUR) render(); });
+document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'visible' && !TOUR){ render(); setTimeout(autoAsk, 800); } });
 // Resto aperto in due schede (es. sul computer): se l'altra salva, ricarico i dati invece di sovrascriverli
 addEventListener('storage', e => {
   if(RESTORING || !e.key || ![keyOf(PROF.cur), PKEY, UKEY].includes(e.key)) return;
