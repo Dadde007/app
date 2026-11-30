@@ -3764,6 +3764,8 @@ function accAction(act, D, t){
 /* ---------- ATTENZIONE: le novità dopo un aggiornamento ---------- */
 // per una nuova versione: aggiungi in cima un elemento con v più alto
 const NEWS = [
+  { v: 5, items: [
+    ['🎓', 'Tutorial aggiornato', 'Ora spiega anche le novità: carta predefinita, più conti, «Togli dal conto», avvisi sul saldo, dividere le spese e come ricevere gli aggiornamenti. Lo trovi in ⚙️ → Tutorial guidato.'] ]},
   { v: 4, items: [
     ['🔓', 'Scorri in su per entrare', 'All\'apertura ora scorri lo schermo verso l\'alto per entrare. Sotto trovi un promemoria: quando hai finito, chiudi Resto anche dalle app aperte in background. Così, se ci saranno aggiornamenti, li riceverai alla prossima apertura e te li mostrerò in questa finestra.'] ]},
   { v: 3, items: [
@@ -3789,11 +3791,13 @@ function newsShow(all){
     ${L.length > 1 ? '<div class="news-sec">Ultimo aggiornamento</div>' : ''}${L[0].items.map(row).join('')}
     ${L.length > 1 ? '<div class="news-sec">Aggiornamenti precedenti</div>' + L.slice(1).map(n => n.items.map(row).join('')).join('') : ''}
     <div class="xs mut news-foot">🔒 I tuoi dati restano sul tuo telefono: gli aggiornamenti non li toccano.</div>
-    <button class="btn pri full" style="margin-top:14px" data-act="news-ok">Ho capito 👍</button>`);
+    <button class="btn pri full" style="margin-top:14px" data-act="news-ok">Ho capito 👍</button>
+    <button class="btn ghost full sm" style="margin-top:8px" data-act="news-tour">🎓 Guarda il tutorial</button>`);
 }
 function newsAction(act){
   if(act === 'news-open'){ newsShow(true); return true; }
   if(act === 'news-ok'){ closeModal(); setTimeout(debtRemind, 700); return true; }
+  if(act === 'news-tour'){ closeModal(); setTimeout(tourPick, 300); return true; }
   return false;
 }
 /* ---------- tutorial guidato: scegli gli argomenti, salti quello che vuoi ---------- */
@@ -3808,18 +3812,22 @@ const TOUR_T = [
     { sel: '#nav', t: 'Cambiare scheda', x: 'Tocca le schede qui sotto, oppure scorri col dito a destra e a sinistra sullo schermo, come su Instagram.' }]},
   { id: 'add', e: '➕', t: 'Segnare una spesa', d: 'Il tasto ＋ e cosa c\'è dentro', steps: [
     { sel: '#dial .fab', t: 'Il tasto ＋', x: 'È il tasto più importante: da qui aggiungi tutto. Vediamo cosa c\'è dentro.' },
-    { dial: 1, sel: '#dial [data-act="quick-new"]', t: 'Spesa veloce', x: 'Per un caffè, la spesa, un pieno: scrivi quanto e cosa, e salvi. La categoria la indovino io.' },
+    { dial: 1, sel: '#dial [data-act="quick-new"]', t: 'Spesa veloce', x: 'Per un caffè, la spesa, un pieno: scrivi quanto e cosa, scegli la carta o i contanti e salvi. La categoria la indovino io.' },
+    { big: '📋', t: 'Pagato con Apple Pay?', x: 'Nella spesa veloce c\'è «📋 Apple Pay»: se hai installato il Comando Rapido, incolla il pagamento appena fatto e compilo io importo, negozio e carta.' },
+    { big: '🏦', t: 'Togli dal conto', x: 'Dentro la spesa c\'è l\'interruttore «🏦 Togli dal conto».<br><b>Acceso</b> (normale): i soldi scendono dal conto della carta o dai contanti.<br><b>Spento</b>: la spesa conta nelle statistiche ma il saldo non cambia. Serve per le cose comprate tempo fa, già uscite dal conto. Il tasto <b>?</b> te lo rispiega.' },
+    { big: '⚠️', t: 'Avvisi sul saldo', x: 'Se una spesa porta un conto a zero o sotto zero, appena salvi compare un avviso. Non ti blocca e non ti chiede «Sei sicuro?»: la spesa viene salvata comunque.' },
     { dial: 1, sel: '#dial [data-act="new"]', t: 'Aggiungi altro', x: 'Per abbonamenti, bollette, rate o soldi in più (es. un regalo, la tredicesima).' },
+    { dial: 1, sel: '#dial [data-act="calc"]', t: 'Calcolatrice', x: 'Per fare due conti al volo, per esempio dividere uno scontrino, senza uscire dall\'app.' },
     { dial: 1, sel: '#dial [data-act="privacy"]', t: 'Nascondi gli importi', x: 'Se qualcuno guarda il telefono, con 🙈 nascondi tutte le cifre. Lo ritocchi e ricompaiono.' }]},
   { id: 'scan', e: '📷', t: 'Foto degli scontrini', d: 'Scontrini, fatture PDF e screenshot', steps: [
     { dial: 1, sel: '#dial [data-act="scan"]', t: 'Scansiona uno scontrino', x: 'Fai una foto allo scontrino, oppure scegli una fattura PDF o lo screenshot di un pagamento (es. Apple Pay).' },
-    { big: '🧾', t: 'Leggo tutto io', x: 'Trovo importo, data, ora, negozio, luogo e carta. Se la carta non c\'è scrivo «carta / bancomat» o «contanti»; se manca l\'ora, «non specificato».' },
+    { big: '🧾', t: 'Leggo tutto io', x: 'Trovo importo, data, ora, negozio, luogo e carta. Se sullo scontrino c\'è scritto contanti metto «contanti»; se la carta non si capisce metto la tua ⭐ carta predefinita. Se manca l\'ora, «non specificato».' },
     { big: '✅', t: 'Controlla e salva', x: 'Prima di salvare dai un\'occhiata: se qualcosa non va lo correggi al volo. La foto resta sul telefono e non la vede nessuno.' }]},
   { id: 'list', e: '🧾', t: 'Spese e filtri', d: 'Trovare, modificare ed eliminare', steps: [
     { tab: 'list', prep: () => { listKind = 'all'; listCat = 'all'; listQ = ''; listFilter = 'all'; }, sel: '#t-kind', t: 'Cosa vuoi vedere', x: 'Tutte le spese insieme, solo gli acquisti (bar, negozi…) o solo le fisse (abbonamenti, bollette).' },
     { tab: 'list', sel: '#app .catchips', t: 'Filtra per categoria', x: 'Tocca una categoria per vedere solo quella, es. 💡 Bollette o 🚗 Auto. Il numero dice quante spese ci sono.' },
     { tab: 'list', sel: '#t-search', t: 'Cerca', x: 'Cerca per nome (es. «Netflix») oppure scegli una carta o i contanti.' },
-    { tab: 'list', sel: () => firstRow('#lst .item[data-edit]'), demo: 'swipe', t: 'Modifica o elimina', x: 'Tocca una spesa per modificarla. Per eliminarla scorrila verso sinistra: ti chiedo sempre «Sei sicuro?».' },
+    { tab: 'list', sel: () => firstRow('#lst .item[data-edit]'), demo: 'swipe', t: 'Modifica o elimina', x: 'Tocca una spesa per modificarla o duplicarla. Per eliminarla scorrila verso sinistra: ti chiedo sempre «Sei sicuro?».' },
     { big: '📎', t: 'Foto e screenshot', x: 'Dentro ogni spesa, sotto le note, puoi allegare foto: lo scontrino, lo screenshot dell\'ordine Amazon con il tracking, la garanzia… Tocca la foto per ingrandirla o per copiarne il testo. Restano solo sul tuo telefono.' }]},
   { id: 'fixed', e: '🔁', t: 'Abbonamenti e bollette', d: 'Spese fisse, ordine e date di inizio', steps: [
     { tab: 'list', prep: () => { listKind = 'fixed'; listCat = 'all'; listQ = ''; listFilter = 'all'; }, sel: '#t-group', t: 'Raggruppa', x: 'Le spese fisse le raggruppi per categoria, carta, ogni quanto si pagano o data.' },
@@ -3828,16 +3836,24 @@ const TOUR_T = [
     { dial: 1, sel: '#dial [data-act="new"]', t: 'Aggiungerne una', x: 'Dal ＋ scegli «Aggiungi altro». Per le bollette c\'è già pronto «ogni 2 mesi».' }]},
   { id: 'cards', e: '💳', t: 'Le carte', d: 'Aggiungere e usare le carte', steps: [
     { tab: 'cards', sel: () => { const b = document.querySelector('#app [data-act="card-edit"]'); return b && b.closest('.card'); }, t: 'Le tue carte', x: 'Ogni carta ha il suo colore e ti dice quanto addebita questo mese.' },
-    { tab: 'cards', sel: '#app [data-act="card-new"]', t: 'Aggiungi una carta', x: 'Basta un nome (es. «Hype», «PostePay»). Mai il numero intero: al massimo le ultime 4 cifre, così la riconosco sugli scontrini.' }]},
-  { id: 'conto', e: '🏦', t: 'Banca e contanti', d: 'Quanti soldi hai davvero', steps: [
+    { tab: 'cards', sel: '#app [data-act="card-new"]', t: 'Aggiungi una carta', x: 'Puoi averne quante vuoi. Basta un nome (es. «Hype», «PostePay»). Mai il numero intero: al massimo le ultime 4 cifre, così la riconosco sugli scontrini.' },
+    { tab: 'cards', big: '⭐', t: 'La carta predefinita', x: 'Se hai più carte, scegli quella che usi di più con «☆ Rendi predefinita» (oppure dentro la carta con «⭐ Carta predefinita»). La propongo per prima nelle spese nuove e la uso quando uno scontrino o Apple Pay non dicono con che carta hai pagato.' },
+    { tab: 'cards', big: '🏦', t: 'Da quale conto escono i soldi', x: 'Se in Conto hai più conti, dentro ogni carta scegli «I soldi escono da». Per esempio Hype dalla banca e Revolut dal conto Revolut: così ogni spesa scende dal conto giusto.' },
+    { tab: 'cards', big: '🔀', t: 'Hai sbagliato carta?', x: 'Apri la spesa e cambia la carta. Se le due carte usano conti diversi, rimetto i soldi sul primo conto e li tolgo dall\'altro, e te lo dico con un avviso.' }]},
+  { id: 'conto', e: '🏦', t: 'Banca, contanti e conti', d: 'Quanti soldi hai e dove', steps: [
     { tab: 'conto', sel: '#t-bank', t: 'I soldi in banca', x: 'Scrivi il saldo che vedi nell\'app della banca: poi lo aggiorno io con le spese e le entrate che segni.' },
     { tab: 'conto', sel: '#t-cash', t: 'I contanti', x: 'Conta i soldi nel portafoglio e scrivili qui. Le spese pagate in contanti li fanno scendere da soli.' },
-    { tab: 'conto', sel: '[data-act="acc-new"]', t: 'Altri conti', x: 'Hai due carte con soldi separati (es. Revolut)? Tocca «＋ Aggiungi conto», scrivi quanto c\'è e scegli le carte che lo usano: ogni spesa scende dal conto della sua carta. In Carte scegli la ⭐ predefinita, che uso quando non riconosco la carta di uno scontrino.' },
-    { tab: 'conto', sel: '#t-conto', t: 'Tutti i tuoi soldi', x: 'In alto vedi il totale, banca + contanti. Se prelevi al bancomat c\'è il tasto 🏧 per spostarli dalla banca ai contanti.' }]},
+    { tab: 'conto', sel: '[data-act="acc-new"]', t: 'Altri conti', x: 'Hai più carte con soldi separati (es. Revolut, PostePay)? Tocca «＋ Aggiungi conto», scrivi quanto c\'è e scegli le carte che lo usano. Ogni conto ha il suo saldo e scende con le spese delle sue carte.' },
+    { tab: 'conto', sel: '#t-conto', t: 'Tutti i tuoi soldi', x: 'In alto vedi il totale di banca, contanti e altri conti. Se prelevi al bancomat tocca 🏧: scegli da quale conto e sposto i soldi nei contanti.' },
+    { tab: 'conto', big: '🎁', t: 'Soldi in più', x: 'Regali, rimborsi, cose vendute: tocca ＋ → «Aggiungi altro» → «🎁 Soldi in più» e scegli dove sono finiti (banca, un altro conto o contanti). Li aggiungo lì.' },
+    { tab: 'conto', big: '🔄', t: 'Aggiorna ogni tanto', x: 'Sono stime che partono dal saldo che scrivi tu. Ogni tanto guarda l\'app della banca e tocca «🔄 Aggiorna». Le spese con una data prima dell\'aggiornamento le considero già comprese.' }]},
   { id: 'split', e: '👥', t: 'Dividere una spesa', d: 'Pizza in gruppo: chi ti deve i soldi', steps: [
     { dial: 1, sel: '#dial [data-act="split-new"]', t: 'Spesa di gruppo', x: 'Hai pagato tu per tutti? Scegli «Spesa di gruppo» (oppure tocca «👥 Dividi con altri» nella spesa veloce). Scrivi il totale e quanti siete: le quote le calcolo io.' },
-    { big: '✅', t: 'Spunta chi ti paga', x: 'Sotto compaiono i nomi di chi ti deve i soldi. Quando uno ti paga tocca il suo cerchio e scegli contanti o carta: i soldi tornano da soli nei contanti o in banca.' },
-    { big: '🤝', t: 'Chi ti deve ancora', x: 'Nel Riepilogo e nella scheda Conto trovi «Ti devono»: chi deve ancora pagarti e quanto. Nelle statistiche conto solo la tua parte.' }]},
+    { big: '🔢', t: 'Quanti siete e chi', x: 'Con − e ＋ scegli quanti siete, tu compreso, e scrivi i nomi di chi ti deve i soldi. Gli amici delle altre volte compaiono sotto: toccali per aggiungerli al volo.' },
+    { big: '✏️', t: 'Quote diverse', x: 'Qualcuno ha preso di più? Cambia la sua cifra e il resto lo divido io tra gli altri. Vedi subito quanto ti devono in tutto e qual è la tua parte.' },
+    { big: '✅', t: 'Spunta chi ti paga', x: 'Quando uno ti ridà i soldi tocca il suo cerchio e scegli come: contanti, oppure carta o bonifico (anche Satispay, PayPal…). I soldi tornano da soli nei contanti o in banca.' },
+    { big: '🤝', t: 'Chi ti deve ancora', x: 'Nel Riepilogo e nella scheda Conto trovi «🤝 Ti devono»: chi deve ancora pagarti e quanto. Nelle statistiche conto solo la tua parte, non tutto il conto della pizza.' },
+    { big: '📂', t: 'Dividere dopo', x: 'Hai già segnato la spesa? Aprila e tocca «👥 Dividi con altri». Se è già divisa, con «✏️ Modifica» cambi le quote o tocchi «Non dividere più».' }]},
   { id: 'debt', e: '🫴', t: 'Soldi da ridare', d: 'Il promemoria per i soldi che devi', steps: [
     { dial: 1, sel: '#dial [data-act="debt-new"]', t: 'Devo dei soldi', x: 'Qualcuno ha pagato per te o ti ha prestato dei soldi? Scegli «Devo dei soldi»: scrivi a chi, quanto, per cosa ed entro quando.' },
     { big: '🔔', t: 'Te lo ricordo io', x: 'Nel Riepilogo trovi «Devi dare» e ogni volta che apri Resto ti ricordo cosa c\'è da ridare. Il giorno della scadenza va in cima, in giallo. Con l\'app ufficiale arriveranno anche le notifiche sul telefono.' },
@@ -3853,9 +3869,11 @@ const TOUR_T = [
   { id: 'ai', e: '🤖', t: 'Spiccio, l\'assistente', d: 'Le domande che puoi fargli', steps: [
     { tab: 'home', sel: '#app .ai-banner', t: 'Ciao, sono Spiccio', x: 'Ti dico quanto puoi spendere oggi, se puoi permetterti una cosa, come stai andando e ti faccio la pagella del mese.' },
     { big: '🔒', t: 'Tutto resta sul telefono', x: 'Spiccio non usa internet: legge solo i dati che hai qui. Nessuno vede le tue spese, nemmeno chi ha creato l\'app.' }]},
-  { id: 'set', e: '⚙️', t: 'Conti e impostazioni', d: 'Più conti, testo grande, backup', steps: [
-    { sel: '#app .prof-chip', top: 1, t: 'I conti', x: 'Qui passi da un conto all\'altro, es. il tuo e quello della nonna: ognuno ha le sue spese.' },
-    { sel: '#app .gear', top: 1, t: 'Impostazioni', x: 'Testo più grande, ordine delle schede, categorie, backup… e questo tutorial, se vuoi rivederlo.' }]},
+  { id: 'set', e: '⚙️', t: 'Persone, impostazioni e aggiornamenti', d: 'Più persone, backup, novità', steps: [
+    { sel: '#app .prof-chip', top: 1, t: 'I conti 👤 (persone)', x: 'Qui passi da una persona all\'altra, es. tu e la nonna: ognuno ha spese, carte e soldi suoi, separati. Sono una cosa diversa dai conti 🏦 della scheda Conto.' },
+    { sel: '#app .gear', top: 1, t: 'Impostazioni', x: 'Testo più grande, ordine delle schede, categorie, backup, «📣 Le novità dell\'app» e questo tutorial, se vuoi rivederlo.' },
+    { big: '💾', t: 'Fai un backup', x: 'I dati restano solo sul tuo telefono: se cambi telefono o cancelli l\'app, si perdono. Ogni tanto vai in ⚙️ → Backup, tocca «⬇️ Esporta» e tieni il file al sicuro.' },
+    { big: '🔄', t: 'Ricevere gli aggiornamenti', x: 'Quando hai finito, chiudi Resto del tutto, anche dalle app aperte in background. Così, se ci saranno aggiornamenti, li riceverai alla prossima apertura e te li mostrerò nella finestra ⚠️ ATTENZIONE.' }]},
 ];
 const TP_SEL = new Set(TOUR_T.map(tp => tp.id));
 let TOUR = null;
