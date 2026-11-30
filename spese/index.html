@@ -500,48 +500,47 @@ label.att-add.busy{opacity:.55;pointer-events:none}
 .tour-x{line-height:1.5;margin-top:5px;color:#d5dfdb}
 .tour-big{font-size:48px;text-align:center;margin:2px 0 0;animation:emPop .6s cubic-bezier(.3,1.8,.5,1) both}
 .tour-dots{display:flex;gap:5px;margin-top:12px}.tour-dots i{width:7px;height:7px;border-radius:9px;background:var(--line);transition:all .3s}.tour-dots i.on{width:20px;background:var(--a1)}
-/* ===== apertura: scorri per entrare + promemoria chiudi l'app ===== */
-#splash{padding-bottom:calc(var(--sb) + 150px)}
-.sp-mark{width:min(58vw,236px,34vh)}
-.sp-bottom{position:absolute;left:20px;right:20px;bottom:calc(var(--sb) + 16px);display:flex;flex-direction:column;align-items:center;gap:14px;animation:spUp .6s ease 1.15s both}
-.sp-slide{position:relative;width:100%;max-width:340px;height:60px;border-radius:99px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;outline:none}
-.sp-slide:focus-visible{box-shadow:0 0 0 3px rgba(61,255,154,.45)}
-.sp-fill{position:absolute;left:0;top:0;bottom:0;width:60px;border-radius:99px;background:linear-gradient(90deg,rgba(61,255,154,.30),rgba(30,139,255,.30))}
-.sp-txt{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding-left:46px;font-size:16px;font-weight:700;letter-spacing:.2px;color:transparent;background:linear-gradient(90deg,#7f8d96 0%,#7f8d96 38%,#fff 50%,#7f8d96 62%,#7f8d96 100%);background-size:250% 100%;-webkit-background-clip:text;background-clip:text;animation:spShine 2.6s linear infinite;pointer-events:none;transition:opacity .2s}
-@keyframes spShine{from{background-position:100% 0}to{background-position:-60% 0}}
-.sp-knob{position:absolute;left:5px;top:5px;width:50px;height:50px;border-radius:50%;background:linear-gradient(135deg,#3dff9a,#1e8bff);display:flex;align-items:center;justify-content:center;color:#03140c;font-size:30px;font-weight:900;line-height:1;padding-bottom:3px;box-shadow:0 4px 18px rgba(61,255,154,.45);cursor:grab;touch-action:none}
-.sp-knob.back,.sp-fill.back{transition:transform .38s cubic-bezier(.3,1.45,.5,1),width .38s cubic-bezier(.3,1.45,.5,1)}
-.sp-slide.nudge .sp-knob{animation:spNudge .8s cubic-bezier(.3,1.4,.5,1)}
-@keyframes spNudge{35%{transform:translateX(38px)}65%{transform:translateX(-3px)}}
-.sp-slide.ok .sp-txt{opacity:0}
-.sp-note{display:flex;gap:10px;align-items:flex-start;width:100%;max-width:340px;font-size:12px;line-height:1.42;color:#9cadb8;text-align:left}
+/* ===== apertura: scorri in su per entrare + promemoria chiudi l'app ===== */
+#splash{padding-bottom:calc(var(--sb) + 175px);touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#splash.drag{transition:none;border-radius:0 0 30px 30px}
+#splash.back{transition:transform .45s cubic-bezier(.3,1.35,.5,1)}
+#splash.up{transform:translateY(-105%)!important;border-radius:0 0 30px 30px;transition:transform .42s cubic-bezier(.4,0,.2,1);pointer-events:none}
+#splash.nudge{animation:spNudge .9s cubic-bezier(.3,1.3,.5,1)}
+@keyframes spNudge{30%{transform:translateY(-48px)}62%{transform:translateY(5px)}}
+.sp-mark{width:min(58vw,236px,32vh)}
+.sp-bottom{position:absolute;left:22px;right:22px;bottom:calc(var(--sb) + 14px);display:flex;flex-direction:column;align-items:center;animation:spUp .6s ease 1.15s both}
+.sp-note{display:flex;gap:10px;align-items:flex-start;width:100%;max-width:340px;font-size:12px;line-height:1.42;color:#9cadb8;text-align:left;padding:10px 12px;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08)}
 .sp-note .ni{flex-shrink:0;width:26px;height:26px;border-radius:8px;background:rgba(255,201,77,.12);border:1px solid rgba(255,201,77,.4);display:flex;align-items:center;justify-content:center;font-size:13px}
 .sp-note b{display:block;color:#eef3f6;font-weight:700;font-size:12.5px;margin-bottom:1px}
+.sp-up{display:flex;flex-direction:column;align-items:center;gap:6px;margin-top:18px;padding:6px 22px;outline:none;cursor:pointer}
+.sp-up:focus-visible{border-radius:14px;box-shadow:0 0 0 2px rgba(61,255,154,.5)}
+.sp-chev{width:30px;height:26px;overflow:visible;animation:spChev 1.5s ease-in-out infinite}
+.sp-chev path{fill:none;stroke:#eaf6f0;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+@keyframes spChev{0%,100%{transform:translateY(5px);opacity:.4}50%{transform:translateY(-5px);opacity:1}}
+.sp-txt{font-size:15px;font-weight:700;letter-spacing:.2px;color:transparent;background:linear-gradient(90deg,#8796a0 0%,#8796a0 38%,#fff 50%,#8796a0 62%,#8796a0 100%);background-size:250% 100%;-webkit-background-clip:text;background-clip:text;animation:spShine 2.6s linear infinite}
+@keyframes spShine{from{background-position:100% 0}to{background-position:-60% 0}}
 @media (prefers-reduced-motion: reduce){*,*::before{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
-<div id="splash"><div class="sp-mark"><div class="sp-glow"></div><svg class="sp-ring" viewBox="0 0 100 100"><defs><linearGradient id="spg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3dff9a"/><stop offset="1" stop-color="#1e8bff"/></linearGradient></defs><circle cx="50" cy="50" r="46" pathLength="100"/></svg><img class="sp-logo" src="resto-512.jpg" alt=""></div><img class="sp-word" src="resto-word.png" alt="Resto"><div class="sp-slogan">Sai quanto puoi spendere.</div><div class="sp-line"></div><div class="sp-bottom"><div class="sp-slide" id="sp-slide" role="button" tabindex="0" aria-label="Scorri per entrare"><div class="sp-fill"></div><span class="sp-txt">Scorri per entrare</span><div class="sp-knob">›</div></div><div class="sp-note"><span class="ni">🔄</span><span><b>Quando hai finito, chiudi Resto del tutto</b>Toglila anche dalle app aperte in background: solo così, la prossima volta che la apri, ricevi gli aggiornamenti.</span></div></div></div>
+<div id="splash"><div class="sp-mark"><div class="sp-glow"></div><svg class="sp-ring" viewBox="0 0 100 100"><defs><linearGradient id="spg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3dff9a"/><stop offset="1" stop-color="#1e8bff"/></linearGradient></defs><circle cx="50" cy="50" r="46" pathLength="100"/></svg><img class="sp-logo" src="resto-512.jpg" alt=""></div><img class="sp-word" src="resto-word.png" alt="Resto"><div class="sp-slogan">Sai quanto puoi spendere.</div><div class="sp-line"></div><div class="sp-bottom"><div class="sp-note"><span class="ni">🔄</span><span><b>Quando hai finito, chiudi Resto del tutto</b>Toglila anche dalle app aperte in background. Così, se ci saranno aggiornamenti, li riceverai alla prossima apertura e te li mostrerò appena entri.</span></div><div class="sp-up" id="sp-up" role="button" tabindex="0" aria-label="Scorri in su per entrare"><svg class="sp-chev" viewBox="0 0 30 26" aria-hidden="true"><path d="M4 12l11-8 11 8"/><path d="M4 22l11-8 11 8" opacity=".45"/></svg><span class="sp-txt">Scorri in su per entrare</span></div></div></div>
 <script>
 (function(){
-  // l'apertura resta finché non scorri il pallino: intanto le cose da mostrare dopo aspettano qui
+  // l'apertura resta finché non la scorri verso l'alto: intanto le cose da mostrare dopo aspettano qui
   var q = [], done = false, gone = false;
   window.whenUnlocked = function(fn, d){ if(done) setTimeout(fn, d || 0); else q.push([fn, d || 0]); };
   var sp = document.getElementById('splash'); if(!sp){ done = true; return; }
-  function bye(){ if(gone) return; gone = true; window.SPLASH_END = Date.now(); sp.classList.add('bye'); setTimeout(function(){ sp.remove(); done = true; q.forEach(function(x){ setTimeout(x[0], x[1]); }); q = []; }, 480); }
-  var tr = document.getElementById('sp-slide'); if(!tr){ setTimeout(bye, 2300); return; }
-  var kn = tr.querySelector('.sp-knob'), fl = tr.querySelector('.sp-fill'), tx = tr.querySelector('.sp-txt');
-  var x0 = null, dx = 0, max = 1, moved = false, touched = false;
-  function mx(){ max = Math.max(1, tr.clientWidth - kn.offsetWidth - 10); }
-  function set(v){ dx = v; kn.style.transform = 'translateX(' + v + 'px)'; fl.style.width = (60 + v) + 'px'; tx.style.opacity = Math.max(0, 1 - v / (max * .55)); }
-  function unlock(){ if(gone) return; mx(); tr.classList.add('ok'); kn.classList.add('back'); fl.classList.add('back'); set(max); try{ navigator.vibrate && navigator.vibrate(12); }catch(e){} setTimeout(bye, 280); }
-  function nudge(){ tr.classList.remove('nudge'); void tr.offsetWidth; tr.classList.add('nudge'); }
-  kn.addEventListener('pointerdown', function(e){ if(gone) return; touched = true; mx(); x0 = e.clientX - dx; moved = false; kn.classList.remove('back'); fl.classList.remove('back'); tr.classList.remove('nudge'); try{ kn.setPointerCapture(e.pointerId); }catch(_){} e.preventDefault(); });
-  kn.addEventListener('pointermove', function(e){ if(x0 === null) return; var v = Math.min(max, Math.max(0, e.clientX - x0)); if(v > 4) moved = true; set(v); });
-  function end(){ if(x0 === null) return; x0 = null; if(dx > max * .7) unlock(); else { kn.classList.add('back'); fl.classList.add('back'); set(0); if(!moved) nudge(); } }
-  kn.addEventListener('pointerup', end); kn.addEventListener('pointercancel', end);
-  tr.addEventListener('click', function(e){ touched = true; if(!e.target.closest('.sp-knob')) nudge(); });
-  tr.addEventListener('keydown', function(e){ if(e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowRight'){ e.preventDefault(); unlock(); } });
+  function bye(){ if(gone) return; gone = true; window.SPLASH_END = Date.now(); sp.classList.remove('drag', 'back', 'nudge'); sp.classList.add('up'); try{ navigator.vibrate && navigator.vibrate(10); }catch(e){} setTimeout(function(){ sp.remove(); done = true; q.forEach(function(x){ setTimeout(x[0], x[1]); }); q = []; }, 430); }
+  var hint = document.getElementById('sp-up'), bot = sp.querySelector('.sp-bottom');
+  if(!hint){ setTimeout(bye, 2300); return; }
+  var y0 = null, dy = 0, lastY = 0, lastT = 0, vel = 0, moved = false, touched = false;
+  function set(v){ dy = v; sp.style.transform = v ? 'translateY(' + v + 'px)' : ''; if(bot) bot.style.opacity = v < 0 ? Math.max(0, 1 + v / 140) : ''; }
+  function nudge(){ sp.classList.remove('nudge'); void sp.offsetWidth; sp.classList.add('nudge'); }
+  sp.addEventListener('pointerdown', function(e){ if(gone) return; touched = true; y0 = e.clientY; lastY = y0; lastT = e.timeStamp; vel = 0; moved = false; sp.classList.remove('back', 'nudge'); sp.classList.add('drag'); try{ sp.setPointerCapture(e.pointerId); }catch(_){} });
+  sp.addEventListener('pointermove', function(e){ if(y0 === null) return; var v = e.clientY - y0; if(v > 0) v = v * .25; if(Math.abs(v) > 6) moved = true; var dt = e.timeStamp - lastT; if(dt > 0) vel = (e.clientY - lastY) / dt; lastY = e.clientY; lastT = e.timeStamp; set(v); });
+  function end(){ if(y0 === null) return; y0 = null; sp.classList.remove('drag'); var h = sp.clientHeight || 600; if(dy < -Math.max(90, h * .16) || (vel < -.6 && dy < -30)) bye(); else { sp.classList.add('back'); set(0); if(!moved) nudge(); } }
+  sp.addEventListener('pointerup', end); sp.addEventListener('pointercancel', end);
+  hint.addEventListener('keydown', function(e){ if(e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowUp'){ e.preventDefault(); bye(); } });
   setTimeout(function(){ if(!touched && !gone) nudge(); }, 3600);
 })();
 </script>
@@ -3766,7 +3765,7 @@ function accAction(act, D, t){
 // per una nuova versione: aggiungi in cima un elemento con v più alto
 const NEWS = [
   { v: 4, items: [
-    ['🔓', 'Scorri per entrare', 'All\'apertura ora trascini il pallino verso destra per entrare. Sotto trovi un promemoria importante: quando hai finito, chiudi Resto anche dalle app aperte in background, così la volta dopo ricevi gli aggiornamenti.'] ]},
+    ['🔓', 'Scorri in su per entrare', 'All\'apertura ora scorri lo schermo verso l\'alto per entrare. Sotto trovi un promemoria: quando hai finito, chiudi Resto anche dalle app aperte in background. Così, se ci saranno aggiornamenti, li riceverai alla prossima apertura e te li mostrerò in questa finestra.'] ]},
   { v: 3, items: [
     ['🏦', 'Più conti', 'In <b>Conto</b> puoi aggiungere altri conti oltre a banca e contanti (es. Revolut, PostePay). Ognuno ha il suo saldo e scende con le spese delle sue carte.'],
     ['⭐', 'Carta predefinita', 'In <b>Carte</b> scegli la tua carta principale. Se non riconosco la carta di uno scontrino o di Apple Pay, uso quella. Se poi nella spesa scegli un\'altra carta, i soldi tornano da soli sul conto giusto.'],
