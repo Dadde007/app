@@ -485,7 +485,7 @@ const catOpts = sel => CATS.filter(c => !UI.catHidden.includes(c[0]) || c[0] ===
 /* conti: ognuno ha i suoi dati separati (es. il mio, quello di mamma, quello della nonna) */
 const PKEY = 'spese_profiles';
 const FRESH = !localStorage.getItem(PKEY) && !localStorage.getItem('spese_v1');
-let PROF = (() => { try{ const p = JSON.parse(localStorage.getItem(PKEY)); if(p && p.list && p.list.length) return p; }catch(e){} return { list: [{ id: 'p1', name: FRESH ? 'Io' : 'Davide', emoji: '😎' }], cur: 'p1' }; })();
+let PROF = (() => { try{ const p = JSON.parse(localStorage.getItem(PKEY)); if(p && p.list && p.list.length) return p; }catch(e){} return { list: [{ id: 'p1', name: 'Io', emoji: '😎' }], cur: 'p1' }; })();
 const saveProf = () => { try{ localStorage.setItem(PKEY, JSON.stringify(PROF)); }catch(e){} };
 const curProf = () => PROF.list.find(p => p.id === PROF.cur) || PROF.list[0];
 const keyOf = id => id === 'p1' ? 'spese_v1' : 'spese_v1_' + id;
