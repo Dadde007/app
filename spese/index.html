@@ -368,6 +368,11 @@ body.big .modal.chat{height:80vh;height:80dvh}
 .tick:active{transform:scale(.85)}
 .sptag{display:inline-block;font-size:10.5px;font-weight:700;padding:1px 7px;border-radius:99px;background:rgba(11,181,255,.15);color:var(--a2)}
 .sptag.ok{background:rgba(25,227,161,.14);color:var(--a1)}
+/* ===== spunta "già pagato" ===== */
+.uprow{gap:10px}
+.upmain{display:flex;align-items:center;gap:12px;flex:1;min-width:0;text-align:left}
+.tick.duetick{width:34px;height:34px;border-color:var(--a1);color:#04211a;box-shadow:0 0 0 4px rgba(25,227,161,.10)}
+.tick.duetick.on{box-shadow:none}
 /* ===== come ti entrano i soldi ===== */
 .ityp{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
 .ityp button{display:flex;align-items:center;gap:9px;background:var(--card2);border:1.5px solid var(--line);border-radius:14px;padding:11px 10px;text-align:left;transition:border-color .2s,background .2s,transform .15s}
@@ -1337,7 +1342,7 @@ document.addEventListener('click', e => {
   if(!t) return;
   const D = t.dataset;
   if(D.act !== 'dial') closeDial();
-  if(D.act && (v2Action(D.act, D, t) || splitAction(D.act, D, t))) return;
+  if(D.act && (v2Action(D.act, D, t) || splitAction(D.act, D, t) || dueAction(D.act, D, t))) return;
   if(D.calc){ calcKey(D.calc); return; }
   if(D.tab){ go(D.tab); return; }
   if(D.edit){ itemForm(D.edit); return; }
@@ -1585,7 +1590,7 @@ function upcomingCharges(n){
     for(const it of S.items){
       if(isExtra(it) || !it.day || it.freq === 'settimanale') continue;
       if(Math.min(it.day, last) !== d.getDate()) continue;
-      const v = chargeIn(it, M); if(v) out.push({ it, d, i, v });
+      const v = chargeIn(it, M); if(v && !(i === 0 && dueDone(it, d))) out.push({ it, d, i, v });
     }
   }
   return out;
@@ -1652,7 +1657,7 @@ function upcomingCard(){
   const U = upcomingCharges(7); if(!U.length) return '';
   const tot = U.reduce((s,u) => s + u.v, 0);
   return `<div class="card" id="t-up"><div class="row between"><b><span class="bell">🔔</span> In arrivo nei prossimi 7 giorni</b><b>${eur(tot)}</b></div>
-    ${U.slice(0, 4).map(u => `<button class="item" data-edit="${u.it.id}" style="padding:9px 0"><div class="ico" style="width:36px;height:36px;font-size:18px;border-radius:11px">${cat(u.it.cat)[1]}</div><div class="grow"><b class="sm">${esc(u.it.name)}</b><div class="xs mut" style="margin-top:2px">${whenTxt(u.i, u.d)}</div></div><div class="price sm">${eur(u.v)}</div></button>`).join('')}
+    ${U.slice(0, 4).map(u => `<div class="item uprow" style="padding:9px 0"><button class="upmain" data-edit="${u.it.id}"><div class="ico" style="width:36px;height:36px;font-size:18px;border-radius:11px">${cat(u.it.cat)[1]}</div><div class="grow"><b class="sm">${esc(u.it.name)}</b><div class="xs mut" style="margin-top:2px">${whenTxt(u.i, u.d)}${u.i === 0 ? ' · già pagato? tocca ✓' : ''}</div></div><div class="price sm">${eur(u.v)}</div></button>${u.i === 0 ? `<button class="tick duetick" data-act="due-paid" data-id="${u.it.id}" aria-label="L'ho già pagato"></button>` : ''}</div>`).join('')}
     ${U.length > 4 ? `<div class="xs mut" style="margin-top:4px">+ altre ${U.length - 4}</div>` : ''}</div>`;
 }
 function monthsChartBody(sel){
@@ -3021,13 +3026,38 @@ function splitAction(act, D, t){
   }
   return false;
 }
+/* ---------- "l'ho già pagato": la spunta sui pagamenti di oggi ---------- */
+let DUE_UNDO = null;
+const dueKey = (it, d) => it.id + '|' + dStr(d);
+const dueDone = (it, d) => !!(S.duePaid && S.duePaid[dueKey(it, d)]);
+function dueAction(act, D, t){
+  if(act === 'due-paid'){
+    const it = S.items.find(x => x.id === D.id); if(!it) return true;
+    S.duePaid = S.duePaid || {};
+    const lim = dStr(new Date(Date.now() - 60 * DAY));
+    for(const k of Object.keys(S.duePaid)) if(String(k.split('|')[1]) < lim) delete S.duePaid[k];
+    const k = dueKey(it, new Date()); S.duePaid[k] = Date.now(); DUE_UNDO = k; save();
+    t.classList.add('on'); t.textContent = '✓';
+    const row = t.closest('.uprow');
+    setTimeout(() => { if(row){ row.style.height = row.offsetHeight + 'px'; void row.offsetWidth; row.classList.add('gone'); } }, 380);
+    setTimeout(() => { ANIM = ''; render(); }, 720);
+    toast(`✅ «${esc(it.name)}» pagato, lo tolgo da «In arrivo» <button class="undo" data-act="due-undo">Annulla</button>`, 4500);
+    return true;
+  }
+  if(act === 'due-undo'){
+    if(DUE_UNDO && S.duePaid){ delete S.duePaid[DUE_UNDO]; DUE_UNDO = null; save(); render(); }
+    document.querySelectorAll('.toast').forEach(x => x.remove()); toast('↩️ Rimesso tra quelli da pagare', 1600);
+    return true;
+  }
+  return false;
+}
 /* ---------- tutorial guidato: scegli gli argomenti, salti quello che vuoi ---------- */
 const firstRow = sel => [...document.querySelectorAll(sel)].find(el => !el.closest('.acc:not(.open)') && el.getBoundingClientRect().height > 20);
 const TOUR_T = [
   { id: 'home', e: '📊', t: 'Il riepilogo', d: 'Quanto entra, quanto esce, quanto ti resta', steps: [
     { tab: 'home', sel: '#t-month', t: 'Il mese', x: 'Qui vedi il mese che stai guardando. Con ‹ e › vai avanti e indietro.' },
     { tab: 'home', sel: '#app .ai-banner', t: 'Quanto puoi spendere oggi', x: 'Spiccio fa i conti per te e ti dice quanto puoi spendere oggi senza andare in rosso. Toccalo per fargli una domanda.' },
-    { tab: 'home', sel: '#t-up', t: 'In arrivo', x: 'Le spese dei prossimi 7 giorni (abbonamenti, bollette, rate), così non ti prendono di sorpresa.' },
+    { tab: 'home', sel: '#t-up', t: 'In arrivo', x: 'Le spese dei prossimi 7 giorni (abbonamenti, bollette, rate), così non ti prendono di sorpresa. Quella di oggi l\'hai già pagata? Tocca la spunta ✓ a destra e sparisce.' },
     { tab: 'home', sel: '#t-money', t: 'Entrate e uscite', x: 'Quanto entra, quanto esce e quanto ti resta questo mese. Con ✏️ cambi le entrate.' },
     { tab: 'home', sel: '#t-acc', t: 'I dettagli a tendina', x: 'Più in basso ci sono i dettagli: per carta, per categoria, rate, grafico… Tocca una tendina per aprirla e ritoccala per chiuderla.' },
     { sel: '#nav', t: 'Cambiare scheda', x: 'Tocca le schede qui sotto, oppure scorri col dito a destra e a sinistra sullo schermo, come su Instagram.' }]},
