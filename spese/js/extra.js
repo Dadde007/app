@@ -320,7 +320,7 @@ function vGoal(){
   <p class="mut sm" style="margin:4px 0 12px">Metti da parte i soldi per le cose che vuoi. Puoi averne più di uno.</p>
   ${G.list.length ? `
   <div class="card hero">
-    <div class="mut sm">Ogni mese metti da parte, in tutto</div>
+    <div class="mut sm">Ogni mese metti da parte, in tutto ${ib('metti')}</div>
     <div class="amt" data-count="${G.perMonth}">${eur(G.perMonth)}</div>
     <div class="sm mut">${G.list.length === 1 ? '1 obiettivo' : G.list.length + ' obiettivi'} · già messi da parte ${eur(G.saved)}</div>
     ${noSal() ? `<div class="xs" style="margin-top:12px;padding-top:10px;border-top:1px solid var(--line);text-align:left;line-height:1.45">💡 Non hai entrate fisse: quando ricevi dei soldi (regali, lavoretti…) mettine da parte un po’ con «💰 Metti da parte». La cifra al mese è solo un’idea.</div>`
@@ -344,7 +344,7 @@ function vGoal(){
     ${canSpend < 0 ? `<div class="xs" style="color:var(--red);margin-top:6px;line-height:1.45">Hai speso più di quanto potevi: questo mese metti da parte ${eur(-canSpend)} in meno per gli obiettivi, oppure li recuperi il prossimo mese.</div>` : ''}`)}
   ${(inc ? acc : () => '')('g-tipo', '🧮 Il tuo mese tipo', free < 0 ? `<span style="color:var(--red)">mancano ${eur(-free)}</span>` : eur(free), `
     ${R(incLbl, eur(inc), 'color:var(--a1)')}${salA && recA ? `<div class="xs mut" style="margin:-4px 0 6px">${payName()} ${eur(salA)} + entrate fisse ${eur(recA)}</div>` : ''}${R('− Spese fisse (media)', eur(avgF))}${R('− Risparmio per gli obiettivi', eur(G.perMonth))}
-    <div class="row between" style="margin-top:10px;padding-top:10px;border-top:1px solid var(--line)"><b>${free < 0 ? 'Ogni mese ti mancano' : 'Soldi liberi al mese'}</b><b style="font-size:19px;color:${free < 0 ? 'var(--red)' : 'var(--a1)'}">${eur(Math.abs(free))}</b></div>
+    <div class="row between" style="margin-top:10px;padding-top:10px;border-top:1px solid var(--line)"><b>${free < 0 ? 'Ogni mese ti mancano' : 'Soldi liberi al mese'} ${ib('liberi')}</b><b style="font-size:19px;color:${free < 0 ? 'var(--red)' : 'var(--a1)'}">${eur(Math.abs(free))}</b></div>
     <div class="xs mut" style="margin-top:4px">${free < 0 ? 'Spese fisse e risparmio superano le entrate: prova ad allungare la scadenza di un obiettivo o a togliere qualche abbonamento.' : `Circa ${eur(free / 4.33)} a settimana per uscite, giochi, vestiti…`}</div>
     <button class="btn sm full" style="margin-top:12px" data-act="income-edit" data-m="">✏️ Cambia entrate medie</button>`)}
   ${acc('g-vers', '💰 Versamenti', deps.length ? String(deps.length) : '', deps.length ? deps.map(d => { const g = goalById(d.goalId || 'g1'); return `<div class="item"><div class="ico">${g ? g.emoji || '🎯' : '💰'}</div><div class="grow"><b>${eur(num(d.amount))}</b><div class="xs mut">${esc(String(d.date).split('-').reverse().join('/'))} · ${esc(g ? g.name : 'Obiettivo')}${d.note ? ' · ' + esc(d.note) : ''}</div></div><button aria-label="Elimina versamento" class="btn sm danger" data-act="dep-del" data-id="${d.id}">✕</button></div>`; }).join('') : '<div class="empty" style="padding:14px 6px">Ancora nessun versamento.</div>')}`;
@@ -845,7 +845,7 @@ function v2Action(act, D, t){
       if(!name){ toast('Dai un nome all\'obiettivo'); return true; } if(!target){ toast('Scrivi quanto ti serve'); return true; }
       const on = $('#g-emo .on'), emoji = on ? on.dataset.emo : '🎯', deadline = $('#g-deadline').value || addM(ym(new Date()), 12);
       S.goals = S.goals || [];
-      if(D.id) Object.assign(goalById(D.id), { name, emoji, target, deadline }); else S.goals.push({ id: uid(), name, emoji, target, deadline });
+      if(D.id) Object.assign(goalById(D.id), { name, emoji, target, deadline }); else S.goals.push({ id: uid(), name, emoji, target, deadline, since: ym(new Date()) });
       save(); closeModal(); TAB = 'goal'; ANIM = 'u'; render(); if(!D.id) celebrate(emoji, 'Nuovo obiettivo!', esc(name), eur(target), { burst: true, ms: 1700 }); return true; }
     case 'goal-del': { const g = goalById(D.id); if(!g) return true;
       askConfirm({ e: g.emoji || '🎯', t: `Eliminare "${esc(g.name)}"?`, s: 'Spariranno anche i soldi messi da parte per questo obiettivo (solo dal conteggio dell\'app).',

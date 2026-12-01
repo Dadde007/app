@@ -1,6 +1,10 @@
 /* ---------- ATTENZIONE: le novità dopo un aggiornamento ---------- */
 // per una nuova versione: aggiungi in cima un elemento con v più alto
 const NEWS = [
+  { v: 9, items: [
+    ['ℹ️', 'Tocca la «i» per capire i numeri', 'Nei riquadri del Riepilogo (media al mese, prossimi 12 mesi, addebiti, rate), in «Escono», «Ti restano», nel totale del Conto e negli Obiettivi c\'è una piccola <b>i</b>: toccala e ti spiego cosa vuol dire quel numero, con il dettaglio.'],
+    ['💶', 'Stipendio automatico o con la spunta', 'Tocca lo stipendio in «In arrivo» (oppure Conto → Impostazioni) e scegli. <b>Automatico</b>: il giorno di paga alle ore 11:00 lo aggiungo io. <b>Con la spunta</b>: dai 2 giorni prima te lo ricordo ogni giorno e lo aggiungo solo quando tocchi ✓, con la data in cui lo segni. Comodo se non arriva sempre lo stesso giorno.'],
+    ['🎯', 'Obiettivi: se salti un mese', 'Se in un mese non metti da parte la quota, all\'inizio del mese dopo ti chiedo cosa preferisci: mettere un po\' di più ogni mese (es. da 555 € a 572 €) oppure allungare la scadenza di un mese o due.'] ]},
   { v: 8, items: [
     ['💶', 'Lo stipendio arriva da solo', 'Il giorno di paga, alle ore 11:00, aggiungo io lo stipendio sul conto che scegli in <b>Conto → Impostazioni</b>. Quando apri l\'app ti chiedo se è arrivato: «Sì», «Cambia importo», «Busta paga» oppure «Non ancora». Le entrate fisse (es. 200 € il 1°) vanno sul conto della carta predefinita, se non ne scegli un altro.'],
     ['ℹ️', 'Cosa vuol dire «Entrano»', 'Nel Riepilogo tocca la <b>i</b> accanto a «Entrano»: vedi quali soldi sono già arrivati e quali devono ancora arrivare, con le date. Non sono soldi già sul conto.'],
@@ -67,6 +71,7 @@ const TOUR_T = [
     { tab: 'home', sel: '#t-money', t: 'Entrate e uscite', x: 'Quanto entra, quanto esce e quanto ti resta questo mese. Sotto vedi quanto entra al mese e all\'anno, con i numeri precisi: solo stipendio e, se hai un bonus, con il bonus. Con ✏️ cambi le entrate.' },
     { tab: 'home', sel: '#t-acc', t: 'I dettagli a tendina', x: 'Più in basso ci sono i dettagli: per carta, per categoria, rate, grafico… Tocca una tendina per aprirla e ritoccala per chiuderla.' },
     { tab: 'home', sel: '#t-money .ibtn', t: 'Cosa vuol dire «Entrano»', x: 'Tocca la <b>i</b>: ti spiego quali soldi sono già arrivati sul conto e quali devono ancora arrivare, con le date.' },
+    { big: 'ℹ️', t: 'Tocca la «i»', x: 'Dove vedi una piccola <b>i</b> accanto a un numero, toccala: ti spiego cosa vuol dire e da cosa è fatto.' },
     { big: '✋', t: 'Metti le sezioni in ordine', x: 'In ogni scheda tieni premuta una sezione (es. «In arrivo nei prossimi 7 giorni») finché si solleva, poi trascinala più su o più giù. Ricordo l\'ordine che scegli.' },
     { sel: '#nav', t: 'Cambiare scheda', x: 'Tocca le schede qui sotto, oppure scorri col dito a destra e a sinistra sullo schermo, come su Instagram.' }]},
   { id: 'add', e: '➕', t: 'Segnare una spesa', d: 'Il tasto ＋ e cosa c\'è dentro', steps: [
@@ -98,7 +103,8 @@ const TOUR_T = [
     { big: '📥', t: 'Entrate fisse', x: 'Soldi che ti arrivano ogni mese in un giorno preciso: lo stipendio, 600 € che qualcuno ti manda il 5, altri 600 € il 10… Tocca ＋ → «Aggiungi altro» → «📥 Entrata fissa». Li aggiungo al conto solo da quel giorno, mai prima.' },
     { big: '⚡', t: 'Arrivano da sole', x: 'Con «⚡ In automatico» acceso li aggiungo io il giorno stabilito alle ore 11:00 e quando apri l\'app ti chiedo se sono arrivati. Spento: compaiono in «In arrivo» e li aggiungo quando metti la spunta ✓.' },
     { tab: 'list', prep: () => { listKind = 'in'; listCat = 'all'; listQ = ''; listFilter = 'all'; }, sel: '#t-kind [data-kind="in"]', t: 'Soldi ricevuti', x: 'In Spese → «📥 Ricevuti» trovi le entrate fisse e tutti i soldi ricevuti: chi te li ha dati, quando arrivano e quando li hai segnati. Toccali per modificarli, oppure scorrili verso sinistra per eliminarli.' },
-    { big: '💶', t: 'Lo stipendio arriva da solo', x: 'Il giorno di paga, alle ore 11:00, aggiungo io lo stipendio sul conto che scegli in Conto → Impostazioni. Quando apri l\'app ti chiedo se è arrivato: «Sì», «Cambia importo», «Busta paga» oppure «Non ancora» (te lo richiedo il giorno dopo).' }]},
+    { big: '💶', t: 'Lo stipendio arriva da solo', x: 'Il giorno di paga, alle ore 11:00, aggiungo io lo stipendio sul conto che scegli in Conto → Impostazioni. Quando apri l\'app ti chiedo se è arrivato: «Sì», «Cambia importo», «Busta paga» oppure «Non ancora» (te lo richiedo il giorno dopo).' },
+    { big: '✓', t: 'Oppure con la spunta', x: 'Se lo stipendio non arriva sempre lo stesso giorno, toccalo in «In arrivo» e spegni «⚡ In automatico»: dai 2 giorni prima te lo ricordo ogni giorno e lo aggiungo al conto solo quando tocchi ✓.' }]},
   { id: 'cards', e: '💳', t: 'Le carte', d: 'Aggiungere e usare le carte', steps: [
     { tab: 'cards', sel: () => { const b = document.querySelector('#app [data-act="card-edit"]'); return b && b.closest('.card'); }, t: 'Le tue carte', x: 'Ogni carta ha il suo colore e ti dice quanto addebita questo mese.' },
     { tab: 'cards', sel: '#app [data-act="card-new"]', t: 'Aggiungi una carta', x: 'Puoi averne quante vuoi. Basta un nome (es. «Hype», «PostePay»). Mai il numero intero: al massimo le ultime 4 cifre, così la riconosco sugli scontrini.' },
@@ -133,7 +139,8 @@ const TOUR_T = [
   { id: 'goal', e: '🎯', t: 'Obiettivi', d: 'Risparmiare per le cose che vuoi', steps: [
     { tab: 'goal', sel: '#app .card.hero, #app .card.empty', t: 'Obiettivi', x: 'Metti da parte i soldi per le cose che vuoi: macchina, viaggio, fondo emergenze… Anche più di uno.' },
     { tab: 'goal', sel: '#app .btn[data-act="goal-new"]', t: 'Nuovo obiettivo', x: 'Scegli cosa, quanto ed entro quando: ti dico quanto mettere da parte ogni mese.' },
-    { tab: 'goal', sel: '#app .btn[data-act="dep-new"]', t: 'Metti da parte', x: 'Quando risparmi qualcosa segnalo qui: la barra si riempie e vedi quanto manca.' }]},
+    { tab: 'goal', sel: '#app .btn[data-act="dep-new"]', t: 'Metti da parte', x: 'Quando risparmi qualcosa segnalo qui: la barra si riempie e vedi quanto manca.' },
+    { big: '📅', t: 'Se salti un mese', x: 'Se in un mese non metti da parte la quota, all\'inizio del mese dopo ti chiedo se vuoi mettere un po\' di più nei mesi che restano oppure allungare la scadenza.' }]},
   { id: 'ai', e: '🤖', t: 'Spiccio, l\'assistente', d: 'Le domande che puoi fargli', steps: [
     { tab: 'home', sel: '#app .ai-banner', t: 'Ciao, sono Spiccio', x: 'Ti dico quanto puoi spendere oggi, se puoi permetterti una cosa, come stai andando e ti faccio la pagella del mese.' },
     { big: '🔒', t: 'Tutto resta sul telefono', x: 'Spiccio non usa internet: legge solo i dati che hai qui. Nessuno vede le tue spese, nemmeno chi ha creato l\'app.' },
@@ -243,12 +250,13 @@ if(DATA_BROKEN) refreshAlert();
 if(!S.autoFrom || window.AUTO_FROM_NEW){ S.autoFrom = S.autoFrom || todayStr(); window.AUTO_FROM_NEW = false; save(); }  // salvo subito da quando chiedere conferma
 whenUnlocked(autoAsk, 1300);
 whenUnlocked(bdayAsk, 1700);
+whenUnlocked(goalAsk, 2100);
 {
   if(FRESH){ UI.v3 = 1; UI.newsSeen = NEWS_V; saveUI(); whenUnlocked(welcomeForm, 450); }
   else if(newsPending()){ UI.v3 = 1; saveUI(); whenUnlocked(() => { if(!$('#modal') && !TOUR) newsShow(); }, 350); }
   else if(!UI.v3){ UI.v3 = 1; saveUI(); whenUnlocked(() => toast('✨ Ora mi chiamo <b>Resto</b>! Il tutorial guidato è in ⚙️', 4500), 500); }
 }
-document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'visible' && !TOUR){ render(); setTimeout(autoAsk, 800); BDAY_T = setTimeout(bdayAsk, 1400); } });
+document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'visible' && !TOUR){ render(); setTimeout(autoAsk, 800); BDAY_T = setTimeout(bdayAsk, 1400); GOAL_T = setTimeout(goalAsk, 1900); } });
 // Resto aperto in due schede (es. sul computer): se l'altra salva, ricarico i dati invece di sovrascriverli
 addEventListener('storage', e => {
   if(RESTORING || !e.key || ![keyOf(PROF.cur), PKEY, UKEY].includes(e.key)) return;

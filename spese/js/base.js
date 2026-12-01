@@ -92,6 +92,7 @@ function migrate(s){
     (s.deposits || []).forEach(d => { if(!d.goalId) d.goalId = 'g1'; });
     delete s.goal;
   }
+  if(!s.goalCheckFrom){ const t = new Date(); s.goalCheckFrom = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}`; }  // controllo dei mesi senza risparmio: da questo mese in poi
   if(!s.salFrom){ const t = new Date(); s.salFrom = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`; }  // conferma dello stipendio: da oggi in poi
   if(!s.autoFrom){ const t = new Date(); s.autoFrom = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`; window.AUTO_FROM_NEW = true; }  // chiedo conferma solo dei movimenti automatici da oggi in poi
   return Object.assign(clone(DEF), s);
@@ -299,17 +300,17 @@ function vHome(){
   ${M === cur ? (UI.dial.ai ? aiBanner() : '') + debtsHome() + upcomingCard() : ''}
   ${moneyCard(M)}
   <div class="card hero">
-    <div class="mut sm">${M === cur ? 'Questo mese spendi' : 'In questo mese spendi'}</div>
+    <div class="mut sm">${M === cur ? 'Questo mese spendi' : 'In questo mese spendi'} ${ib('spendi', M)}</div>
     <div class="amt" data-count="${tot}">${eur(tot)}</div>
     <div class="sm ${delta > 0.005 ? '' : 'mut'}" style="${delta > 0.005 ? 'color:var(--red)' : delta < -0.005 ? 'color:var(--a1)' : ''}">${Math.abs(delta) < 0.005 ? 'Uguale al mese prima' : (delta > 0 ? '▲ ' : '▼ ') + eur(Math.abs(delta)) + ' rispetto al mese prima'}</div>
     ${tot ? `<button class="btn sm" style="margin-top:12px" data-act="why-month" data-m="${M}">🔍 Perché così tanto?</button>` : ''}
     ${budget ? `<div style="margin-top:14px"><div class="row between xs mut" style="margin-bottom:6px"><span>Limite spese fisse</span><span>${eur(tot)} / ${eur(budget)}</span></div><div class="bar"><i style="width:${Math.min(100, tot/budget*100)}%;${tot > budget ? 'background:var(--red)' : ''}"></i></div></div>` : ''}
   </div>
   <div class="grid2">
-    <div class="mini"><b>${eur(avg)}</b><span>Media al mese (annuali divisi per 12)</span></div>
-    <div class="mini"><b>${eur(fixed12())}</b><span>Nei prossimi 12 mesi</span></div>
-    <div class="mini"><b>${items.length}</b><span>Addebiti questo mese</span></div>
-    <div class="mini"><b>${eur(residuo)}</b><span>Ancora da pagare in rate</span></div>
+    <div class="mini">${ib('avg', M)}<b>${eur(avg)}</b><span>Media al mese (annuali divisi per 12)</span></div>
+    <div class="mini">${ib('y12', M)}<b>${eur(fixed12())}</b><span>Nei prossimi 12 mesi</span></div>
+    <div class="mini">${ib('cnt', M)}<b>${items.length}</b><span>Addebiti ${M === cur ? 'questo mese' : 'nel mese'}</span></div>
+    <div class="mini">${ib('rate', M)}<b>${eur(residuo)}</b><span>Ancora da pagare in rate</span></div>
   </div>
   <div class="xs mut" id="t-acc" style="margin:18px 2px 8px;font-weight:700;letter-spacing:.3px">TOCCA PER APRIRE ⌄</div>
   ${homeSec('extra', `🛍️ Spese extra di ${MESI[ymParse(M).m-1].toLowerCase()}`, eur(extraIn(M)), extrasBody(M))}
@@ -451,14 +452,14 @@ function moneyCard(M){
     <div class="row between"><b>💶 Entrate e uscite</b><div class="row" style="gap:6px">${incType() === 'stip' ? `<button class="btn sm" data-act="payslip-quick" data-m="${M}">📄 Busta</button>` : ''}<button aria-label="Modifica entrate" class="btn sm" data-act="income-edit" data-m="${M}">✏️</button></div></div>
     <div class="grid2" style="margin:12px 0 0">
       <div><div class="xs mut row" style="gap:5px">ENTRANO <button class="ibtn" data-act="inc-info" data-m="${M}" aria-label="Cosa vuol dire «Entrano»">i</button></div><b style="font-size:21px;color:var(--a1)" data-count="${inc}">${eur(inc)}</b><div class="xs mut">${NS ? (recurInIn(M) ? 'entrate fisse' + (extraIncIn(M) ? ' e soldi in più' : '') : extraIncIn(M) ? 'regali e soldi in più' : 'nessuna entrata fissa') : (S.payslips && S.payslips[M] ? '📄 busta ' + eur(S.payslips[M].netto) + ' + bonus' : S.incomeMonths[M] !== undefined ? 'cifra reale del mese' : 'media stimata') + (extraIncIn(M) ? ' · 🎁 +' + eur(extraIncIn(M)) : '')}</div></div>
-      <div><div class="xs mut">ESCONO</div><b style="font-size:21px;color:var(--red)" data-count="${fx + ex}">${eur(fx + ex)}</b><div class="xs mut">fisse ${eur(fx)} · extra ${eur(ex)}</div></div>
+      <div><div class="xs mut row" style="gap:5px">ESCONO ${ib('escono', M)}</div><b style="font-size:21px;color:var(--red)" data-count="${fx + ex}">${eur(fx + ex)}</b><div class="xs mut">fisse ${eur(fx)} · extra ${eur(ex)}</div></div>
     </div>
     ${(S.extraIncome || []).filter(x => String(x.date).slice(0,7) === M).map(x => `<div class="row between sm" style="margin:6px 0"><span>🎁 ${esc(x.note || 'Soldi in più')} <span class="xs mut">${esc(String(x.date).split('-').reverse().join('/'))}</span></span><span class="row" style="gap:8px"><b style="color:var(--a1)">+${eur(num(x.amount))}</b><button aria-label="Elimina entrata" class="btn sm danger" style="padding:4px 9px" data-act="xinc-del" data-id="${x.id}">✕</button></span></div>`).join('')}
     ${NS ? `<button class="btn sm full" style="margin:10px 0 0" data-act="xinc-new">🎁 Ho ricevuto dei soldi</button>
     <div class="row between" style="margin-top:12px;padding-top:10px;border-top:1px solid var(--line)">${CI ? `<span>Soldi che hai adesso <span class="xs mut">(stima)</span></span><b style="font-size:21px;${CI.est < 0 ? 'color:var(--red)' : ''}">${eur(CI.est)}</b>` : `<button class="btn pri sm full" data-act="go-conto">💶 Scrivi quanti soldi hai adesso</button>`}</div>
     ${CI ? `<button class="btn ghost sm full" style="margin-top:4px" data-act="go-conto">🔄 Aggiorna quanti soldi hai</button>` : ''}
     <div style="margin-top:10px;padding-top:8px;border-top:1px solid var(--line)">${R('Nei prossimi 12 mesi escono (spese fisse) <button class="btn sm" style="padding:3px 8px;margin-left:4px" data-act="why-year">🔍 Perché?</button>', eur(fixed12()))}</div>` : `
-    <div class="row between" style="padding-top:10px;border-top:1px solid var(--line)"><span>${rest < 0 ? 'Questo mese sei sotto di' : 'Ti restano questo mese'}</span><b style="font-size:21px;${rest < 0 ? 'color:var(--red)' : ''}" data-count="${Math.abs(rest)}">${eur(Math.abs(rest))}</b></div>
+    <div class="row between" style="padding-top:10px;border-top:1px solid var(--line)"><span>${rest < 0 ? 'Questo mese sei sotto di' : 'Ti restano questo mese'} ${ib('resto', M)}</span><b style="font-size:21px;${rest < 0 ? 'color:var(--red)' : ''}" data-count="${Math.abs(rest)}">${eur(Math.abs(rest))}</b></div>
     <div style="margin-top:10px;padding-top:8px;border-top:1px solid var(--line)">
       ${incYearBox()}
       ${R('Nei prossimi 12 mesi escono (spese fisse) <button class="btn sm" style="padding:3px 8px;margin-left:4px" data-act="why-year">🔍 Perché?</button>', eur(fixed12()))}
@@ -767,7 +768,7 @@ function vConto(){
   <h1>Conto</h1>
   <p class="mut sm" style="margin:4px 0 0">I tuoi soldi: in banca, sugli altri conti e in contanti.</p>
   <div class="card hero" style="margin-top:12px" id="t-conto">
-    <div class="mut sm">💰 Tutti i tuoi soldi oggi${any ? ' (stima)' : ''}</div>
+    <div class="mut sm">💰 Tutti i tuoi soldi oggi${any ? ' (stima) ' + ib('tutti') : ''}</div>
     ${any ? `<div class="amt" data-count="${tot}" style="${tot < 0 ? 'color:var(--red)' : ''}">${eur(tot)}</div>` : `<div class="amt" style="color:var(--mut)">—</div><div class="sm mut">Scrivi quanto hai in banca e in contanti</div>`}
     <div class="pots" id="t-pots">${potSort([['bank', `
       <div class="pot bank ${C ? '' : 'off'}" id="t-bank" data-pot="bank">
@@ -804,6 +805,7 @@ function vConto(){
     <input id="payday" inputmode="numeric" placeholder="Es. 10" value="${esc(S.payDay)}">
     <div class="xs mut" style="margin-top:6px">Quel giorno, alle ore 11:00, aggiungo io ${payWord()} al conto e quando apri l'app ti chiedo se è arrivato (puoi anche cambiare l'importo o caricare la busta paga).</div>
     <label>Su quale conto arriva?</label>${accSel('payto', payKey())}
+    ${autoToggle('payauto', !payManNow(), 'Acceso: alle ore 11:00 del giorno di paga lo aggiungo da solo. Spento: te lo ricordo ogni giorno (dai 2 giorni prima) e lo aggiungo solo quando tocchi ✓, con la data in cui lo segni.')}
   </div>`}
   <div class="card sm mut">ℹ️ Sono <b style="color:var(--txt)">stime</b>: partono da quello che scrivi tu. Le spese pagate in <b style="color:var(--txt)">contanti</b> fanno scendere i contanti, quelle con carta il conto di quella carta (di solito la banca). I soldi che ricevi li aggiungo dove dici tu. Quello che non segni non lo vedo, quindi ogni tanto ricontrolla e aggiorna.</div>`;
 }
@@ -977,6 +979,7 @@ function render(){
   if(ANIM){ void app.offsetWidth; app.classList.add('in-' + ANIM); if(ANIM !== 'u') $('#nav').classList.add('bump'); countUp(); }
   ANIM = '';
   const b = $('#budget'); if(b) b.addEventListener('change', () => { S.budget = num(b.value); save(); });
+  const pa = $('#payauto'); if(pa) pa.addEventListener('change', () => { setPayMode(!pa.checked); save(); render(); toast(pa.checked ? '⚡ ' + payName() + ' automatico (alle ore 11:00)' : '✓ ' + payName() + ' con la spunta: te lo ricordo ogni giorno', 2400); });
   const pt = $('#payto'); if(pt) pt.addEventListener('change', () => { S.payTo = pt.value; save(); render(); toast('💶 Fatto: ' + payWord() + ' arriva su ' + accName(pt.value).replace(/<[^>]+>/g, ''), 2200); });
   const pd = $('#payday'); if(pd) pd.addEventListener('change', () => { const v = parseInt(pd.value); S.payDay = v >= 1 && v <= 31 ? v : ''; save(); render(); });
   const imp = $('#imp-file'); if(imp) imp.addEventListener('change', importData);
