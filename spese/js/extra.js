@@ -734,6 +734,57 @@ function applyStyle(){
   styleTree(document.body);
 }
 applyStyle();
+/* ---------- ✋ barra in basso: tieni premuta una scheda e spostala a destra o a sinistra ---------- */
+const NAV_DEF = ['home', 'list', 'goal', 'conto', 'cards'];
+(function(){
+  const nav = document.getElementById('nav'); if(!nav) return;
+  nav.setAttribute('data-noswipe', '');   // sulla barra il dito non cambia scheda
+  let tm = 0, sx = 0, sy = 0, cur = null, nat = 0, on = false, mouse = false;
+  const busy = () => CDRAG.on || document.querySelector('.modal-bg,.cele,.dial.open,#tour,#splash');
+  function down(t, x, y){
+    if(on || busy()) return;
+    const b = t.closest && t.closest('#nav [data-tab]'); if(!b) return;
+    cur = b; sx = x; sy = y; clearTimeout(tm); tm = setTimeout(start, 430);
+  }
+  function start(){
+    tm = 0; if(!cur || !cur.isConnected || nav.querySelectorAll('[data-tab]').length < 2) return;
+    on = true; nat = cur.offsetLeft; cur.classList.add('ndrag'); document.body.classList.add('cdragging');
+    if(navigator.vibrate) try{ navigator.vibrate(12); }catch(e){}
+  }
+  function flip(el, fn){
+    const x0 = el.getBoundingClientRect().left; fn(); const d = x0 - el.getBoundingClientRect().left; if(!d) return;
+    el.classList.remove('nflip'); el.style.transform = `translateX(${d}px)`; void el.offsetWidth; el.classList.add('nflip'); el.style.transform = '';
+  }
+  function move(x, y, e){
+    if(on){
+      if(e && e.cancelable) e.preventDefault();
+      const max = nav.clientWidth - cur.offsetWidth, left = Math.max(0, Math.min(max, nat + x - sx)), mid = left + cur.offsetWidth / 2;
+      const pv = cur.previousElementSibling, nx = cur.nextElementSibling;
+      if(pv && mid < pv.offsetLeft + pv.offsetWidth / 2) flip(pv, () => pv.before(cur));
+      else if(nx && mid > nx.offsetLeft + nx.offsetWidth / 2) flip(nx, () => nx.after(cur));
+      cur.style.transform = `translateX(${left - cur.offsetLeft}px)`;
+      return;
+    }
+    if(tm && (Math.abs(x - sx) > 9 || Math.abs(y - sy) > 9)){ clearTimeout(tm); tm = 0; }
+  }
+  function up(){
+    clearTimeout(tm); tm = 0; if(!on) return;
+    on = false; const el = cur; el.classList.add('ndrop'); el.style.transform = '';
+    setTimeout(() => { el.classList.remove('ndrag', 'ndrop'); document.body.classList.remove('cdragging'); }, 220);
+    const vis = [...nav.querySelectorAll('[data-tab]')].map(b => b.dataset.tab); let k = 0;
+    UI.navOrder = UI.navOrder.map(t => vis.includes(t) ? vis[k++] : t);   // le schede spente restano al loro posto
+    TAB_ORDER.splice(0, TAB_ORDER.length, ...vis); saveUI();
+    CDRAG.eat = true; setTimeout(() => { CDRAG.eat = false; }, 450);   // lasciare il dito non apre la scheda
+    if(!UI.navTip){ UI.navTip = 1; saveUI(); toast('✋ Fatto! Ricordo questo ordine. Per tornare com\'era: ⚙️ → Barra in basso', 3200); }
+  }
+  nav.addEventListener('touchstart', e => { mouse = false; if(e.touches.length === 1) down(e.target, e.touches[0].clientX, e.touches[0].clientY); else { clearTimeout(tm); tm = 0; } }, { passive: true });
+  nav.addEventListener('touchmove', e => move(e.touches[0].clientX, e.touches[0].clientY, e), { passive: false });
+  nav.addEventListener('touchend', up); nav.addEventListener('touchcancel', up);
+  nav.addEventListener('mousedown', e => { if(e.button === 0 && !('ontouchstart' in window && !mouse)){ mouse = true; down(e.target, e.clientX, e.clientY); } });
+  document.addEventListener('mousemove', e => { if(mouse) move(e.clientX, e.clientY, e); });
+  document.addEventListener('mouseup', () => { if(mouse){ mouse = false; up(); } });
+  nav.addEventListener('contextmenu', e => { if(on || tm) e.preventDefault(); });
+})();
 function switchProf(id, isNew){
   save(); PROF.cur = id; saveProf(); S = load();
   if(isNew){ S.since = ym(new Date()); save(); }
@@ -791,8 +842,9 @@ function settingsBody(){
     <div class="row" style="gap:8px"><input id="bday-in" type="date" value="${esc(S.bday || '')}" style="margin:0" class="grow"><button class="btn sm" id="bday-del" data-act="bday-del" style="${S.bday ? '' : 'display:none'}">Togli</button></div>
     <div class="xs mut" id="bday-msg" style="margin-top:6px">${S.bday ? (d => `🎂 Il ${d.getDate()} ${MESI[d.getMonth()].toLowerCase()} Spiccio ti fa gli auguri`)(new Date(S.bday + 'T12:00:00')) : ''}</div></div>
   <div class="set-sec"><div class="set-row" style="border:0;padding:2px 0"><span class="set-e">🔠</span><span class="grow"><b>Testo più grande</b><div class="xs mut">Scritte e pulsanti più grandi, più facili da leggere</div></span>${swBtn(UI.big, 'big', '1')}</div></div>
-  <div class="set-sec"><div class="set-t">🧭 Barra in basso</div><div class="xs mut" style="margin-bottom:6px">Sposta le schede con le frecce e spegni quelle che non usi.</div>
+  <div class="set-sec"><div class="set-t">🧭 Barra in basso</div><div class="xs mut" style="margin-bottom:6px">Sposta le schede con le frecce, oppure tieni premuta una scheda nella barra in basso e trascinala a destra o a sinistra. Spegni quelle che non usi.</div>
     ${UI.navOrder.map((k, i) => `<div class="set-row ${k !== 'home' && UI.navHidden.includes(k) ? 'off' : ''}"><span class="set-e">${NAV_ALL[k][0]}</span><span class="grow"><b>${NAV_ALL[k][1]}</b></span><button aria-label="Sposta su" class="btn sm arr" data-act="nav-mv" data-id="${k}" data-d="-1" ${i === 0 ? 'disabled' : ''}>↑</button><button aria-label="Sposta giù" class="btn sm arr" data-act="nav-mv" data-id="${k}" data-d="1" ${i === UI.navOrder.length - 1 ? 'disabled' : ''}>↓</button>${k === 'home' ? '<span style="width:50px"></span>' : swBtn(!UI.navHidden.includes(k), 'nav-toggle', k)}</div>`).join('')}
+    ${UI.navOrder.join() !== NAV_DEF.join() ? '<button class="btn sm full" style="margin-top:8px" data-act="nav-reset">↩️ Rimetti l\'ordine di partenza</button>' : ''}
   </div>
   <div class="set-sec" id="set-cats"><div class="set-t">🏷️ Categorie</div><div class="xs mut" style="margin-bottom:6px">Cambia nome e icona, mettile nell'ordine che vuoi, spegni quelle che non ti servono o creane di nuove.</div>
     ${CATS.map((c, i) => E && E.t === 'cat' && E.id === c[0] ? catEditor(c) : `<div class="set-row ${UI.catHidden.includes(c[0]) ? 'off' : ''}"><span class="set-e">${c[1]}</span><span class="grow"><b class="sm">${esc(c[2])}</b></span>${c[0] === 'altro' ? '' : `<button aria-label="Sposta su" class="btn sm arr" data-act="cat-mv" data-id="${c[0]}" data-d="-1" ${i === 0 ? 'disabled' : ''}>↑</button><button class="btn sm arr" data-act="cat-mv" data-id="${c[0]}" data-d="1" ${i >= CATS.length - 2 ? 'disabled' : ''}>↓</button>`}<button aria-label="Modifica categoria" class="btn sm arr" data-act="cat-edit" data-id="${c[0]}">✏️</button>${c[0] === 'altro' ? '<span style="width:50px"></span>' : swBtn(!UI.catHidden.includes(c[0]), 'cat-toggle', c[0])}</div>`).join('')}
@@ -836,6 +888,7 @@ function v2Action(act, D, t){
     case 'set-import': pickImport(); return true;
     case 'big': UI.big = !UI.big; saveUI(); document.body.classList.toggle('big', UI.big); refreshSettings(); return true;
     case 'nav-mv': { const a = UI.navOrder, i = a.indexOf(D.id), j = i + (+D.d); if(j >= 0 && j < a.length){ [a[i], a[j]] = [a[j], a[i]]; saveUI(); render(); refreshSettings(); } return true; }
+    case 'nav-reset': UI.navOrder = NAV_DEF.filter(k => UI.navOrder.includes(k)).concat(UI.navOrder.filter(k => !NAV_DEF.includes(k))); saveUI(); render(); refreshSettings(); toast('↩️ Ordine di partenza rimesso', 1800); return true;
     case 'nav-toggle': { const h = UI.navHidden; if(h.includes(D.id)) h.splice(h.indexOf(D.id), 1); else h.push(D.id); saveUI(); render(); refreshSettings(); return true; }
     case 'cat-mv': { const ids = CATS.map(c => c[0]).filter(x => x !== 'altro'), i = ids.indexOf(D.id), j = i + (+D.d); if(j >= 0 && j < ids.length){ [ids[i], ids[j]] = [ids[j], ids[i]]; UI.catOrder = ids; saveUI(); rebuildCats(); render(); refreshSettings(); } return true; }
     case 'cat-toggle': { const h = UI.catHidden; if(h.includes(D.id)) h.splice(h.indexOf(D.id), 1); else h.push(D.id); if(listCat === D.id) listCat = 'all'; saveUI(); render(); refreshSettings(); return true; }
