@@ -1,6 +1,10 @@
 /* ---------- ATTENZIONE: le novità dopo un aggiornamento ---------- */
 // per una nuova versione: aggiungi in cima un elemento con v più alto
 const NEWS = [
+  { v: 10, items: [
+    ['🎨', 'Scegli lo stile dell\'app', 'In ⚙️ Impostazioni → «Stile dell\'app»: <b>Amichevole</b> (com\'è adesso), <b>Professionale</b> (senza emoji, colori sobri), <b>Essenziale</b> (senza emoji né animazioni) o <b>Vivace</b> (più colori e coriandoli). Cambia tutta l\'app.'],
+    ['🤖', 'Spiccio risponde a più domande', 'Prova: <i>«Quanti soldi ho?»</i> (in tutto e conto per conto), <i>«Quanto ho su Hype?»</i>, <i>«Quanto ho speso questa settimana?»</i>, <i>«…in benzina»</i>, <i>«Quanto pago di abbonamenti?»</i>, <i>«Ultime spese»</i>. Scrivi <i>«cosa sai fare»</i> per l\'elenco.'],
+    ['💶', 'Stipendio in un periodo', 'Se non ti arriva sempre lo stesso giorno, tocca lo stipendio in «In arrivo» e scegli «In un periodo» (es. dall\'1 al 7): in quei giorni te lo ricordo e lo segni appena arriva. Anche con il giorno preciso puoi spuntarlo prima, se arriva in anticipo.'] ]},
   { v: 9, items: [
     ['ℹ️', 'Tocca la «i» per capire i numeri', 'Nei riquadri del Riepilogo (media al mese, prossimi 12 mesi, addebiti, rate), in «Escono», «Ti restano», nel totale del Conto e negli Obiettivi c\'è una piccola <b>i</b>: toccala e ti spiego cosa vuol dire quel numero, con il dettaglio.'],
     ['💶', 'Stipendio automatico o con la spunta', 'Tocca lo stipendio in «In arrivo» (oppure Conto → Impostazioni) e scegli. <b>Automatico</b>: il giorno di paga alle ore 11:00 lo aggiungo io. <b>Con la spunta</b>: dai 2 giorni prima te lo ricordo ogni giorno e lo aggiungo solo quando tocchi ✓, con la data in cui lo segni. Comodo se non arriva sempre lo stesso giorno.'],
@@ -104,6 +108,7 @@ const TOUR_T = [
     { big: '⚡', t: 'Arrivano da sole', x: 'Con «⚡ In automatico» acceso li aggiungo io il giorno stabilito alle ore 11:00 e quando apri l\'app ti chiedo se sono arrivati. Spento: compaiono in «In arrivo» e li aggiungo quando metti la spunta ✓.' },
     { tab: 'list', prep: () => { listKind = 'in'; listCat = 'all'; listQ = ''; listFilter = 'all'; }, sel: '#t-kind [data-kind="in"]', t: 'Soldi ricevuti', x: 'In Spese → «📥 Ricevuti» trovi le entrate fisse e tutti i soldi ricevuti: chi te li ha dati, quando arrivano e quando li hai segnati. Toccali per modificarli, oppure scorrili verso sinistra per eliminarli.' },
     { big: '💶', t: 'Lo stipendio arriva da solo', x: 'Il giorno di paga, alle ore 11:00, aggiungo io lo stipendio sul conto che scegli in Conto → Impostazioni. Quando apri l\'app ti chiedo se è arrivato: «Sì», «Cambia importo», «Busta paga» oppure «Non ancora» (te lo richiedo il giorno dopo).' },
+    { big: '📆', t: 'Oppure in un periodo', x: 'Se ti arriva in giorni diversi (es. tra l\'1 e il 7), tocca lo stipendio in «In arrivo» e scegli «In un periodo»: in quei giorni te lo ricordo e lo segni appena lo vedi sul conto.' },
     { big: '✓', t: 'Oppure con la spunta', x: 'Se lo stipendio non arriva sempre lo stesso giorno, toccalo in «In arrivo» e spegni «⚡ In automatico»: dai 2 giorni prima te lo ricordo ogni giorno e lo aggiungo al conto solo quando tocchi ✓.' }]},
   { id: 'cards', e: '💳', t: 'Le carte', d: 'Aggiungere e usare le carte', steps: [
     { tab: 'cards', sel: () => { const b = document.querySelector('#app [data-act="card-edit"]'); return b && b.closest('.card'); }, t: 'Le tue carte', x: 'Ogni carta ha il suo colore e ti dice quanto addebita questo mese.' },
@@ -144,12 +149,14 @@ const TOUR_T = [
   { id: 'ai', e: '🤖', t: 'Spiccio, l\'assistente', d: 'Le domande che puoi fargli', steps: [
     { tab: 'home', sel: '#app .ai-banner', t: 'Ciao, sono Spiccio', x: 'Ti dico quanto puoi spendere oggi, se puoi permetterti una cosa, come stai andando e ti faccio la pagella del mese.' },
     { big: '🔒', t: 'Tutto resta sul telefono', x: 'Spiccio non usa internet: legge solo i dati che hai qui. Nessuno vede le tue spese, nemmeno chi ha creato l\'app.' },
+    { big: '💬', t: 'Chiedigli quello che vuoi sapere', x: '«Quanti soldi ho?», «Quanto ho speso questa settimana?», «Quanto pago di abbonamenti?», «Ultime spese»… Scrivi «cosa sai fare» per vedere tutte le domande che capisce.' },
     { big: '📅', t: 'Sa che giorno è', x: 'Puoi chiedergli anche dei prossimi giorni: «domani posso spendere 20?», «venerdì vorrei andare al Mac», «il 4 posso spendere 50?». Se prima di quel giorno ti arriva lo stipendio, ne tiene conto.' }]},
   { id: 'set', e: '⚙️', t: 'Persone, impostazioni e aggiornamenti', d: 'Più persone, backup, novità', steps: [
     { sel: '#app .prof-chip', top: 1, t: 'I conti 👤 (persone)', x: 'Qui passi da una persona all\'altra, es. tu e la nonna: ognuno ha spese, carte e soldi suoi, separati. Sono una cosa diversa dai conti 🏦 della scheda Conto.' },
     { sel: '#app .gear', top: 1, t: 'Impostazioni', x: 'Testo più grande, ordine delle schede, categorie, backup, «📣 Le novità dell\'app» e questo tutorial, se vuoi rivederlo.' },
     { big: '💾', t: 'Fai un backup', x: 'I dati restano solo sul tuo telefono: se cambi telefono o cancelli l\'app, si perdono. Ogni tanto vai in ⚙️ → Backup, tocca «⬇️ Esporta» e tieni il file al sicuro.' },
     { big: '🔄', t: 'Ricevere gli aggiornamenti', x: 'Quando hai finito, chiudi Resto del tutto, anche dalle app aperte in background. Così, se ci saranno aggiornamenti, li riceverai alla prossima apertura e te li mostrerò nella finestra ⚠️ ATTENZIONE.' },
+    { sel: '#app .gear', top: 1, t: 'Lo stile dell\'app', x: 'In ⚙️ Impostazioni → «Stile dell\'app» scegli come vuoi Resto: Amichevole, Professionale, Essenziale o Vivace.' },
     { big: '🎂', t: 'Il tuo compleanno', x: 'In ⚙️ Impostazioni scrivi la data del tuo compleanno: quel giorno Spiccio ti fa gli auguri con una sorpresa.' }]},
 ];
 const TP_SEL = new Set(TOUR_T.map(tp => tp.id));
