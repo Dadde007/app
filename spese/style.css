@@ -106,8 +106,8 @@ body.has-alert{padding-top:calc(var(--st) + 22px + var(--abh,70px))}
 @keyframes pinR{from{opacity:0;transform:translateX(28px)}}
 @keyframes pinL{from{opacity:0;transform:translateX(-28px)}}
 @keyframes pinU{from{opacity:0;transform:translateY(16px)}}
-#app.sw>*:not(.fab):not(.fab2):not(:has(.timer)){transform:translateX(var(--sx,0));opacity:var(--so,1);animation:none!important}
-#app.sw.snap>*:not(.fab):not(.fab2):not(:has(.timer)){transition:transform .2s cubic-bezier(.2,.8,.2,1),opacity .2s}
+#app.tabsw>*:not(.fab):not(.fab2):not(:has(.timer)){transform:translate3d(var(--sx,0),0,0);opacity:var(--so,1);animation:none!important;will-change:transform}
+#app.tabsw.snap>*:not(.fab):not(.fab2):not(:has(.timer)){transition:transform .2s cubic-bezier(.2,.8,.2,1),opacity .2s}
 #app.in-r .bar>i,#app.in-l .bar>i,#app.in-u .bar>i,#app.in-r .stack i,#app.in-l .stack i,#app.in-u .stack i{animation:grow 1s cubic-bezier(.2,.8,.2,1) both .15s}
 @keyframes grow{from{width:0}}
 /* barra di navigazione */
