@@ -114,6 +114,11 @@ body.has-alert{padding-top:calc(var(--st) + 22px + var(--abh,70px))}
 .nav button{position:relative}
 .nav button.on::before{content:"";position:absolute;top:-8px;left:30%;right:30%;height:3px;border-radius:0 0 4px 4px;background:var(--grad);box-shadow:0 0 12px rgba(25,227,161,.7)}
 .nav.bump button.on .e{animation:bump .45s cubic-bezier(.3,1.8,.5,1)}
+.nav{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.nav button.ndrag{z-index:2;transition:scale .15s,box-shadow .15s;scale:1.1;background:var(--card2);border-radius:14px;box-shadow:0 10px 26px rgba(0,0,0,.5),0 0 0 2px var(--a1)}
+.nav button.ndrag .e{filter:none;opacity:1}
+.nav button.ndrop{transition:transform .2s ease,scale .2s ease}
+.nav button.nflip{transition:transform .22s ease}
 @keyframes bump{0%{transform:scale(1)}40%{transform:scale(1.3) translateY(-3px)}100%{transform:scale(1)}}
 /* finestre */
 .modal-bg{backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
