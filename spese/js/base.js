@@ -1173,7 +1173,7 @@ function setupSwipe(order, cur, goTo){
   const app = document.getElementById('app');
   let x0 = 0, y0 = 0, t0 = 0, dx = 0, mode = 'off', row = null, rowBase = 0;
   const set = (x, o) => { app.style.setProperty('--sx', x + 'px'); app.style.setProperty('--so', o); };
-  const reset = () => { app.classList.remove('sw', 'snap'); app.style.removeProperty('--sx'); app.style.removeProperty('--so'); };
+  const reset = () => { app.classList.remove('tabsw', 'snap'); app.style.removeProperty('--sx'); app.style.removeProperty('--so'); };
   const blocked = el => document.querySelector('.modal-bg,.cele,.dial.open,#tour,#splash') || (el.closest && el.closest('input,textarea,select,.chips,.ladder,[data-noswipe]'));
   document.addEventListener('touchstart', e => {
     if(e.touches.length !== 1 || mode === 'anim' || blocked(e.target)){ if(mode !== 'anim') mode = 'off'; return; }
@@ -1194,11 +1194,11 @@ function setupSwipe(order, cur, goTo){
       else mode = 'pre';   // il dito va di lato: aspetto ancora un po' prima di muovere la schermata
     }
     e.preventDefault();
-    if(mode === 'pre'){ if(Math.abs(mx) < 40) return; x0 += Math.sign(mx) * 40; mode = 'drag'; app.classList.remove('in-r', 'in-l', 'in-u', 'snap'); app.classList.add('sw'); return; }
+    if(mode === 'pre'){ if(Math.abs(mx) < 40) return; x0 += Math.sign(mx) * 40; mode = 'drag'; app.classList.remove('in-r', 'in-l', 'in-u', 'snap'); app.classList.add('tabsw'); return; }
     if(mode === 'row'){ const w = row.offsetWidth; dx = Math.max(-w, Math.min(0, rowBase + mx)); row.style.setProperty('--dx', dx + 'px'); return; }
     const i = order.indexOf(cur()), edge = (mx > 0 && i <= 0) || (mx < 0 && i >= order.length - 1);
     dx = edge ? mx * .22 : mx;
-    set(dx, 1 - Math.min(Math.abs(dx) / innerWidth, .55));
+    set(dx, 1 - Math.min(Math.abs(dx) / innerWidth * .6, .35));
   }, { passive: false });
   const end = () => {
     if(mode === 'row'){
@@ -1264,7 +1264,7 @@ function applyCardOrder(){
   let tm = 0, sx = 0, sy = 0, lastY = 0, cur = null, natStart = 0, scr0 = 0, raf = 0, mouse = false;
   const app = () => document.getElementById('app');
   const blockOf = t => { const A = app(); let el = t; while(el && el.parentElement !== A) el = el.parentElement; return el && el.matches && el.matches(CBLK) ? el : null; };
-  const busy = t => !t.closest || t.closest('input,textarea,select,.chips,.catchips,.pots,[data-nodrag]') || document.querySelector('.modal-bg,.cele,.dial.open,#tour,#splash') || app().classList.contains('sw');
+  const busy = t => !t.closest || t.closest('input,textarea,select,.chips,.catchips,.pots,[data-nodrag]') || document.querySelector('.modal-bg,.cele,.dial.open,#tour,#splash') || app().classList.contains('tabsw');
   function down(t, x, y){
     if(CDRAG.on || busy(t)) return;
     cur = blockOf(t); if(!cur) return;

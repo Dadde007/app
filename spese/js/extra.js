@@ -689,13 +689,15 @@ function bdayAsk(){
   burst(120, ['🎉', '🎂', '🎈', '🥳']); setTimeout(() => burst(90, ['🎈', '🎊', '💚']), 1400); setTimeout(() => burst(70, ['🎉', '🎂']), 2900);
   if(navigator.vibrate) try{ navigator.vibrate([30, 60, 30]); }catch(e){}
 }
+// mentre scorri giorni, mesi e anni l'iPhone avvisa a ogni scatto: salvo in silenzio, senza ridisegnare (così il calendario resta aperto)
 document.addEventListener('change', e => {
-  if(e.target && e.target.id === 'bday-in'){
-    const v = e.target.value; if(!v) return;
-    S.bday = v; delete S.bdayShown; save(); refreshSettings();
-    const d = new Date(v + 'T12:00:00'); toast(`🎂 Segnato! Il ${d.getDate()} ${MESI[d.getMonth()].toLowerCase()} Spiccio ti fa gli auguri`, 2600);
-    if(isBday()) BDAY_T = setTimeout(bdayAsk, 900);
-  }
+  if(!e.target || e.target.id !== 'bday-in') return;
+  const v = e.target.value; if(!v) return;
+  S.bday = v; delete S.bdayShown; save();
+  const d = new Date(v + 'T12:00:00'), msg = document.getElementById('bday-msg'), del = document.getElementById('bday-del');
+  if(msg) msg.textContent = `✓ Salvato: il ${d.getDate()} ${MESI[d.getMonth()].toLowerCase()} Spiccio ti fa gli auguri`;
+  if(del) del.style.display = '';
+  clearTimeout(BDAY_T); if(isBday()) BDAY_T = setTimeout(bdayAsk, 1500);   // aspetta che chiudi le impostazioni
 });
 function switchProf(id, isNew){
   save(); PROF.cur = id; saveProf(); S = load();
@@ -749,7 +751,8 @@ function settingsBody(){
     ${E && E.t === 'prof' && E.id === 'new' ? profEditor(null) : `<button class="btn full sm" style="margin-top:8px" data-act="prof-new">＋ Nuovo conto</button>`}
   </div>
   <div class="set-sec" id="set-bday"><div class="set-t">🎂 Il tuo compleanno</div><div class="xs mut" style="margin-bottom:8px;line-height:1.4">Quel giorno Spiccio ti fa gli auguri con una sorpresa. Vale per il conto «${esc(p.name)}». Resta solo sul telefono.</div>
-    <div class="row" style="gap:8px"><input id="bday-in" type="date" value="${esc(S.bday || '')}" style="margin:0" class="grow">${S.bday ? '<button class="btn sm" data-act="bday-del">Togli</button>' : ''}</div></div>
+    <div class="row" style="gap:8px"><input id="bday-in" type="date" value="${esc(S.bday || '')}" style="margin:0" class="grow"><button class="btn sm" id="bday-del" data-act="bday-del" style="${S.bday ? '' : 'display:none'}">Togli</button></div>
+    <div class="xs mut" id="bday-msg" style="margin-top:6px">${S.bday ? (d => `🎂 Il ${d.getDate()} ${MESI[d.getMonth()].toLowerCase()} Spiccio ti fa gli auguri`)(new Date(S.bday + 'T12:00:00')) : ''}</div></div>
   <div class="set-sec"><div class="set-row" style="border:0;padding:2px 0"><span class="set-e">🔠</span><span class="grow"><b>Testo più grande</b><div class="xs mut">Scritte e pulsanti più grandi, più facili da leggere</div></span>${swBtn(UI.big, 'big', '1')}</div></div>
   <div class="set-sec"><div class="set-t">🧭 Barra in basso</div><div class="xs mut" style="margin-bottom:6px">Sposta le schede con le frecce e spegni quelle che non usi.</div>
     ${UI.navOrder.map((k, i) => `<div class="set-row ${k !== 'home' && UI.navHidden.includes(k) ? 'off' : ''}"><span class="set-e">${NAV_ALL[k][0]}</span><span class="grow"><b>${NAV_ALL[k][1]}</b></span><button aria-label="Sposta su" class="btn sm arr" data-act="nav-mv" data-id="${k}" data-d="-1" ${i === 0 ? 'disabled' : ''}>↑</button><button aria-label="Sposta giù" class="btn sm arr" data-act="nav-mv" data-id="${k}" data-d="1" ${i === UI.navOrder.length - 1 ? 'disabled' : ''}>↓</button>${k === 'home' ? '<span style="width:50px"></span>' : swBtn(!UI.navHidden.includes(k), 'nav-toggle', k)}</div>`).join('')}
