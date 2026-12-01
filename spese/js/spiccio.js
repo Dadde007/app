@@ -292,9 +292,9 @@ function aiToday(){
     ${B.spentToday ? ln('Oggi hai già speso', eur(B.spentToday)) : ''}
     ${B.debt ? ln('Soldi da ridare (già tolti)', eur(B.debt)) : ''}
     ${ln(B.how === 'conto' ? 'Soldi liberi (banca + contanti)' : B.how === 'soldi' ? 'Soldi liberi, tolte le fisse' : 'Soldi liberi questo mese', eur(B.base), B.base < 0 ? 'color:var(--red)' : '')}
-    ${B.up ? ln(B.how === 'soldi' ? 'Fisse dei prossimi 30 giorni' : 'Fisse in arrivo prima del' + payWord().slice(1), '−' + eur(B.up)) : ''}
+    ${B.up ? ln(B.how === 'soldi' ? 'Fisse dei prossimi 30 giorni' : 'Fisse in arrivo prima dell' + payWord().slice(1), '−' + eur(B.up)) : ''}
     <div style="margin-top:8px">${tip}</div>
-    <div class="xs mut" style="margin-top:8px">${B.how === 'soldi' ? 'Calcolato dai soldi che hai (stima), tolte le spese fisse dei prossimi 30 giorni, divisi per 30 giorni. Quando ricevi dei soldi segnali con ＋ → Soldi in più.' : B.how === 'conto' ? `Calcolato dai tuoi soldi (banca + contanti), tolte le spese fisse che arrivano prima del${payWord().slice(1)}.` : `Calcolato così: entrate del mese − spese − quota obiettivi (${eur(G.perMonth)}). 💡 Se in <b>Conto</b> metti il saldo e il giorno dello stipendio, divento più preciso.`}</div>`);
+    <div class="xs mut" style="margin-top:8px">${B.how === 'soldi' ? 'Calcolato dai soldi che hai (stima), tolte le spese fisse dei prossimi 30 giorni, divisi per 30 giorni. Quando ricevi dei soldi segnali con ＋ → Soldi in più.' : B.how === 'conto' ? `Calcolato dai tuoi soldi (banca + contanti), tolte le spese fisse che arrivano prima dell${payWord().slice(1)}.` : `Calcolato così: entrate del mese − spese − quota obiettivi (${eur(G.perMonth)}). 💡 Se in <b>Conto</b> metti il saldo e il giorno dello stipendio, divento più preciso.`}</div>`);
 }
 /* ---- Spiccio capisce i giorni: «domani», «venerdì», «il 4», «tra 3 giorni», «a Natale»… ---- */
 const MESI_RX = 'gennaio|febbraio|marzo|aprile|maggio|giugno|luglio|agosto|settembre|ottobre|novembre|dicembre|gen|feb|mar|apr|mag|giu|lug|ago|set|ott|nov|dic';
