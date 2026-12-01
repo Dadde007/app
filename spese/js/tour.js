@@ -1,6 +1,9 @@
 /* ---------- ATTENZIONE: le novità dopo un aggiornamento ---------- */
 // per una nuova versione: aggiungi in cima un elemento con v più alto
 const NEWS = [
+  { v: 11, items: [
+    ['✋', 'Sposta le schede in basso', 'Tieni premuta una scheda della barra in basso (Riepilogo, Spese, Obiettivi…) e trascinala a destra o a sinistra. Ricordo l\'ordine; lo rimetti com\'era in ⚙️ → Barra in basso.'],
+    ['🔔', '«In arrivo»: cosa vuol dire il totale', 'Sotto il totale c\'è scritto «da pagare» e, in verde, quanto ti entra in quei giorni. Tocca la <b>i</b> accanto per la spiegazione.'] ]},
   { v: 10, items: [
     ['🎨', 'Scegli lo stile dell\'app', 'In ⚙️ Impostazioni → «Stile dell\'app»: <b>Amichevole</b> (com\'è adesso), <b>Professionale</b> (senza emoji, colori sobri), <b>Essenziale</b> (senza emoji né animazioni) o <b>Vivace</b> (più colori e coriandoli). Cambia tutta l\'app.'],
     ['🤖', 'Spiccio risponde a più domande', 'Prova: <i>«Quanti soldi ho?»</i> (in tutto e conto per conto), <i>«Quanto ho su Hype?»</i>, <i>«Quanto ho speso questa settimana?»</i>, <i>«…in benzina»</i>, <i>«Quanto pago di abbonamenti?»</i>, <i>«Ultime spese»</i>. Scrivi <i>«cosa sai fare»</i> per l\'elenco.'],
@@ -77,7 +80,7 @@ const TOUR_T = [
     { tab: 'home', sel: '#t-money .ibtn', t: 'Cosa vuol dire «Entrano»', x: 'Tocca la <b>i</b>: ti spiego quali soldi sono già arrivati sul conto e quali devono ancora arrivare, con le date.' },
     { big: 'ℹ️', t: 'Tocca la «i»', x: 'Dove vedi una piccola <b>i</b> accanto a un numero, toccala: ti spiego cosa vuol dire e da cosa è fatto.' },
     { big: '✋', t: 'Metti le sezioni in ordine', x: 'In ogni scheda tieni premuta una sezione (es. «In arrivo nei prossimi 7 giorni») finché si solleva, poi trascinala più su o più giù. Ricordo l\'ordine che scegli.' },
-    { sel: '#nav', t: 'Cambiare scheda', x: 'Tocca le schede qui sotto, oppure scorri col dito a destra e a sinistra sullo schermo, come su Instagram.' }]},
+    { sel: '#nav', t: 'Cambiare scheda', x: 'Tocca le schede qui sotto, oppure scorri col dito a destra e a sinistra sullo schermo, come su Instagram. Tieni premuta una scheda per spostarla a destra o a sinistra: ricordo l\'ordine.' }]},
   { id: 'add', e: '➕', t: 'Segnare una spesa', d: 'Il tasto ＋ e cosa c\'è dentro', steps: [
     { sel: '#dial .fab', t: 'Il tasto ＋', x: 'È il tasto più importante: da qui aggiungi tutto. Vediamo cosa c\'è dentro.' },
     { dial: 1, sel: '#dial [data-act="quick-new"]', t: 'Spesa veloce', x: 'Per un caffè, la spesa, un pieno: scrivi quanto e cosa, scegli la carta o i contanti e salvi. La categoria la indovino io.' },
