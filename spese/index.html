@@ -1131,9 +1131,9 @@ function loadPdfJs(){
   if(pdfjsReady) return pdfjsReady;
   pdfjsReady = new Promise((res, rej) => {
     const sc = document.createElement('script');
-    sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
+    sc.src = 'lib/pdf.min.js';   // pdf.js sta nella cartella lib/ dell'app, non arriva più da altri siti
     sc.onload = async () => {
-      const W = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+      const W = new URL('lib/pdf.worker.min.js', location.href).href;
       // su iPhone il worker da un altro sito può non partire: lo carico come blob locale
       try{ const code = await (await fetch(W)).text(); window.pdfjsLib.GlobalWorkerOptions.workerSrc = URL.createObjectURL(new Blob([code], { type: 'text/javascript' })); }
       catch(e){ window.pdfjsLib.GlobalWorkerOptions.workerSrc = W; }
@@ -1171,7 +1171,7 @@ function loadTesseract(){
   if(tessReady) return tessReady;
   tessReady = new Promise((res, rej) => {
     const sc = document.createElement('script');
-    sc.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
+    sc.src = 'lib/tesseract-lite.js';   // lettura delle foto: motore e dati della lingua sono in lib/
     sc.onload = () => res(window.Tesseract);
     sc.onerror = () => { tessReady = null; rej(new Error('tesseract')); };
     document.head.appendChild(sc);
@@ -1225,7 +1225,7 @@ async function readPayslip(file, M){
       r = findNetto(await ocrCanvases([await imageToCanvas(file)], info));
     } else {
       const lib = await loadPdfJs();
-      const pdf = await lib.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
+      const pdf = await lib.getDocument({ data: new Uint8Array(await file.arrayBuffer()), isEvalSupported: false }).promise;
       let text = '';
       for(let i = 1; i <= Math.min(pdf.numPages, 4); i++){
         const c = await (await pdf.getPage(i)).getTextContent();
@@ -2443,7 +2443,7 @@ async function readReceipt(file){
     } else {
       prog(.1, 'Apro il PDF…');
       const lib = await loadPdfJs();
-      const pdf = await lib.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
+      const pdf = await lib.getDocument({ data: new Uint8Array(await file.arrayBuffer()), isEvalSupported: false }).promise;
       for(let i = 1; i <= Math.min(pdf.numPages, 3); i++){
         const tc = await (await pdf.getPage(i)).getTextContent();
         text += tc.items.map(it => it.str + (it.hasEOL ? '\n' : ' ')).join('') + '\n';
