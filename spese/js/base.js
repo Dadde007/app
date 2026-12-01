@@ -801,11 +801,9 @@ function vConto(){
   </div>` : ''}
   ${NS ? '' : `<h2>⚙️ Impostazioni</h2>
   <div class="card">
-    <label style="margin-top:0">In che giorno del mese ti arriva ${payWord()}?</label>
-    <input id="payday" inputmode="numeric" placeholder="Es. 10" value="${esc(S.payDay)}">
-    <div class="xs mut" style="margin-top:6px">Quel giorno, alle ore 11:00, aggiungo io ${payWord()} al conto e quando apri l'app ti chiedo se è arrivato (puoi anche cambiare l'importo o caricare la busta paga).</div>
-    <label>Su quale conto arriva?</label>${accSel('payto', payKey())}
-    ${autoToggle('payauto', !payManNow(), 'Acceso: alle ore 11:00 del giorno di paga lo aggiungo da solo. Spento: te lo ricordo ogni giorno (dai 2 giorni prima) e lo aggiungo solo quando tocchi ✓, con la data in cui lo segni.')}
+    <label style="margin-top:0">Quando ti arriva ${payWord()}?</label>
+    <button class="btn full" style="margin-top:6px;justify-content:space-between;text-align:left" data-act="sal-set"><span>${S.payA ? `Tra ${ilN(S.payA)} e ${ilN(S.payDay)} del mese` : S.payDay ? `${Cap(ilN(S.payDay))} di ogni mese` : 'Scegli il giorno'}<small class="xs mut" style="display:block;font-weight:500">${S.payDay ? (payManNow() ? 'con la spunta' : '⚡ automatico alle ore 11:00') + ' · su ' + accName(payKey()) : 'Così lo aggiungo al conto il giorno giusto'}</small></span><span>✏️</span></button>
+    <div class="xs mut" style="margin-top:8px;line-height:1.45">Puoi scegliere un giorno preciso (anche automatico) oppure un periodo, se non arriva sempre lo stesso giorno. Se arriva prima, tocca ✓ in «In arrivo».</div>
   </div>`}
   <div class="card sm mut">ℹ️ Sono <b style="color:var(--txt)">stime</b>: partono da quello che scrivi tu. Le spese pagate in <b style="color:var(--txt)">contanti</b> fanno scendere i contanti, quelle con carta il conto di quella carta (di solito la banca). I soldi che ricevi li aggiungo dove dici tu. Quello che non segni non lo vedo, quindi ogni tanto ricontrolla e aggiorna.</div>`;
 }
@@ -931,6 +929,8 @@ function countUp(){
   });
 }
 function burst(n, emojis){
+  if(typeof noEmoji === 'function' && noEmoji()) return;   // stili Professionale ed Essenziale: niente coriandoli
+  if(typeof curStyle === 'function' && curStyle() === 'fun') n = Math.round(n * 1.6);
   let c = document.getElementById('fx');
   if(!c){ c = document.createElement('canvas'); c.id = 'fx'; document.body.appendChild(c); }
   const x = c.getContext('2d'), dpr = window.devicePixelRatio || 1;
@@ -961,7 +961,7 @@ function celebrate(emoji, title, sub, value, opts){
     <div class="cele-ring"><svg viewBox="0 0 84 84"><defs><linearGradient id="cg" x1="0" x2="1"><stop offset="0" stop-color="#19e3a1"/><stop offset="1" stop-color="#0bb5ff"/></linearGradient></defs><circle cx="42" cy="42" r="38" transform="rotate(-90 42 42)"/></svg><div class="em">${emoji}</div></div>
     <div class="cele-t">${title}</div>${value ? `<div class="cele-v">${value}</div>` : ''}${sub ? `<div class="cele-s">${sub}</div>` : ''}</div>`;
   document.body.appendChild(el);
-  if(opts.burst !== false) burst(opts.big ? 110 : 60, opts.emojis);
+  if(opts.burst !== false) burst(opts.big ? 110 : 60, opts.emojis); else if(typeof curStyle === 'function' && curStyle() === 'fun') burst(40, opts.emojis);
   setTimeout(() => el.classList.add('out'), opts.ms || 1500);
   setTimeout(() => el.remove(), (opts.ms || 1500) + 400);
 }
