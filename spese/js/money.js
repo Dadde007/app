@@ -1,0 +1,416 @@
+/* ---------- "l'ho già pagato": la spunta sui pagamenti di oggi ---------- */
+let DUE_UNDO = null;
+const dueKey = (it, d) => it.id + '|' + dStr(d);
+const dueDone = (it, d) => !!(S.duePaid && S.duePaid[dueKey(it, d)]);
+/* ---------- ⚡ movimenti automatici: scattano il giorno stabilito alle 11, poi quando apri l'app ti chiedo se sono giusti ---------- */
+const AUTO_H = 11;
+const dueTime = d => { const t = todayStr(); return d < t || (d === t && new Date().getHours() >= AUTO_H); };
+const autoNo = k => !!(S.autoAns && S.autoAns[k] === 'no');
+// una spesa fissa scende dal conto in automatico (dal giorno dell'addebito alle 11, se non hai detto «No») oppure solo quando la spunti
+function fixHits(it, d){ const k = it.id + '|' + d, paid = !!(S.duePaid && S.duePaid[k]); return it.manual ? paid : (paid || dueTime(d)) && !autoNo(k); }
+// i giorni di addebito di una voce fissa tra due date (comprese)
+function fixDates(it, from, to){
+  const out = [];
+  for(let M = from.slice(0, 7); ymIdx(M) <= ymIdx(to.slice(0, 7)); M = addM(M, 1)){
+    const last = new Date(ymParse(M).y, ymParse(M).m, 0).getDate(), d = `${M}-${pad(Math.min(+it.day || 1, last))}`, v = chargeIn(it, M);
+    if(d >= from && d <= to && v) out.push({ d, v });
+  }
+  return out;
+}
+const AUTO_SRC = [() => {  // spese fisse automatiche già scattate e non ancora confermate
+  const out = [], from = S.autoFrom || todayStr(), to = todayStr();
+  for(const it of S.items){
+    if(isExtra(it) || it.manual || it.active === false) continue;
+    for(const o of fixDates(it, from, to)){ const k = it.id + '|' + o.d; if(dueTime(o.d) && !(S.autoAns && S.autoAns[k]) && !(S.duePaid && S.duePaid[k])) out.push({ k, d: o.d, v: -o.v, name: it.name, e: cat(it.cat)[1], acc: accKeyOf(it) || 'bank' }); }
+  }
+  return out;
+}];
+const autoPending = () => AUTO_SRC.flatMap(f => f()).sort((a, b) => a.d.localeCompare(b.d));
+let AUTO_TRY = 0, AUTO_T = 0;
+function autoAsk(){
+  clearTimeout(AUTO_T);  // una sola attesa alla volta, così la finestra non compare due volte
+  if(TOUR || document.getElementById('splash') || $('#modal') || RESTORING){ if(AUTO_TRY++ < 30) AUTO_T = setTimeout(autoAsk, 2500); return; }
+  AUTO_TRY = 0;
+  const L = autoPending(); if(!L.length) return;
+  const fd = d => { const x = new Date(d + 'T12:00:00'); return `${WD[x.getDay()]} ${x.getDate()} ${MESI[x.getMonth()].slice(0, 3).toLowerCase()}`; };
+  const onlySal = L.every(x => x.sal);
+  openModal(`<div style="text-align:center"><div class="cf-ico" style="background:rgba(25,227,161,.13)">${onlySal ? '💶' : '⚡'}</div><h3 style="font-size:20px;margin-top:12px">${onlySal ? `È arrivato ${payWord()}?` : L.length === 1 ? 'Movimento automatico' : 'Movimenti automatici'}</h3>
+    <div class="sm mut" style="margin-top:6px;line-height:1.45">${onlySal ? `Alle ore 11:00 l'ho aggiunto da solo al conto. Se l'importo è diverso tocca «Cambia importo»${incType() === 'stip' ? ' o carica la busta paga' : ''}; se non è ancora arrivato tocca «Non ancora» e te lo richiedo domani.` : `Alle ore 11:00 li ho registrati da solo. ${L.length === 1 ? 'È giusto?' : 'Sono giusti?'} Se tocchi «No» non lo conto.`}</div></div>
+    <div id="auto-list" style="margin-top:10px">${L.map(x => `<div class="autorow"><div class="ico">${x.e}</div><div class="grow"><b class="sm">${esc(x.name)}</b><div class="xs mut">${fd(x.d)} · ${x.where || accName(x.acc)}</div><b class="sm" style="color:${x.v >= 0 ? 'var(--a1)' : 'var(--txt)'}">${x.v >= 0 ? '+' : '−'}${eur(Math.abs(x.v))}</b></div>
+      <button class="btn sm" data-act="auto-ans" data-k="${esc(x.k)}" data-v="ok">Sì</button>${x.sal ? `<button class="btn sm" data-act="sal-wait" data-k="${esc(x.k)}">Non ancora</button>
+      <div class="row wrap" style="width:100%;gap:6px;padding-left:46px"><button class="btn sm" data-act="sal-edit" data-k="${esc(x.k)}" data-m="${x.sal}">✏️ Cambia importo</button>${incType() === 'stip' ? `<button class="btn sm" data-act="sal-busta" data-k="${esc(x.k)}" data-m="${x.sal}">📄 Busta paga</button>` : ''}</div>` : `<button class="btn sm danger" data-act="auto-ans" data-k="${esc(x.k)}" data-v="no">No</button>`}</div>`).join('')}</div>
+    <button class="btn pri full" style="margin-top:14px" data-act="auto-all">✅ ${L.length === 1 ? 'Sì, è giusto' : 'Sono tutti giusti'}</button>`);
+}
+/* ---------- 📥 entrate fisse e 🔁 trasferimenti tra conti ---------- */
+// S.recur: [{ id, type: 'in' (entrata fissa) | 'move' (trasferimento ogni mese), name, amount, day, to, from, start, manual }]
+// S.moves: [{ id, from, to, amount, date, note }] trasferimenti fatti una volta
+// conto di destinazione: 'bank', 'cash' (solo se conti i contanti), l'id di un altro conto; '' = conto che non esiste più
+function moneyKey(v){ if(!v || v === 'bank') return 'bank'; if(v === 'cash') return S.cash ? 'cash' : 'bank'; return accById(v) ? v : ''; }
+function accSel(id, sel){
+  const o = [['bank', accName('bank')], ...(S.cash ? [['cash', '💵 Contanti']] : []), ...accList().map(a => [a.id, (a.emoji || '🏦') + ' ' + esc(a.name)])];
+  return `<select id="${id}">${o.map(([v, l]) => `<option value="${v}" ${v === (sel || 'bank') ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
+}
+const autoToggle = (id, on, txt) => `<label class="row between" style="color:var(--txt);margin-top:14px;gap:12px"><span>⚡ In automatico<small class="xs mut" style="display:block;font-weight:400;margin-top:2px;line-height:1.35">${txt}</small></span><input type="checkbox" id="${id}" ${on ? 'checked' : ''} style="width:24px;height:24px;flex-shrink:0;-webkit-appearance:checkbox;appearance:auto;accent-color:var(--a1)"></label>`;
+// i giorni in cui scatta una voce ogni mese, tra due date (comprese), mai prima del suo inizio
+function recurDates(r, from, to){
+  const out = [], st = r.start || from, a = from > st ? from : st;
+  for(let M = a.slice(0, 7); ymIdx(M) <= ymIdx(to.slice(0, 7)); M = addM(M, 1)){
+    const last = new Date(ymParse(M).y, ymParse(M).m, 0).getDate(), d = `${M}-${pad(Math.min(+r.day || 1, last))}`;
+    if(d >= a && d <= to) out.push(d);
+  }
+  return out;
+}
+function recurHits(r, d){ const k = r.id + '|' + d, ok = !!(S.duePaid && S.duePaid[k]); return r.manual ? ok : (ok || dueTime(d)) && !autoNo(k); }
+const recurName = r => r.type === 'in' ? '📥 ' + r.name : `🔁 ${accName(moneyKey(r.from) || 'bank')} → ${accName(moneyKey(r.to) || 'bank')}`;
+// movimenti di un conto dovuti a entrate fisse e trasferimenti (dalla data del saldo a oggi)
+function recurMv(key, from, inRange){
+  const mv = [], to = todayStr(), tag = key === 'cash' ? { cash: 1 } : key !== 'bank' ? { acc: key } : {};
+  for(const r of S.recur || []) for(const d of recurDates(r, from, to)){
+    if(!recurHits(r, d) || !inRange(d)) continue;
+    const a = num(r.amount);
+    if(r.type === 'in' && moneyKey(r.to) === key) mv.push({ d, name: '📥 ' + r.name, v: a, ...tag });
+    if(r.type === 'move'){ if(moneyKey(r.from) === key) mv.push({ d, name: recurName(r), v: -a, ...tag }); if(moneyKey(r.to) === key) mv.push({ d, name: recurName(r), v: a, ...tag }); }
+  }
+  for(const m of S.moves || []){
+    if(!inRange(m.date, m)) continue;
+    const a = num(m.amount), nm = `🔁 ${accName(moneyKey(m.from) || 'bank')} → ${accName(moneyKey(m.to) || 'bank')}`;
+    if(moneyKey(m.from) === key) mv.push({ d: m.date, name: nm, v: -a, ...tag });
+    if(moneyKey(m.to) === key) mv.push({ d: m.date, name: nm, v: a, ...tag });
+  }
+  return mv;
+}
+/* ---------- 💶 stipendio: il giorno di paga, alle ore 11:00, lo aggiungo al conto e poi ti chiedo se è arrivato ---------- */
+// conto della carta predefinita (dove arrivano i soldi se non scegli tu)
+function defAccKey(){ const c = S.cards.find(x => x.id === defCardId()); return c && c.acc && accById(c.acc) ? c.acc : 'bank'; }
+const payKey = () => moneyKey(S.payTo || defAccKey()) || 'bank';
+const payName = () => incType() === 'pag' ? 'Paghetta' : 'Stipendio';
+function salHits(d){
+  const k = 'sal|' + d;
+  if((S.duePaid && S.duePaid[k]) || (S.autoAns && S.autoAns[k] === 'ok')) return true;
+  if(autoNo(k) || (S.autoWait && S.autoWait[k])) return false;   // «No» oppure «Non è ancora arrivato»
+  return dueTime(d);
+}
+const salDay = M => { const last = new Date(ymParse(M).y, ymParse(M).m, 0).getDate(); return `${M}-${pad(Math.min(+S.payDay, last))}`; };
+function salMv(key, from, inRange){
+  const mv = []; if(!S.payDay || payKey() !== key) return mv;
+  const tag = key === 'cash' ? { cash: 1 } : key !== 'bank' ? { acc: key } : {}, to = todayStr();
+  for(let M = from.slice(0, 7); ymIdx(M) <= ymIdx(to.slice(0, 7)); M = addM(M, 1)){ const d = salDay(M); if(inRange(d) && salHits(d)) mv.push({ d, name: '💶 ' + payName(), v: baseIncomeIn(M), ...tag }); }
+  return mv;
+}
+// lo stipendio nei prossimi n giorni (per «In arrivo»)
+function salUpcoming(n){
+  if(!S.payDay || !num(S.income)) return null;
+  const t = new Date(); t.setHours(0, 0, 0, 0);
+  for(let i = 0; i <= n; i++){ const d = new Date(t.getFullYear(), t.getMonth(), t.getDate() + i), ds = dStr(d); if(ds === salDay(ym(d)) && !(i === 0 && salHits(ds))) return { d, i, v: baseIncomeIn(ym(d)), M: ym(d) }; }
+  return null;
+}
+AUTO_SRC.push(() => {  // stipendio scattato alle ore 11:00 e non ancora confermato
+  if(!S.payDay || !num(S.income)) return [];
+  const out = [], to = todayStr(), from = [S.autoFrom, S.salFrom].filter(Boolean).sort().pop() || to;
+  for(let M = from.slice(0, 7); ymIdx(M) <= ymIdx(to.slice(0, 7)); M = addM(M, 1)){
+    const d = salDay(M), k = 'sal|' + d;
+    if(d < from || d > to || !dueTime(d) || (S.autoAns && S.autoAns[k]) || (S.duePaid && S.duePaid[k]) || (S.autoWait && S.autoWait[k] === to)) continue;
+    out.push({ k, d, v: baseIncomeIn(M), name: payName(), e: '💶', acc: payKey(), sal: M });
+  }
+  return out;
+});
+// tutte le entrate di un mese, già arrivate e in arrivo (per la spiegazione di «Entrano»)
+function incList(M){
+  const t = todayStr(), out = [];
+  if(baseIncomeIn(M)){ const d = S.payDay ? salDay(M) : ''; out.push({ e: '💶', name: payName(), d, v: baseIncomeIn(M), ok: !!d && d <= t && salHits(d), acc: payKey() }); }
+  for(const r of S.recur || []) if(r.type === 'in') for(const d of recurDates(r, M + '-01', M + '-31')) out.push({ e: '📥', name: r.name, d, v: num(r.amount), ok: d <= t && recurHits(r, d), acc: moneyKey(r.to) || 'bank' });
+  for(const x of S.extraIncome || []) if(String(x.date).slice(0, 7) === M) out.push({ e: '🎁', name: x.note || 'Soldi ricevuti', d: x.date, v: num(x.amount), ok: x.date <= t, acc: xTo(x) || 'bank' });
+  return out.sort((a, b) => String(a.d).localeCompare(String(b.d)));
+}
+function incInfo(M){
+  const L = incList(M), A = L.filter(x => x.ok), W = L.filter(x => !x.ok), sum = a => a.reduce((s, x) => s + x.v, 0);
+  const fd = d => { if(!d) return 'giorno non scritto'; const x = new Date(d + 'T12:00:00'); return `${WD[x.getDay()]} ${x.getDate()} ${MESI[x.getMonth()].slice(0, 3).toLowerCase()}`; };
+  const row = x => `<div class="row between sm" style="margin:8px 0;gap:10px"><span>${x.e} ${esc(x.name)}<span class="xs mut" style="display:block">${fd(x.d)} · ${accName(x.acc)}${!x.ok && x.d && x.d <= todayStr() ? ' · non ancora arrivati' : ''}</span></span><b style="color:var(--a1);white-space:nowrap">+${eur(x.v)}</b></div>`;
+  openModal(`<h3 style="font-size:20px">💶 Cosa vuol dire «Entrano»</h3>
+    <div class="sm mut" style="margin-top:6px;line-height:1.5">È quanto ti entra in tutto ${aMe(mLabel(M).toLowerCase())}: stipendio, entrate fisse e soldi ricevuti.<br><b style="color:var(--txt)">Non sono tutti già sul conto.</b> Quelli già arrivati sono nel saldo; gli altri li aggiungo io il giorno stabilito, alle ore 11:00, e quando apri l'app ti chiedo se sono arrivati.</div>
+    <div class="card" style="margin:14px 0 0;background:var(--card2)"><div class="row between"><b>✅ Già arrivati</b><b style="color:var(--a1)">${eur(sum(A))}</b></div>${A.length ? A.map(row).join('') : '<div class="xs mut" style="margin-top:8px">Ancora niente questo mese.</div>'}</div>
+    <div class="card" style="margin:10px 0 0;background:var(--card2)"><div class="row between"><b>⏳ In arrivo</b><b>${eur(sum(W))}</b></div>${W.length ? W.map(row).join('') : '<div class="xs mut" style="margin-top:8px">Niente altro in arrivo questo mese.</div>'}</div>
+    ${baseIncomeIn(M) && !S.payDay ? '<div class="xs mut" style="margin-top:10px;line-height:1.45">💡 Scrivi in <b>Conto → Impostazioni</b> in che giorno ti arriva lo stipendio: così lo aggiungo io al conto quel giorno.</div>' : ''}
+    <button class="btn pri full" style="margin-top:16px" data-act="close">Ho capito</button>`);
+}
+// entrate fisse del mese M (per «Entrano»)
+function recurInIn(M){ return (S.recur || []).filter(r => r.type === 'in' && recurDates(r, M + '-01', M + '-31').length).reduce((s, r) => s + num(r.amount), 0); }
+// prossimi giorni: entrate e trasferimenti in arrivo (e quelli con la spunta non ancora spuntati)
+function upcomingIn(n){
+  const t = new Date(); t.setHours(0, 0, 0, 0); const out = [], from = dStr(new Date(t.getTime() - 31 * DAY)), to = dStr(new Date(t.getTime() + n * DAY));
+  for(const r of S.recur || []) for(const d of recurDates(r, from > (S.autoFrom || from) ? from : (S.autoFrom || from), to)){
+    const dd = new Date(d + 'T00:00:00'), i = Math.round((dd - t) / DAY);
+    if(i < 0 && !r.manual) continue;               // automatiche dei giorni scorsi: già contate
+    if(i <= 0 && recurHits(r, d)) continue;        // già arrivate / già spuntate
+    out.push({ r, d: dd, i, v: num(r.amount) });
+  }
+  return out.sort((a, b) => a.d - b.d);
+}
+AUTO_SRC.push(() => {  // entrate fisse e trasferimenti automatici già scattati e non ancora confermati
+  const out = [], from = S.autoFrom || todayStr(), to = todayStr();
+  for(const r of S.recur || []){
+    if(r.manual) continue;
+    for(const d of recurDates(r, from, to)){ const k = r.id + '|' + d; if(dueTime(d) && !(S.autoAns && S.autoAns[k]) && !(S.duePaid && S.duePaid[k])) out.push({ k, d, v: r.type === 'in' ? num(r.amount) : -num(r.amount), name: r.type === 'in' ? r.name : 'Trasferimento', e: r.type === 'in' ? '📥' : '🔁', where: r.type === 'in' ? 'arrivati su ' + accName(moneyKey(r.to) || 'bank') : recurName(r).slice(2) }); }
+  }
+  return out;
+});
+function incForm(id){
+  const r = id ? (S.recur || []).find(x => x.id === id) : null;
+  openModal(`<h3 style="font-size:20px">📥 Entrata fissa</h3>
+    <div class="xs mut" style="margin-top:4px;line-height:1.45">Soldi che ti arrivano ogni mese in un giorno preciso: uno stipendio, quelli che ti manda qualcuno, un affitto che incassi… Li aggiungo dal giorno stabilito, mai prima.</div>
+    <label>Da chi o per cosa</label><input id="ri-name" value="${r ? esc(r.name) : ''}" placeholder="Es. Giuseppe, stipendio, affitto" maxlength="40">
+    <div class="inline"><div><label>Quanto (€)</label><input id="ri-amt" inputmode="decimal" value="${r ? esc(String(r.amount).replace('.', ',')) : ''}" placeholder="Es. 600"></div><div><label>Giorno del mese</label><input id="ri-day" inputmode="numeric" value="${r ? r.day : ''}" placeholder="Es. 5"></div></div>
+    <div class="inline"><div><label>Dove arrivano</label>${accSel('ri-to', r ? r.to : defAccKey())}</div><div><label>A partire dal</label><input id="ri-start" type="date" value="${r ? r.start : todayStr()}"></div></div>
+    ${autoToggle('ri-auto', r ? !r.manual : true, 'Il giorno stabilito, alle ore 11:00, li aggiungo da solo e quando apri l\'app ti chiedo se sono arrivati. Spento: li aggiungo solo quando metti la spunta in «In arrivo».')}
+    <button class="btn pri full" style="margin-top:16px" data-act="ri-save" data-id="${id || ''}">Salva</button>
+    ${id ? `<button class="btn ghost danger sm full" style="margin-top:8px" data-act="rec-del" data-id="${id}">🗑️ Elimina entrata fissa</button>` : ''}`);
+  if(!r){ const n = $('#ri-name'); if(n) n.focus(); }
+}
+function moveForm(id){
+  const keys = ['bank', ...(S.cash ? ['cash'] : []), ...accList().map(a => a.id)];
+  if(keys.length < 2){ toast('Per trasferire soldi ti servono almeno due conti: tocca «＋ Aggiungi conto»', 3500); return; }
+  const r = id ? (S.recur || []).find(x => x.id === id) || (S.moves || []).find(x => x.id === id) : null, monthly = !!(r && r.type);
+  openModal(`<h3 style="font-size:20px">🔁 Trasferisci soldi</h3>
+    <div class="xs mut" style="margin-top:4px;line-height:1.45">Sposta soldi da un conto o una carta a un altro, per esempio dalla banca alla carta Hype. Il totale dei tuoi soldi non cambia.</div>
+    <div class="inline"><div><label>Da</label>${accSel('mv-from', r ? r.from : keys[0])}</div><div><label>A</label>${accSel('mv-to', r ? r.to : keys[keys.length - 1])}</div></div>
+    <label>Quanto (€)</label><input id="mv-amt" inputmode="decimal" value="${r ? esc(String(r.amount).replace('.', ',')) : ''}" placeholder="Es. 600">
+    <label>Quando</label><div class="seg" id="mv-rep"><button type="button" class="${monthly ? '' : 'on'}" data-act="mv-rep" data-v="once">Una volta</button><button type="button" class="${monthly ? 'on' : ''}" data-act="mv-rep" data-v="month">Ogni mese</button></div>
+    <div id="mv-once" ${monthly ? 'hidden' : ''}><label>Data</label><input id="mv-date" type="date" value="${r && !monthly ? r.date : todayStr()}"></div>
+    <div id="mv-month" ${monthly ? '' : 'hidden'}><div class="inline"><div><label>Giorno del mese</label><input id="mv-day" inputmode="numeric" value="${monthly ? r.day : ''}" placeholder="Es. 5"></div><div><label>A partire dal</label><input id="mv-start" type="date" value="${monthly ? r.start : todayStr()}"></div></div>
+      ${autoToggle('mv-auto', monthly ? !r.manual : true, 'Il giorno stabilito, alle ore 11:00, sposto i soldi da solo e quando apri l\'app ti chiedo se è giusto. Spento: li sposto solo quando metti la spunta in «In arrivo».')}</div>
+    <label>Nota (facoltativa)</label><input id="mv-note" value="${r ? esc(r.note || r.name || '') : ''}" placeholder="Es. ricarica Hype" maxlength="40">
+    <button class="btn pri full" style="margin-top:16px" data-act="mv-save" data-id="${id || ''}">Salva</button>
+    ${id ? `<button class="btn ghost danger sm full" style="margin-top:8px" data-act="rec-del" data-id="${id}">🗑️ Elimina trasferimento</button>` : ''}`);
+}
+function recurCard(){
+  const R = S.recur || [], lim = dStr(new Date(Date.now() - 60 * DAY)), M = (S.moves || []).filter(m => m.date >= lim).sort((a, b) => b.date.localeCompare(a.date));
+  if(!R.length && !M.length) return '';
+  const fd = d => String(d).split('-').reverse().slice(0, 2).join('/');
+  return `<div class="card"><b>🔁 Entrate fisse e trasferimenti</b>
+    ${R.map(r => `<button class="item" data-act="${r.type === 'in' ? 'ri-edit' : 'mv-edit'}" data-id="${r.id}" data-swdel="recur:${r.id}"><div class="ico">${r.type === 'in' ? '📥' : '🔁'}</div><div class="grow"><b class="sm">${esc(r.type === 'in' ? r.name : recurName(r).slice(2))}</b><div class="xs mut">ogni mese il ${r.day} · ${r.type === 'in' ? 'su ' + accName(moneyKey(r.to) || 'bank') : esc(r.note || r.name || 'trasferimento')} · ${r.manual ? 'con la spunta' : '⚡ automatico'}</div></div><div class="price" style="color:${r.type === 'in' ? 'var(--a1)' : 'var(--txt)'}">${r.type === 'in' ? '+' : ''}${eur(num(r.amount))}</div></button>`).join('')}
+    ${M.map(m => `<button class="item" data-act="mv-edit" data-id="${m.id}" data-swdel="move:${m.id}"><div class="ico">🔁</div><div class="grow"><b class="sm">${accName(moneyKey(m.from) || 'bank')} → ${accName(moneyKey(m.to) || 'bank')}</b><div class="xs mut">${fd(m.date)}${m.note ? ' · ' + esc(m.note) : ''}</div></div><div class="price">${eur(num(m.amount))}</div></button>`).join('')}
+  </div>`;
+}
+function recurAction(act, D, t){
+  switch(act){
+    case 'ri-new': incForm(); return true;
+    case 'ri-edit': incForm(D.id); return true;
+    case 'mv-new': moveForm(); return true;
+    case 'mv-edit': moveForm(D.id); return true;
+    case 'mv-rep': { const m = D.v === 'month'; document.querySelectorAll('#mv-rep button').forEach(b => b.classList.toggle('on', b === t)); $('#mv-once').hidden = m; $('#mv-month').hidden = !m; return true; }
+    case 'ri-save': {
+      const name = $('#ri-name').value.trim(), amount = num($('#ri-amt').value), day = parseInt($('#ri-day').value);
+      if(!name){ toast('Scrivi da chi arrivano o per cosa'); return true; }
+      if(badAmt(amount)) return true;
+      if(!(day >= 1 && day <= 31)){ toast('Scrivi il giorno del mese (da 1 a 31)'); return true; }
+      const v = { type: 'in', name, amount, day, to: $('#ri-to').value, start: $('#ri-start').value || todayStr(), manual: !$('#ri-auto').checked || undefined };
+      S.recur = S.recur || [];
+      const r = D.id && S.recur.find(x => x.id === D.id); if(r) Object.assign(r, v); else S.recur.push({ id: uid(), ...v });
+      save(); closeModal(); ANIM = 'u'; render(); celebrate('📥', D.id ? 'Entrata modificata' : 'Entrata fissa aggiunta', `${esc(name)} · ogni mese il ${day}`, eur(amount), { burst: !D.id, ms: 1500 }); return true;
+    }
+    case 'mv-save': {
+      const from = $('#mv-from').value, to = $('#mv-to').value, amount = num($('#mv-amt').value), note = $('#mv-note').value.trim(), m = $('#mv-month') && !$('#mv-month').hidden;
+      if(from === to){ toast('Scegli due conti diversi'); return true; }
+      if(badAmt(amount)) return true;
+      S.recur = S.recur || []; S.moves = S.moves || [];
+      S.recur = S.recur.filter(x => x.id !== D.id); S.moves = S.moves.filter(x => x.id !== D.id);  // se cambi da «una volta» a «ogni mese» (o viceversa)
+      const id = D.id || uid();
+      if(m){
+        const day = parseInt($('#mv-day').value); if(!(day >= 1 && day <= 31)){ toast('Scrivi il giorno del mese (da 1 a 31)'); return true; }
+        S.recur.push({ id, type: 'move', name: note, note, from, to, amount, day, start: $('#mv-start').value || todayStr(), manual: !$('#mv-auto').checked || undefined });
+      } else S.moves.push({ id, from, to, amount, date: $('#mv-date').value || todayStr(), note });
+      save(); closeModal(); ANIM = 'u'; render(); celebrate('🔁', 'Trasferimento salvato', `${accName(moneyKey(from) || 'bank')} → ${accName(moneyKey(to) || 'bank')}${m ? '<br>ogni mese' : ''}`, eur(amount), { burst: false, ms: 1500 }); return true;
+    }
+    case 'rec-del': askConfirm({ t: 'Eliminare?', s: 'I movimenti già passati non contano più nel saldo.', yes: () => { S.recur = (S.recur || []).filter(x => x.id !== D.id); S.moves = (S.moves || []).filter(x => x.id !== D.id); save(); render(); } }); return true;
+  }
+  return false;
+}
+function dueAction(act, D, t){
+  if(act === 'corder-reset'){ UI.cardOrder = {}; saveUI(); refreshSettings(); render(); toast('↩️ Ordine di partenza rimesso', 1800); return true; }
+  if(act === 'bday-ok'){ closeModal(); burst(50, ['💚', '🎉']); return true; }
+  if(act === 'bday-del'){ delete S.bday; delete S.bdayShown; save(); refreshSettings(); toast('Compleanno tolto', 1500); return true; }
+  if(act === 'sal-edit' || act === 'sal-busta' || act === 'sal-wait'){
+    S.autoAns = S.autoAns || {}; S.autoWait = S.autoWait || {};
+    if(act === 'sal-wait'){ S.autoWait[D.k] = todayStr(); save(); const r = t.closest('.autorow'); if(r) r.classList.add('done', 'no'); toast('⏳ Va bene, non lo conto. Te lo richiedo domani.', 2600); }
+    else { S.autoAns[D.k] = 'ok'; delete S.autoWait[D.k]; save(); if(act === 'sal-busta') payslipQuick(D.m); closeModal(); ANIM = ''; render(); if(act === 'sal-edit') setTimeout(() => incomeForm(D.m), 360); return true; }
+    if(!document.querySelector('#auto-list .autorow:not(.done)')) setTimeout(() => { closeModal(); ANIM = ''; render(); }, 500);
+    return true;
+  }
+  if(act === 'inc-info'){ incInfo(D.m); return true; }
+  if(act === 'auto-ans' || act === 'auto-all'){
+    S.autoAns = S.autoAns || {};
+    const rows = act === 'auto-all' ? [...document.querySelectorAll('#auto-list .autorow:not(.done)')] : [t.closest('.autorow')];
+    rows.forEach(r => { if(!r) return; const b = r.querySelector('[data-k]'), v = act === 'auto-all' ? 'ok' : D.v; S.autoAns[b.dataset.k] = v; if(S.autoWait) delete S.autoWait[b.dataset.k]; r.classList.add('done', v); });
+    save();
+    if(!document.querySelector('#auto-list .autorow:not(.done)')) setTimeout(() => { closeModal(); ANIM = ''; render(); }, act === 'auto-all' ? 150 : 500);
+    return true;
+  }
+  if(act === 'due-paid'){
+    const it = S.items.find(x => x.id === D.id) || (S.recur || []).find(x => x.id === D.id); if(!it) return true;
+    S.duePaid = S.duePaid || {};
+    const lim = dStr(new Date(Date.now() - 400 * DAY));
+    for(const k of Object.keys(S.duePaid)) if(String(k.split('|')[1]) < lim) delete S.duePaid[k];
+    const k = D.d ? it.id + '|' + D.d : dueKey(it, new Date()); S.duePaid[k] = Date.now(); DUE_UNDO = k; save();
+    t.classList.add('on'); t.textContent = '✓';
+    const row = t.closest('.uprow');
+    setTimeout(() => { if(row){ row.style.height = row.offsetHeight + 'px'; void row.offsetWidth; row.classList.add('gone'); } }, 380);
+    setTimeout(() => { ANIM = ''; render(); }, 720);
+    toast(`✅ «${esc(it.type === 'move' ? 'Trasferimento' : it.name)}» ${it.type === 'in' ? 'arrivato' : it.type === 'move' ? 'fatto' : 'pagato'}, lo tolgo da «In arrivo» <button class="undo" data-act="due-undo">Annulla</button>`, 4500);
+    return true;
+  }
+  if(act === 'due-undo'){
+    if(DUE_UNDO && S.duePaid){ delete S.duePaid[DUE_UNDO]; DUE_UNDO = null; save(); render(); }
+    document.querySelectorAll('.toast').forEach(x => x.remove()); toast('↩️ Rimesso tra quelli da pagare', 1600);
+    return true;
+  }
+  return false;
+}
+/* ---------- devi dare: i soldi che devi ridare a qualcuno, con promemoria ---------- */
+if(UI.dial.debt === undefined) UI.dial.debt = 1;
+DIAL_ALL.splice(2, 0, ['debt', '🫴 Devo dei soldi']);
+AI_CHIPS.splice(AI_CHIPS.length - 1, 0, ['debts', '🫴 A chi devo soldi?']);
+let DEBT_UNDO = null, DEBT_LAST = 0;
+function debtsOpen(){ return (S.debts || []).filter(x => !x.paid).sort((a, b) => (a.due || '9999').localeCompare(b.due || '9999') || (a.at || 0) - (b.at || 0)); }
+function debtTot(){ return Math.round(debtsOpen().reduce((s, x) => s + num(x.amt), 0) * 100) / 100; }
+function debtDays(x){ if(!x.due) return null; const t = new Date(); t.setHours(0, 0, 0, 0); return Math.round((new Date(x.due + 'T00:00:00') - t) / DAY); }
+function debtAge(x){ const t = new Date(); t.setHours(0, 0, 0, 0); const a = new Date(x.at || Date.now()); a.setHours(0, 0, 0, 0); return Math.round((t - a) / DAY); }
+function debtIsDue(x){ const n = debtDays(x); return n !== null && n <= 0; }
+function debtDueTxt(due){
+  const n = debtDays({ due }); if(n === null) return '';
+  if(n < 0) return n === -1 ? 'era per ieri' : `era per il ${spDay(due)}`;
+  if(n === 0) return 'entro oggi';
+  if(n === 1) return 'entro domani';
+  const t = new Date(due + 'T00:00:00'); return `entro ${WD[t.getDay()]} ${t.getDate()}`;
+}
+function debtWhen(x){
+  const n = debtDays(x);
+  if(n === null){ const a = debtAge(x); return a >= 7 ? `<span class="pill soon">da ${a} giorni</span>` : `<span class="mut">${a <= 0 ? 'segnato oggi' : a === 1 ? 'da ieri' : 'da ' + a + ' giorni'} · quando capita</span>`; }
+  if(n < 0) return `<span class="pill off">${n === -1 ? 'era per ieri' : 'scaduto da ' + (-n) + ' giorni'}</span>`;
+  if(n === 0) return '<span class="pill soon">🔔 entro oggi</span>';
+  if(n === 1) return '<span class="pill soon">entro domani</span>';
+  return `<span class="mut">${debtDueTxt(x.due)}${n <= 7 ? ' · tra ' + n + ' giorni' : ''}</span>`;
+}
+function debtPeople(L){ return [...new Set(L.map(x => String(x.name).trim().toLowerCase()))].length; }
+// riquadro "Devi dare" (Riepilogo e Conto)
+function debtCard(){
+  const L = debtsOpen(); if(!L.length) return '';
+  const due = L.filter(debtIsDue), show = L.slice(0, 5), np = debtPeople(L);
+  const head = due.length === 1 ? `🔔 ${debtDays(due[0]) < 0 ? 'È già passato il giorno: devi' : 'Oggi devi'} ridare <b>${eur(num(due[0].amt))}</b> a <b>${esc(due[0].name)}</b>`
+    : due.length ? `🔔 Entro oggi devi ridare i soldi a <b>${debtPeople(due)} persone</b>`
+    : `${np === 1 ? '1 persona' : np + ' persone'} · quando li ridai, tocca il cerchio`;
+  return `<div class="card debt ${due.length ? 'due' : ''}" id="t-debt">
+    <div class="row between"><b>${due.length ? '<span class="bell">🔔</span>' : '🫴'} Devi dare</b><b style="font-size:21px;color:var(--warn)">${eur(debtTot())}</b></div>
+    <div class="xs ${due.length ? '' : 'mut'}" style="margin-top:3px;line-height:1.4">${head}</div>
+    <div class="ow-exp">${show.map(x => `<div class="ow-p dbrow ${debtIsDue(x) ? 'late' : ''}">
+      <button class="tick dbtick" data-act="debt-tick" data-id="${x.id}" aria-label="Li ho ridati"></button>
+      ${spAv(x.name)}
+      <button class="grow dbmain" data-act="debt-edit" data-id="${x.id}"><b>${esc(x.name)}</b>${x.what ? ` <span class="xs mut">· ${esc(x.what)}</span>` : ''}<div class="xs" style="margin-top:3px">${debtWhen(x)}</div></button>
+      <b class="ow-a">${eur(num(x.amt))}</b></div>`).join('')}
+      ${L.length > show.length ? `<div class="xs mut" style="margin-top:10px">…e altri ${L.length - show.length}: chiedi a Spiccio «a chi devo soldi?»</div>` : ''}</div>
+    <div class="db-foot"><span class="xs mut">🔔 Per ora te lo ricordo qui. Con l'app ufficiale arriveranno le notifiche.</span><button class="btn sm" data-act="debt-new">＋ Aggiungi</button></div>
+  </div>`;
+}
+// nel Riepilogo: se c'è da ridare qualcosa oggi va in cima
+function debtsHome(){ return debtsOpen().some(debtIsDue) ? debtCard() + owedCard() : owedCard() + debtCard(); }
+function debtNames(){
+  const seen = new Set(), out = [];
+  for(const n of [...(S.debts || []).slice().reverse().map(x => x.name), ...spRecent()]){ const v = String(n || '').trim(), k = v.toLowerCase(); if(v && !seen.has(k)){ seen.add(k); out.push(v); } }
+  return out.slice(0, 8);
+}
+function debtForm(id){
+  const x = id ? (S.debts || []).find(y => y.id === id) : null;
+  const t0 = new Date(), dd = k => { const t = new Date(t0); t.setDate(t.getDate() + k); return dStr(t); };
+  const due = x ? x.due || '' : '', W = [['', 'Quando capita'], [dd(0), 'Oggi'], [dd(1), 'Domani'], [dd(7), 'Tra una settimana']];
+  const names = debtNames();
+  openModal(`<h3 style="font-size:20px">🫴 ${x ? 'Soldi da ridare' : 'Devo dei soldi'}</h3>
+    <div class="sm mut" style="margin-top:4px;line-height:1.45">Qualcuno ha pagato per te (pizza, cinema…) o ti ha prestato dei soldi? Segnalo qui: te lo ricordo io.</div>
+    <label>A chi?</label><input id="db-name" placeholder="Es. Gianluca" autocomplete="off" value="${x ? esc(x.name) : ''}">
+    ${names.length ? `<div class="sp-chips">${names.map(n => `<button type="button" class="chip" data-act="db-name" data-name="${esc(n)}">${esc(n)}</button>`).join('')}</div>` : ''}
+    <label>Quanto gli devi? (€)</label><input id="db-amt" inputmode="decimal" placeholder="Es. 15" value="${x ? esc(String(x.amt).replace('.', ',')) : ''}">
+    <label>Per cosa? (facoltativo)</label><input id="db-what" placeholder="Es. Pizza, cinema, prestito" value="${x ? esc(x.what || '') : ''}">
+    <label>Entro quando?</label>
+    <div class="db-when">${W.map(([v, l]) => `<button type="button" class="chip ${v === due ? 'on' : ''}" data-act="db-when" data-v="${v}">${l}</button>`).join('')}</div>
+    <input type="date" id="db-due" value="${due}">
+    <div class="card db-note">🔔 Ogni volta che apri Resto ti ricordo i soldi da ridare, e il giorno della scadenza te li metto in evidenza.<div style="margin-top:6px"><b>Con l'app ufficiale arriveranno anche le notifiche sul telefono.</b></div></div>
+    <div class="xs mut" style="margin-top:10px;line-height:1.4">Finché non li ridai, li tolgo da quello che puoi spendere: non sono soldi tuoi.</div>
+    <button class="btn pri full" style="margin-top:16px" data-act="debt-save" data-id="${x ? x.id : ''}">${x ? 'Salva' : 'Ricordamelo'}</button>
+    ${x ? `<button class="btn ghost sm full danger" style="margin-top:10px" data-act="debt-del" data-id="${x.id}">🗑️ Elimina promemoria</button>` : ''}`);
+  const di = $('#db-due'); if(di) di.addEventListener('change', () => document.querySelectorAll('.db-when .chip').forEach(c => c.classList.toggle('on', c.dataset.v === di.value)));
+  if(!x) { const n = $('#db-name'); if(n) n.focus(); }
+}
+function debtPayAsk(id){
+  const x = (S.debts || []).find(y => y.id === id); if(!x) return;
+  const opts = [['__cash', '💵', 'Contanti', S.cash ? 'li tolgo dai contanti' : 'li tolgo insieme alla banca']]
+    .concat(S.cards.slice(0, 3).map(c => [c.id, '💳', esc(c.name), 'li tolgo ' + accFrom(accKeyOf({ cardId: c.id }))]))
+    .concat([['__pos', '🏦', S.cards.length ? 'Bonifico o altro' : 'Carta o bonifico', 'anche Satispay, PayPal…']]);
+  openModal(`<div style="text-align:center"><div class="cf-ico" style="background:rgba(255,201,77,.14)">🫴</div>
+    <h3 style="font-size:20px;margin-top:12px">Hai ridato ${eur(num(x.amt))} a ${esc(x.name)}?</h3>
+    ${x.what ? `<div class="sm mut" style="margin-top:4px">per «${esc(x.what)}»</div>` : ''}</div>
+    <label style="margin-top:18px">Come glieli hai dati?</label>
+    <div class="ityp">${opts.map(([v, e, l, s]) => `<button type="button" data-act="debt-paid" data-id="${x.id}" data-via="${v}"><span class="ie">${e}</span><span><b>${l}</b><small>${s}</small></span></button>`).join('')}</div>
+    <div class="xs mut" style="margin-top:12px;line-height:1.4;text-align:center">La segno come spesa di oggi, così i conti tornano.</div>
+    <button class="btn ghost sm full" style="margin-top:12px" data-act="close-modal">Non ancora</button>`);
+}
+function aiDebts(){
+  const L = debtsOpen();
+  if(!L.length) return aiSay('🫴 In questo momento non devi soldi a nessuno. 👌<div style="margin-top:6px">Se qualcuno paga per te (pizza, cinema…) o ti presta dei soldi, da <b>＋ → 🫴 Devo dei soldi</b> lo segni e te lo ricordo io ogni volta che apri Resto.</div>');
+  const by = {};
+  for(const x of L){ const k = String(x.name).trim().toLowerCase(); const r = by[k] = by[k] || { n: String(x.name).trim(), v: 0, w: [], due: '' }; r.v += num(x.amt); if(x.what) r.w.push(x.what); if(x.due && (!r.due || x.due < r.due)) r.due = x.due; }
+  const rows = Object.values(by).sort((a, b) => (a.due || '9999').localeCompare(b.due || '9999') || b.v - a.v), tot = rows.reduce((s, r) => s + r.v, 0);
+  aiSay(`🫴 Devi ridare in tutto <b>${eur(tot)}</b>:${rows.map(r => `<div style="margin-top:6px">• <b>${esc(r.n)}</b>: ${eur(r.v)}${r.w.length ? ` <span class="xs mut">(${esc([...new Set(r.w)].join(', '))})</span>` : ''}${r.due ? ` <span class="xs" style="color:var(--warn)">${debtDueTxt(r.due)}</span>` : ''}</div>`).join('')}<div class="xs mut" style="margin-top:8px">Li ho già tolti da quello che puoi spendere. Quando li ridai, tocca il cerchio in «Devi dare» nel Riepilogo. 🔔 Con l'app ufficiale arriveranno anche le notifiche.</div>`);
+}
+// promemoria quando apri Resto (le notifiche vere arriveranno con l'app ufficiale)
+function debtRemind(){
+  if(Date.now() - DEBT_LAST < 3 * 3600e3 || $('#modal')) return;
+  const L = debtsOpen().filter(x => { const n = debtDays(x); return n !== null ? n <= 1 : debtAge(x) >= 7; }); if(!L.length) return;
+  DEBT_LAST = Date.now();
+  const x = L[0], n = debtDays(x), v = `<b>${eur(num(x.amt))}</b> a <b>${esc(x.name)}</b>`;
+  toast(debtPeople(L) > 1 ? `🔔 Promemoria: devi ridare i soldi a <b>${esc([...new Set(L.map(y => String(y.name).trim()))].slice(0, 3).join(', '))}</b>`
+    : n === null ? `🔔 Ricordati: devi ancora ridare ${v}` : n < 0 ? `🔔 Promemoria: dovevi ridare ${v}` : n === 0 ? `🔔 Promemoria: oggi devi ridare ${v}` : `🔔 Promemoria: domani devi ridare ${v}`, 4500);
+}
+whenUnlocked(debtRemind, 1500);
+document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'visible') setTimeout(debtRemind, 900); });
+function debtAction(act, D, t){
+  const find = () => (S.debts || []).find(x => x.id === D.id);
+  switch(act){
+    case 'debt-new': debtForm(); return true;
+    case 'debt-edit': debtForm(D.id); return true;
+    case 'db-name': { const n = $('#db-name'); if(n) n.value = D.name; const a = $('#db-amt'); if(a && !a.value) a.focus(); return true; }
+    case 'db-when': { const di = $('#db-due'); if(di) di.value = D.v || ''; document.querySelectorAll('.db-when .chip').forEach(c => c.classList.toggle('on', c === t)); return true; }
+    case 'debt-save': {
+      const name = ($('#db-name').value || '').trim(), amt = num($('#db-amt').value), what = ($('#db-what').value || '').trim(), due = $('#db-due').value || '';
+      if(!name){ toast('Scrivi a chi devi i soldi'); $('#db-name').focus(); return true; }
+      if(!amt){ toast('Scrivi quanto gli devi'); $('#db-amt').focus(); return true; }
+      S.debts = S.debts || [];
+      let x = D.id ? find() : null;
+      if(x) Object.assign(x, { name, amt, what, due }); else { x = { id: uid(), name, amt, what, due, at: Date.now(), paid: '' }; S.debts.push(x); }
+      save(); closeModal(); ANIM = 'u'; render();
+      celebrate('🫴', D.id ? 'Promemoria aggiornato' : 'Te lo ricordo io', esc(name) + (what ? ' · ' + esc(what) : '') + (due ? ' · ' + debtDueTxt(due) : ''), eur(amt), { burst: false, ms: 1700 });
+      return true; }
+    case 'debt-del': {
+      const x = find(); if(!x) return true;
+      askConfirm({ e: '🗑️', t: 'Eliminare questo promemoria?', s: `${eur(num(x.amt))} da ridare a ${esc(x.name)}. Non la segno come spesa.`, yesTxt: 'Sì, elimina', noTxt: 'No',
+        yes: () => { S.debts = S.debts.filter(y => y.id !== x.id); save(); ANIM = 'u'; render(); toast('🗑️ Promemoria eliminato', 1600); }, no: () => debtForm(x.id) });
+      return true; }
+    case 'debt-tick': debtPayAsk(D.id); return true;
+    case 'debt-paid': {
+      const x = find(); if(!x) return true;
+      const date = todayStr(), what = x.what || 'Soldi';
+      const it = { id: uid(), name: `${what} · ridati a ${x.name}`, amount: num(x.amt), freq: 'una', cat: guessCat(what) || 'altro', cardId: D.via, day: Number(date.slice(8, 10)), start: date.slice(0, 7), date, time: nowHM(), place: '', months: 1, end: '', notes: `🫴 Soldi ridati a ${x.name}`, active: true, debt: x.id };
+      S.items.push(it);
+      Object.assign(x, { paid: D.via === '__cash' ? 'cash' : 'bank', paidAt: Date.now(), paidDate: date, itemId: it.id });
+      const lim = Date.now() - 60 * DAY; S.debts = S.debts.filter(y => !y.paid || (y.paidAt || 0) > lim);
+      DEBT_UNDO = x.id; save(); closeModal(); ANIM = 'u'; render();
+      const where = D.via === '__cash' && S.cash ? 'tolti dai contanti 💵' : S.balance ? 'tolti dalla banca 🏦' : 'segnati come spesa di oggi';
+      if(!debtsOpen().length && (S.debts || []).length > 1) celebrate('🎉', 'Non devi più niente a nessuno!', esc(x.name) + ' · ' + where, '−' + eur(num(x.amt)), { big: true, emojis: ['🎉', '🫴', '✨'], ms: 2200 });
+      else celebrate('✅', 'Ridati a ' + esc(x.name), where, '−' + eur(num(x.amt)), { burst: false, ms: 1600 });
+      setTimeout(() => toast(`✅ Soldi ridati a ${esc(x.name)} <button class="undo" data-act="debt-undo">Annulla</button>`, 4500), 1700);
+      return true; }
+    case 'debt-undo': {
+      const x = (S.debts || []).find(y => y.id === DEBT_UNDO);
+      if(x){ S.items = S.items.filter(it => it.id !== x.itemId); x.paid = ''; delete x.paidAt; delete x.paidDate; delete x.itemId; DEBT_UNDO = null; save(); ANIM = ''; render(); }
+      document.querySelectorAll('.toast').forEach(y => y.remove()); toast('↩️ Rimesso tra i soldi da ridare', 1600);
+      return true; }
+  }
+  return false;
+}
