@@ -699,6 +699,41 @@ document.addEventListener('change', e => {
   if(del) del.style.display = '';
   clearTimeout(BDAY_T); if(isBday()) BDAY_T = setTimeout(bdayAsk, 1500);   // aspetta che chiudi le impostazioni
 });
+/* ---------- 🎨 stili dell'app: cambiano scritte, emoji, colori e animazioni ---------- */
+const STYLES = [
+  ['friendly', '🙂', 'Amichevole', 'Com\'è adesso: emoji, colori e animazioni. Spiccio ti dà del tu e scherza un po\'.'],
+  ['pro', '💼', 'Professionale', 'Niente emoji nelle scritte, icone in grigio, colori sobri, niente coriandoli, frasi più asciutte.'],
+  ['calm', '🌿', 'Essenziale', 'Il minimo: niente emoji, niente animazioni, colori tenui. Solo i numeri.'],
+  ['fun', '🎉', 'Vivace', 'Più colori e più feste: coriandoli quando segni o metti da parte qualcosa.'],
+];
+const curStyle = () => STYLES.some(s => s[0] === UI.style) ? UI.style : 'friendly';
+const noEmoji = () => curStyle() === 'pro' || curStyle() === 'calm';
+const EMO_RX = /(?:\p{Extended_Pictographic}|\p{Regional_Indicator}{2}|[#*0-9]️⃣)(?:️|‍(?:\p{Extended_Pictographic}|[♀♂])️?|[\u{1F3FB}-\u{1F3FF}])*️?/gu;
+// frasi più asciutte nello stile Professionale
+const PRO_MAP = [[/Vai tranquillo!?/g, 'Puoi procedere.'], [/Niente drammi: /g, ''], [/Figurati!?/g, 'Prego.'], [/Sono qui quando vuoi\.?/g, 'Sono a disposizione.'], [/Grande!/g, 'Ottimo.'], [/\bCiao\b/g, 'Salve'], [/!(?=\s|$)/g, '.'], [/\.\.(?!\.)/g, '.']];
+const STYLE_SKIP = '.ico,.e,.set-e,.emo,.ie,.ste,input,textarea,script,style,.cf-ico,.orb,.bday,.cele-ring,.keep-emo,#splash';
+function styleText(t){
+  const p = t.parentElement; if(!p || p.closest(STYLE_SKIP)) return;
+  const o = t.data; let s = o.replace(EMO_RX, '');
+  if(s !== o && !s.trim() && !p.textContent.replace(EMO_RX, '').trim()){ p.classList.add('emo-gray'); return; }   // pulsante o segno fatto solo di un'icona: la lascio, in grigio
+  if(s !== o){ s = s.replace(/[  ]{2,}/g, ' '); if(o.search(EMO_RX) === 0) s = s.replace(/^\s+/, ''); }
+  if(curStyle() === 'pro') for(const [rx, r] of PRO_MAP) s = s.replace(rx, r);
+  if(s !== o) t.data = s;
+}
+function styleTree(root){
+  if(!noEmoji() || !root) return;
+  if(root.nodeType === 3) return styleText(root);
+  if(root.nodeType !== 1) return;
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), L = []; let n;
+  while((n = w.nextNode())) L.push(n);
+  L.forEach(styleText);
+}
+new MutationObserver(ms => { if(!noEmoji()) return; for(const m of ms) m.addedNodes.forEach(styleTree); }).observe(document.body, { childList: true, subtree: true });
+function applyStyle(){
+  const k = curStyle(); ['pro', 'calm', 'fun'].forEach(x => document.body.classList.toggle('st-' + x, k === x));
+  styleTree(document.body);
+}
+applyStyle();
 function switchProf(id, isNew){
   save(); PROF.cur = id; saveProf(); S = load();
   if(isNew){ S.since = ym(new Date()); save(); }
@@ -750,6 +785,8 @@ function settingsBody(){
     ${PROF.list.map(pp => E && E.t === 'prof' && E.id === pp.id ? profEditor(pp) : `<div class="set-row"><span class="set-e">${pp.emoji}</span><span class="grow"><b>${esc(pp.name)}</b>${pp.id === p.id ? ' <span class="pill paid">in uso</span>' : ''}</span>${pp.id !== p.id ? `<button class="btn sm" data-act="prof-use" data-id="${pp.id}">Apri</button>` : ''}<button aria-label="Modifica conto" class="btn sm arr" data-act="prof-edit" data-id="${pp.id}">✏️</button></div>`).join('')}
     ${E && E.t === 'prof' && E.id === 'new' ? profEditor(null) : `<button class="btn full sm" style="margin-top:8px" data-act="prof-new">＋ Nuovo conto</button>`}
   </div>
+  <div class="set-sec" id="set-style"><div class="set-t">🎨 Stile dell'app</div><div class="xs mut" style="margin-bottom:8px;line-height:1.4">Cambia scritte, emoji, colori e animazioni di tutta l'app. Puoi cambiarlo quando vuoi.</div>
+    <div class="stgrid">${STYLES.map(([k, e, n, d]) => `<button class="stopt ${curStyle() === k ? 'on' : ''}" data-act="style-set" data-id="${k}"><span class="ste">${e}</span><b>${n}${k === 'friendly' ? ' <small>predefinito</small>' : ''}</b><span class="xs">${d}</span></button>`).join('')}</div></div>
   <div class="set-sec" id="set-bday"><div class="set-t">🎂 Il tuo compleanno</div><div class="xs mut" style="margin-bottom:8px;line-height:1.4">Quel giorno Spiccio ti fa gli auguri con una sorpresa. Vale per il conto «${esc(p.name)}». Resta solo sul telefono.</div>
     <div class="row" style="gap:8px"><input id="bday-in" type="date" value="${esc(S.bday || '')}" style="margin:0" class="grow"><button class="btn sm" id="bday-del" data-act="bday-del" style="${S.bday ? '' : 'display:none'}">Togli</button></div>
     <div class="xs mut" id="bday-msg" style="margin-top:6px">${S.bday ? (d => `🎂 Il ${d.getDate()} ${MESI[d.getMonth()].toLowerCase()} Spiccio ti fa gli auguri`)(new Date(S.bday + 'T12:00:00')) : ''}</div></div>
@@ -795,6 +832,7 @@ function v2Action(act, D, t){
     case 'settings': SET.edit = null; openSettings(); return true;
     case 'cat-settings': SET.edit = null; openSettings('set-cats'); return true;
     case 'set-cancel': SET.edit = null; refreshSettings(); return true;
+    case 'style-set': { UI.style = D.id; saveUI(); applyStyle(); refreshSettings(); ANIM = ''; render(); const st = STYLES.find(s => s[0] === D.id); toast(`${st ? st[1] : ''} Stile «${st ? st[2] : ''}» attivo`, 1800); if(D.id === 'fun') burst(80); return true; }
     case 'set-import': pickImport(); return true;
     case 'big': UI.big = !UI.big; saveUI(); document.body.classList.toggle('big', UI.big); refreshSettings(); return true;
     case 'nav-mv': { const a = UI.navOrder, i = a.indexOf(D.id), j = i + (+D.d); if(j >= 0 && j < a.length){ [a[i], a[j]] = [a[j], a[i]]; saveUI(); render(); refreshSettings(); } return true; }
