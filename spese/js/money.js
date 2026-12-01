@@ -36,7 +36,7 @@ function autoAsk(){
   const onlySal = L.every(x => x.sal), onlyMan = onlySal && L.every(x => x.man);
   openModal(`<div style="text-align:center"><div class="cf-ico" style="background:rgba(25,227,161,.13)">${onlySal ? '💶' : '⚡'}</div><h3 style="font-size:20px;margin-top:12px">${onlySal ? `È arrivato ${payWord()}?` : L.length === 1 ? 'Movimento automatico' : 'Movimenti automatici'}</h3>
     <div class="sm mut" style="margin-top:6px;line-height:1.45">${onlyMan ? `Lo segni tu: se è arrivato tocca «Sì» e lo aggiungo al conto con la data di oggi. Se non è ancora arrivato tocca «Non ancora» e te lo richiedo domani.` : onlySal ? `Alle ore 11:00 l'ho aggiunto da solo al conto. Se l'importo è diverso tocca «Cambia importo»${incType() === 'stip' ? ' o carica la busta paga' : ''}; se non è ancora arrivato tocca «Non ancora» e te lo richiedo domani.` : `Alle ore 11:00 li ho registrati da solo. ${L.length === 1 ? 'È giusto?' : 'Sono giusti?'} Se tocchi «No» non lo conto.`}</div></div>
-    <div id="auto-list" style="margin-top:10px">${L.map(x => `<div class="autorow"><div class="ico">${x.e}</div><div class="grow"><b class="sm">${esc(x.name)}</b><div class="xs mut">${fd(x.d)} · ${x.where || accName(x.acc)}</div><b class="sm" style="color:${x.v >= 0 ? 'var(--a1)' : 'var(--txt)'}">${x.v >= 0 ? '+' : '−'}${eur(Math.abs(x.v))}</b></div>
+    <div id="auto-list" style="margin-top:10px">${L.map(x => `<div class="autorow"><div class="ico">${x.e}</div><div class="grow"><b class="sm">${esc(x.name)}</b><div class="xs mut">${x.dl || fd(x.d)} · ${x.where || accName(x.acc)}</div><b class="sm" style="color:${x.v >= 0 ? 'var(--a1)' : 'var(--txt)'}">${x.v >= 0 ? '+' : '−'}${eur(Math.abs(x.v))}</b></div>
       <button class="btn sm" data-act="auto-ans" data-k="${esc(x.k)}" data-v="ok">Sì</button>${x.sal ? `<button class="btn sm" data-act="sal-wait" data-k="${esc(x.k)}">Non ancora</button>
       <div class="row wrap" style="width:100%;gap:6px;padding-left:46px"><button class="btn sm" data-act="sal-edit" data-k="${esc(x.k)}" data-m="${x.sal}">✏️ Cambia importo</button>${incType() === 'stip' ? `<button class="btn sm" data-act="sal-busta" data-k="${esc(x.k)}" data-m="${x.sal}">📄 Busta paga</button>` : ''}</div>` : `<button class="btn sm danger" data-act="auto-ans" data-k="${esc(x.k)}" data-v="no">No</button>`}</div>`).join('')}</div>
     <button class="btn pri full" style="margin-top:14px" data-act="auto-all">✅ ${onlyMan ? 'Sì, è arrivato' : L.length === 1 ? 'Sì, è giusto' : 'Sono tutti giusti'}</button>`);
@@ -103,6 +103,9 @@ function setPayMode(man){
 // il giorno in cui è arrivato davvero (se l'hai segnato tu)
 function salGotNow(k){ if(String(k).indexOf('sal|') !== 0) return; if(salMan(k.slice(4)) || (S.autoWait && S.autoWait[k])) (S.salGot = S.salGot || {})[k] = todayStr(); }
 const salDay = M => { const last = new Date(ymParse(M).y, ymParse(M).m, 0).getDate(); return `${M}-${pad(Math.min(+S.payDay, last))}`; };
+// stipendio in un periodo (S.payA = primo giorno, S.payDay = ultimo): da quando te lo chiedo
+const salStart = M => { if(!S.payA) return salDay(M); const last = new Date(ymParse(M).y, ymParse(M).m, 0).getDate(); return `${M}-${pad(Math.min(+S.payA, last))}`; };
+const salRangeTxt = M => { const a = +salStart(M).slice(8), b = +salDay(M).slice(8); return `tra ${ilN(a)} e ${ilN(b)} ${MESI[ymParse(M).m - 1].toLowerCase()}`; };
 function salMv(key, from, inRange){
   const mv = []; if(!S.payDay || payKey() !== key) return mv;
   const tag = key === 'cash' ? { cash: 1 } : key !== 'bank' ? { acc: key } : {}, to = todayStr();
@@ -115,12 +118,12 @@ function salMv(key, from, inRange){
 // lo stipendio nei prossimi n giorni (per «In arrivo»); con la spunta anche quello dei giorni scorsi non ancora arrivato
 function salUpcoming(n){
   if(!S.payDay || !num(S.income)) return null;
-  const t = new Date(); t.setHours(0, 0, 0, 0);
-  for(let i = -15; i <= n; i++){
-    const d = new Date(t.getFullYear(), t.getMonth(), t.getDate() + i), ds = dStr(d);
-    if(ds !== salDay(ym(d)) || salHits(ds)) continue;
+  const t = new Date(); t.setHours(0, 0, 0, 0); const cm = ym(t);
+  for(const M of [addM(cm, -1), cm, addM(cm, 1)]){
+    const ds = salDay(M), d = new Date(ds + 'T00:00:00'), i = Math.round((d - t) / DAY), ws = salStart(M), iw = Math.round((new Date(ws + 'T00:00:00') - t) / DAY);
+    if(salHits(ds) || iw > n || i < -15) continue;
     if(i < 0 && !salMan(ds)) continue;
-    return { d, i, v: baseIncomeIn(ym(d)), M: ym(d), man: salMan(ds), k: 'sal|' + ds };
+    return { d, i, iw, ws, v: baseIncomeIn(M), M, man: salMan(ds), k: 'sal|' + ds };
   }
   return null;
 }
@@ -130,16 +133,23 @@ AUTO_SRC.push(() => {  // stipendio: automatico scattato alle ore 11:00, oppure 
   for(let M = from.slice(0, 7); ymIdx(M) <= ymIdx(to.slice(0, 7)) + 1; M = addM(M, 1)){
     const d = salDay(M), k = 'sal|' + d, man = salMan(d);
     if(d < from || (S.autoAns && S.autoAns[k]) || (S.duePaid && S.duePaid[k]) || (S.autoWait && S.autoWait[k] === to)) continue;
-    if(man){ const i = Math.round((new Date(d + 'T00:00:00') - t) / DAY); if(i > 2 || i < -15) continue; }
+    if(man){ const i = Math.round((new Date(d + 'T00:00:00') - t) / DAY), ws = S.payA ? salStart(M) : dStr(new Date(new Date(d + 'T00:00:00').getTime() - 2 * DAY)); if(to < ws || i < -15) continue; }
     else if(d > to || !dueTime(d)) continue;
-    out.push({ k, d, v: baseIncomeIn(M), name: payName(), e: '💶', acc: payKey(), sal: M, man });
+    out.push({ k, d, v: baseIncomeIn(M), name: payName(), e: '💶', acc: payKey(), sal: M, man, dl: S.payA ? salRangeTxt(M) : '' });
   }
   return out;
 });
 function salForm(){
+  const rng = !!S.payA;
   openModal(`<h3 style="font-size:20px">💶 ${payName()}</h3>
-    <div class="inline"><div><label>Giorno del mese</label><input id="sf-day" inputmode="numeric" value="${esc(S.payDay)}" placeholder="Es. 3"></div><div><label>Su quale conto</label>${accSel('sf-to', payKey())}</div></div>
-    ${autoToggle('sf-auto', !payManNow(), '<b>Acceso</b>: il giorno di paga, alle ore 11:00, lo aggiungo da solo e poi ti chiedo se è giusto.<br><b>Spento</b>: dai 2 giorni prima te lo ricordo ogni giorno e lo aggiungo al conto solo quando tocchi ✓, con la data in cui lo segni. Comodo se non arriva sempre lo stesso giorno.')}
+    <label>Quando ti arriva?</label>
+    <div class="seg" id="sf-mode" style="margin-top:6px"><button type="button" class="${rng ? '' : 'on'}" data-act="sf-mode" data-v="day">Sempre lo stesso giorno</button><button type="button" class="${rng ? 'on' : ''}" data-act="sf-mode" data-v="rng">In un periodo</button></div>
+    <div id="sf-day-box" style="${rng ? 'display:none' : ''}"><label>Giorno del mese</label><input id="sf-day" inputmode="numeric" value="${rng ? '' : esc(S.payDay)}" placeholder="Es. 3"></div>
+    <div id="sf-rng-box" style="${rng ? '' : 'display:none'}"><div class="inline"><div><label>Dal giorno</label><input id="sf-a" inputmode="numeric" value="${rng ? esc(S.payA) : ''}" placeholder="Es. 1"></div><div><label>Al giorno</label><input id="sf-b" inputmode="numeric" value="${rng ? esc(S.payDay) : ''}" placeholder="Es. 7"></div></div>
+      <div class="xs mut" style="margin-top:6px;line-height:1.45">In quei giorni te lo ricordo ogni giorno e puoi segnarlo come arrivato appena lo vedi sul conto: lo aggiungo con la data di quel giorno. Per calcolare quanto puoi spendere uso l'ultimo giorno, così vado sul sicuro.</div></div>
+    <label>Su quale conto arriva?</label>${accSel('sf-to', payKey())}
+    <div id="sf-auto-box" style="${rng ? 'display:none' : ''}">${autoToggle('sf-auto', !payManNow(), '<b>Acceso</b>: il giorno di paga, alle ore 11:00, lo aggiungo da solo e poi ti chiedo se è giusto.<br><b>Spento</b>: dai 2 giorni prima te lo ricordo ogni giorno e lo aggiungo al conto solo quando tocchi ✓, con la data in cui lo segni.')}</div>
+    <div class="xs mut" style="margin-top:10px;line-height:1.45">💡 Se arriva prima, in «In arrivo» tocca il cerchio ✓ accanto allo stipendio: lo aggiungo subito.</div>
     <button class="btn pri full" style="margin-top:16px" data-act="sal-save">Salva</button>
     <button class="btn ghost full sm" style="margin-top:8px" data-act="inc-info" data-m="${ym(new Date())}">ℹ️ Cosa vuol dire «Entrano»</button>`);
 }
@@ -327,10 +337,19 @@ function dueAction(act, D, t){
   if(act === 'inc-info'){ incInfo(D.m); return true; }
   if(act === 'info'){ infoShow(D.k, D.m); return true; }
   if(act === 'sal-set'){ salForm(); return true; }
+  if(act === 'sf-mode'){ const r = D.v === 'rng'; document.querySelectorAll('#sf-mode button').forEach(b => b.classList.toggle('on', b === t)); $('#sf-day-box').style.display = r ? 'none' : ''; $('#sf-rng-box').style.display = r ? '' : 'none'; $('#sf-auto-box').style.display = r ? 'none' : ''; return true; }
   if(act === 'sal-save'){
-    const pd = parseInt($('#sf-day').value); if(!(pd >= 1 && pd <= 31)){ toast('Scrivi il giorno del mese (da 1 a 31)'); return true; }
-    S.payDay = pd; S.payTo = $('#sf-to').value; setPayMode(!$('#sf-auto').checked); save(); closeModal(); ANIM = ''; render();
-    toast(payManNow() ? '✓ ' + payName() + ' con la spunta: te lo ricordo e lo aggiungi tu quando arriva' : '⚡ ' + payName() + ' automatico: il ' + pd + ' alle ore 11:00', 2800); return true;
+    const rng = ($('#sf-mode .on') || {}).dataset.v === 'rng', day = id => parseInt(($('#' + id) || {}).value);
+    let a = 0, b = 0;
+    if(rng){ a = day('sf-a'); b = day('sf-b'); if(!(a >= 1 && a <= 31 && b >= 1 && b <= 31)){ toast('Scrivi il primo e l\'ultimo giorno (da 1 a 31)'); return true; } if(a >= b){ toast('Il primo giorno deve venire prima dell\'ultimo'); return true; } }
+    else { b = day('sf-day'); if(!(b >= 1 && b <= 31)){ toast('Scrivi il giorno del mese (da 1 a 31)'); return true; } }
+    // se lo stipendio di questo mese era già arrivato, resta arrivato anche con il giorno nuovo
+    const M = ym(new Date()), oldD = S.payDay ? salDay(M) : '', had = !!oldD && oldD <= todayStr() && salHits(oldD), oldGot = oldD && S.salGot && S.salGot['sal|' + oldD];
+    S.payDay = b; if(rng) S.payA = a; else delete S.payA; S.payTo = $('#sf-to').value;
+    setPayMode(rng ? true : !$('#sf-auto').checked);
+    const nd = salDay(M); if(had && nd !== oldD){ (S.duePaid = S.duePaid || {})['sal|' + nd] = Date.now(); (S.salGot = S.salGot || {})['sal|' + nd] = oldGot || oldD; }
+    save(); closeModal(); ANIM = ''; render();
+    toast(rng ? `✓ ${payName()} tra ${ilN(a)} e ${ilN(b)}: in quei giorni te lo ricordo e lo segni tu` : payManNow() ? '✓ ' + payName() + ' con la spunta: te lo ricordo e lo aggiungi tu quando arriva' : '⚡ ' + payName() + ' automatico: il ' + b + ' alle ore 11:00', 3000); return true;
   }
   if(act === 'sal-tick'){
     S.duePaid = S.duePaid || {}; S.duePaid[D.k] = Date.now(); (S.salGot = S.salGot || {})[D.k] = todayStr(); save();
