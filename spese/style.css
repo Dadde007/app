@@ -457,6 +457,9 @@ body.cdragging{-webkit-user-select:none;user-select:none}
 .gopt{display:block;width:100%;text-align:left;background:var(--card2);border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin-top:10px;color:var(--txt)}
 .gopt b{display:block;font-size:15px}.gopt span{display:block;font-size:12.5px;color:var(--mut);margin-top:3px;line-height:1.4}
 .gopt:active{transform:scale(.98)}
+input[type=range].pslide{padding:0;height:32px;background:none;border:0;border-radius:0;margin:6px 0 2px}
+input[type=range].pslide::-webkit-slider-runnable-track{height:6px;border-radius:6px;background:var(--line)}
+input[type=range].pslide::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:26px;height:26px;border-radius:50%;background:var(--a1);border:4px solid var(--card2);margin-top:-10px}
 .autorow:has(.row.wrap){flex-wrap:wrap}
 .autorow.done{opacity:.5}.autorow.done .btn{display:none}.autorow.no b{text-decoration:line-through}
 .modal,.ai-log,#attv .av-img{overscroll-behavior:contain}
