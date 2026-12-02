@@ -475,18 +475,33 @@ function listBody(){
   fixed.sort((a,b) => monthlyAvg(b) - monthlyAvg(a) || a.name.localeCompare(b.name));
   const showX = listKind !== 'fixed', showF = listKind !== 'extra';
   const c = listCat !== 'all' ? cat(listCat) : null;
-  const mTot = (showX ? extras : []).concat(showF ? fixed : []).reduce((s,it) => s + chargeIn(it, M), 0);
+  const MS = monthSplit(M, it => (isExtra(it) ? showX : showF) && ok(it)), mTot = MS.tot;
   const avgF = fixed.reduce((s,it) => s + monthlyAvg(it), 0);
   const nVoci = (showX ? extras.length : 0) + (showF ? fixed.length : 0);
   const head = `<div class="card filt-sum">
     <div class="row" style="gap:12px"><div class="ico" style="font-size:24px">${c ? c[1] : listKind === 'extra' ? '🛍️' : listKind === 'fixed' ? '🔁' : '🧾'}</div>
       <div class="grow"><b style="font-size:16px">${c ? esc(c[2]) : listKind === 'extra' ? 'Tutti gli acquisti' : listKind === 'fixed' ? 'Tutte le spese fisse' : 'Tutte le spese'}</b><div class="xs mut">${nVoci} ${nVoci === 1 ? 'voce' : 'voci'}${q ? ` · ricerca "${esc(listQ)}"` : ''}${listFilter !== 'all' ? ' · ' + esc(card(listFilter === 'none' ? '' : listFilter).name) : ''}</div></div></div>
-    <div class="grid2" style="margin:12px 0 0"><div><div class="xs mut">QUESTO MESE</div><b style="font-size:20px">${eur(mTot)}</b></div>${showF ? `<div><div class="xs mut">FISSE, IN MEDIA</div><b style="font-size:20px">${eur(avgF)}<span class="xs mut">/mese</span></b></div>` : ''}</div>
+    <div class="grid2" style="margin:12px 0 0"><div><div class="xs mut">${MESI[ymParse(M).m - 1].toUpperCase()} IN TUTTO</div><b style="font-size:20px">${eur(mTot)}</b></div>${showF ? `<div><div class="xs mut">FISSE, IN MEDIA</div><b style="font-size:20px">${eur(avgF)}<span class="xs mut">/mese</span></b></div>` : ''}</div>
+    ${mTot ? `<div class="csplit" style="margin:10px 0 0"><span>✅ Già pagato<b>${eur(MS.tPaid)}</b></span><span>⏳ Ancora da pagare<b>${eur(MS.tNow + MS.tLater)}</b></span></div>` : ''}
   </div>`;
   const emptyBox = kind => `<div class="card empty"><div class="e">${c ? c[1] : kind === 'fixed' ? '🔁' : '🛍️'}</div>${q ? 'Nessun risultato per questa ricerca.' : c ? `Nessuna ${kind === 'fixed' ? 'spesa fissa' : 'spesa'} in <b style="color:var(--txt)">${esc(catShort(c))}</b>.` : kind === 'fixed' ? 'Nessuna spesa fissa.' : 'Nessun acquisto ancora.'}
     ${q ? '' : `<div style="margin-top:12px">${kind === 'fixed' ? `<button class="btn pri sm" data-act="fixed-new-cat" data-cat="${listCat}">＋ Aggiungi ${listCat === 'bollette' ? 'una bolletta' : 'una spesa fissa'}</button>` : `<button class="btn pri sm" data-act="quick-new-cat" data-cat="${listCat}">＋ Segna una spesa</button>`}</div>`}</div>`;
   const months = [...new Set(extras.map(it => String(it.date || it.start).slice(0,7)))];
-  const xHtml = months.length ? months.map((m, k) => { const its = extras.filter(it => String(it.date || it.start).slice(0,7) === m); return acc('lm-' + m, `📅 ${mLabel(m)}`, `${its.length} · ${eur(its.reduce((s,it) => s + myAmt(it), 0))}`, its.map(it => itemRow(it, m, false)).join(''), k === 0); }).join('') : emptyBox('extra');
+  // ✅ sotto la tendina del mese: spese fisse e rate già pagate quel mese (solo quelle già uscite), divise per categoria
+  const withP = listKind === 'all', T = todayStr();
+  const paidAcc = m => {
+    const P = fixed.map(it => { const v = chargeIn(it, m), d = fixDay(it, m); return v && d <= T && fixHits(it, d) ? { it, d, v } : null; }).filter(Boolean).sort((a, b) => b.d.localeCompare(a.d));
+    if(!P.length) return '';
+    const mn = MESI[ymParse(m).m - 1].toLowerCase(), sm = L => L.reduce((s, x) => s + x.v, 0);
+    const row = y => { const cd = card(y.it.cardId), a1 = num(y.it.amount); return `<button class="item" data-edit="${y.it.id}"><div class="ico">${cat(y.it.cat)[1]}</div><div class="grow"><b>${esc(y.it.name)}</b><div class="row wrap" style="gap:6px;margin-top:4px"><span class="cardtag"><span class="dot" style="width:8px;height:8px;border-radius:3px;background:${cd.color}"></span>${esc(cd.name)}</span><span class="pill paid">✅ pagata il ${dmy(y.d)}</span>${y.it.freq === 'rata' ? `<span class="xs mut">${a1 > 0 && y.v > a1 + 0.004 ? Math.round(y.v / a1) + ' rate insieme · ' : ''}rata ${rataPaid(y.it, m)}/${Math.max(1, y.it.months | 0)}</span>` : ''}${y.it.ovr && y.it.ovr[m] != null ? `<span class="xs mut">solo questo mese · di solito ${eur(chargeBase(y.it, m))}</span>` : ''}</div></div><div class="price">${eur(y.v)}</div></button>`; };
+    const G = CATS.map(cc => ({ cc, L: P.filter(x => (x.it.cat || 'altro') === cc[0]) })).filter(g => g.L.length);
+    const S2 = m === M ? monthSplit(m, it => !isExtra(it) && ok(it)) : null, nl = S2 ? S2.now.length + S2.later.length : 0;
+    return acc('lp-' + m, `✅ Fisse e rate pagate ${aMe(mn)}`, `${P.length} · ${eur(sm(P))}`, G.map(g => `<div class="row between sm" style="margin:12px 0 0"><b>${g.cc[1]} ${esc(g.cc[2])}</b><span class="mut">${eur(sm(g.L))}</span></div>${g.L.map(row).join('')}`).join('')
+      + (nl ? `<div class="xs mut" style="margin-top:10px;line-height:1.45">⏳ ${Cap(aMe(mn))} ne ${nl === 1 ? 'manca ancora 1' : `mancano ancora ${nl}`} (${eur(S2.tNow + S2.tLater)}): le vedi qui il giorno in cui escono.</div>` : ''), false);
+  };
+  const mList = withP ? [...new Set([...months, M])].sort((a, b) => b.localeCompare(a)) : months;
+  let first = true;
+  const xHtml = mList.map(m => { const its = extras.filter(it => String(it.date || it.start).slice(0,7) === m); let h = ''; if(its.length){ h = acc('lm-' + m, `📅 ${mLabel(m)}`, `${its.length} · ${eur(its.reduce((s,it) => s + myAmt(it), 0))}`, its.map(it => itemRow(it, m, false)).join(''), first); first = false; } return h + (withP ? paidAcc(m) : ''); }).join('') || emptyBox('extra');
   let groups;
   if(listGroup === 'card') groups = [...S.cards, PAY_X.__pos, PAY_X.__cash, { id:'', name:'Non specificato', color:'#555' }].map(cd => ({ title: cd.name, color: cd.color, items: fixed.filter(it => (it.cardId || '') === cd.id) }));
   else if(listGroup === 'freq') groups = FREQ.filter(f => f[0] !== 'una').map(f => ({ title: f[1], items: fixed.filter(it => it.freq === f[0]) }));
@@ -515,7 +530,7 @@ function listBody(){
     <div class="card" style="padding:4px 16px">${g.items.map(it => itemRow(it, M, false)).join('')}</div>`).join('')}` : emptyBox('fixed');
   if(listKind === 'all'){
     // con un filtro attivo mostro solo le sezioni che hanno qualcosa
-    if(!extras.length && fixed.length) return head + `<h2>🔁 Spese fisse</h2>${fHtml}`;
+    if(!extras.length && fixed.length){ const pa = paidAcc(M); return head + (pa ? `<h2>✅ Già pagate</h2>${pa}` : '') + `<h2>🔁 Spese fisse</h2>${fHtml}`; }
     if(extras.length && !fixed.length && (listCat !== 'all' || q)) return head + `<h2>🛍️ Acquisti</h2>${xHtml}`;
   }
   return head + (listKind === 'extra' ? xHtml : listKind === 'fixed' ? fHtml : `<h2>🛍️ Acquisti</h2>${xHtml}<h2>🔁 Spese fisse</h2>${fHtml}`);
