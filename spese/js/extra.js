@@ -908,7 +908,7 @@ function welcomeForm(){
       <div class="inline" style="margin-top:0"><div><label>🏦 Conto o carta</label><input id="w-bal" inputmode="decimal" placeholder="Es. 80"></div><div><label>💵 Contanti</label><input id="w-cash" inputmode="decimal" placeholder="Es. 40"></div></div>
       <div class="xs mut" style="margin-top:6px;line-height:1.45">Così ti dico quanto puoi spendere al giorno. Quando ricevi dei soldi (regali, lavoretti…) li segni con ＋ → Soldi in più.</div></div>
     <button class="btn pri full" style="margin-top:18px" data-act="welcome-save">Inizia 🚀</button>
-    <button class="btn full sm" style="margin-top:8px" data-act="imp-open">🤖 Hai i tuoi conti su ChatGPT? Importali</button>
+    <button class="btn full sm" style="margin-top:8px" data-act="imp-open">🤖 Hai già parlato dei tuoi soldi con un\'IA? Importali</button>
     <button class="btn ghost full sm" style="margin-top:6px" data-act="close-modal">Lo faccio dopo</button>`);
 }
 
@@ -957,8 +957,9 @@ function settingsBody(){
     ${HOME_SECS.map(([k, l]) => `<div class="set-row ${UI.homeHidden.includes(k) ? 'off' : ''}"><span class="grow"><b class="sm">${l}</b></span>${swBtn(!UI.homeHidden.includes(k), 'home-toggle', k)}</div>`).join('')}</div>
   <div class="set-sec"><div class="set-t">➕ Menu del pulsante ＋</div><div class="xs mut" style="margin-bottom:6px">"Spesa veloce" c'è sempre. Spegnendo Spiccio sparisce anche dal Riepilogo.</div>
     ${DIAL_ALL.map(([k, l]) => `<div class="set-row ${UI.dial[k] ? '' : 'off'}"><span class="grow"><b class="sm">${l}</b></span>${swBtn(!!UI.dial[k], 'dial-toggle', k)}</div>`).join('')}</div>
-  <div class="set-sec" id="set-imp"><div class="set-t">🤖 Importa da ChatGPT</div><div class="xs mut" style="margin-bottom:8px;line-height:1.4">Hai già i tuoi conti su ChatGPT? Copi un messaggio, lo mandi a ChatGPT e incolli qui la risposta: saldo, entrate, spese fisse, rate e spese si compilano da sole.</div>
-    <button class="btn sm full" data-act="imp-open">🤖 Importa da ChatGPT</button></div>
+  <div class="set-sec" id="set-imp"><div class="set-t">🤖 Importa dalla tua IA</div><div class="xs mut" style="margin-bottom:8px;line-height:1.4">Hai già parlato dei tuoi soldi con ChatGPT, Claude, Gemini, DeepSeek o un\'altra IA? Copi un messaggio, lo mandi alla tua IA e incolli qui la risposta: saldo, entrate, spese fisse, rate e spese si compilano da sole.</div>
+    <button class="btn sm full" data-act="imp-open">🤖 Importa dalla tua IA</button>
+    <button class="btn ghost sm full" style="margin-top:6px" data-act="imp-open" data-help="1">❓ Come funziona e chi lo può usare</button></div>
   <div class="set-sec"><div class="set-t">💾 Backup</div><div class="xs mut" style="margin-bottom:8px;line-height:1.4">Salva in un file tutti i conti, le impostazioni e le foto delle spese (es. su File o iCloud). Serve se cambi telefono o reinstalli l'app: i dati restano solo su questo telefono.</div>
     <div class="row" style="gap:8px"><button class="btn sm grow" data-act="export">⬇️ Salva backup</button><button class="btn sm grow" data-act="set-import">⬆️ Ripristina</button></div></div>
   <div class="set-sec"><div class="set-t">❓ Come funziona</div><div class="sm" style="line-height:1.55">
