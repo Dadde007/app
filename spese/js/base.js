@@ -976,7 +976,13 @@ function whyMonth(M){
   // cosa c'è in più rispetto al mese prima
   const diff = rows.filter(r => r.v - r.p > 0.5).map(r => ({ ...r, d: r.v - r.p })).sort((a,b) => b.d - a.d).slice(0, 5);
   const mName = mLabel(M).toLowerCase(), pName = MESI[ymParse(P).m - 1].toLowerCase();
-  const row = r => { const cd = card(r.it.cardId); const d = r.it.date ? Number(String(r.it.date).slice(8,10)) : r.it.day; return `<button class="item" data-edit="${r.it.id}"><div class="ico">${cat(r.it.cat)[1]}</div><div class="grow"><b>${esc(r.it.name)}</b><div class="row wrap" style="gap:6px;margin-top:4px"><span class="cardtag"><span class="dot" style="width:8px;height:8px;border-radius:3px;background:${cd.color}"></span>${esc(cd.name)}</span>${d ? `<span class="xs mut">${ilN(d)}</span>` : ''}<span class="xs mut">${Math.round(r.v / tot * 100)}%</span></div><div class="bar" style="height:5px;margin-top:6px"><i style="width:${r.v / rows[0].v * 100}%"></i></div></div><div class="price">${eur(r.v)}</div></button>`; };
+  // ✅ già pagata · 🕑 oggi · ⚠️ in ritardo · ⏳ da pagare (solo per questo mese e quelli passati: i mesi futuri sono tutti da pagare)
+  const MS = M <= ym(new Date()) ? monthSplit(M) : null, st = {};
+  if(MS){ MS.paid.forEach(x => st[x.it.id] = { k: 'paid', d: x.d }); MS.now.forEach(x => st[x.it.id] = { k: x.late ? 'late' : 'now', d: x.d }); MS.later.forEach(x => st[x.it.id] = { k: 'later', d: x.d }); }
+  const PILL = { paid: '<span class="pill paid">✅ pagata</span>', now: '<span class="pill soon">🕑 oggi</span>', late: '<span class="pill off">⚠️ in ritardo</span>', later: '<span class="pill" style="background:var(--line);color:var(--mut)">⏳ da pagare</span>' };
+  const nPaid = L => L.filter(r => (st[r.it.id] || {}).k === 'paid').length;
+  const cnt = L => { if(!MS) return ''; const n = nPaid(L); return ` <span class="xs mut" style="font-weight:600">· ${n === L.length ? (n === 1 ? 'pagata' : 'tutte pagate') : n + ' su ' + L.length + ' ' + (n === 1 ? 'pagata' : 'pagate')}</span>`; };
+  const row = r => { const cd = card(r.it.cardId), s = st[r.it.id]; const d = s ? +s.d.slice(8, 10) : r.it.date ? Number(String(r.it.date).slice(8,10)) : r.it.day; return `<button class="item" data-edit="${r.it.id}"><div class="ico">${cat(r.it.cat)[1]}</div><div class="grow"><b>${esc(r.it.name)}</b><div class="row wrap" style="gap:6px;margin-top:4px">${s ? PILL[s.k] : ''}<span class="cardtag"><span class="dot" style="width:8px;height:8px;border-radius:3px;background:${cd.color}"></span>${esc(cd.name)}</span>${d ? `<span class="xs mut">${ilN(d)}</span>` : ''}<span class="xs mut">${Math.round(r.v / tot * 100)}%</span></div><div class="bar" style="height:5px;margin-top:6px"><i style="width:${r.v / rows[0].v * 100}%"></i></div></div><div class="price">${eur(r.v)}</div></button>`; };
   let why = [];
   if(top.length) why.push(`Le ${top.length === 1 ? 'voce più grossa è' : top.length + ' voci più grosse fanno'} <b>${eur(topT)}</b> (${Math.round(topT / tot * 100)}% del totale): ${top.map(r => esc(r.it.name)).join(', ')}.`);
   if(exT) why.push(`Spese una tantum (acquisti, uscite…): <b>${eur(exT)}</b>. Spese fisse: <b>${eur(fxT)}</b>.`);
@@ -984,10 +990,15 @@ function whyMonth(M){
   else if(prevTot && prevTot - tot > 0.5) why.push(`Hai speso <b>${eur(prevTot - tot)}</b> in meno di ${pName}. 👍`);
   openModal(`<h3 style="font-size:20px">🔍 Perché ${eur(tot)} ${aMe(mName)}</h3>
     <div class="card sm" style="margin:12px 0;background:var(--card2);line-height:1.5">${why.map(w => `<div style="margin:4px 0">• ${w}</div>`).join('')}</div>
-    ${ex.length ? `<div class="row between" style="margin:14px 0 4px"><b>🛍️ Spese</b><b>${eur(exT)}</b></div>${ex.map(row).join('')}` : ''}
-    ${fx.length ? `<div class="row between" style="margin:18px 0 4px"><b>🔁 Spese fisse</b><b>${eur(fxT)}</b></div>${fx.map(row).join('')}` : ''}
+    ${MS ? (() => { const left = MS.tNow + MS.tLater, pc = left ? Math.min(99, Math.round(MS.tPaid / tot * 100)) : 100, ln = (l, n, v, c) => `<div class="row between" style="margin-top:7px;gap:10px"><span>${l} <span class="xs mut">(${n})</span></span><b style="white-space:nowrap${c ? ';color:' + c : ''}">${eur(v)}</b></div>`;
+      return `<div class="card sm" style="margin:0 0 12px;background:var(--card2)" id="why-paid">
+        <div style="margin-top:-7px">${ln('✅ Già pagate', MS.paid.length, MS.tPaid, 'var(--a1)')}${MS.tNow ? ln(MS.now.some(x => x.late) ? '⚠️ Da pagare, anche in ritardo' : '🕑 Da pagare oggi', MS.now.length, MS.tNow, 'var(--warn)') : ''}${MS.tLater ? ln('⏳ Ancora da pagare', MS.later.length, MS.tLater) : ''}</div>
+        <div class="bar" style="height:6px;margin-top:10px"><i style="width:${pc}%"></i></div>
+        <div class="xs mut" style="margin-top:6px">${left ? `Hai già pagato il ${pc}% delle spese di ${mName}. Nella lista sotto ogni voce ha la sua etichetta.` : `Hai già pagato tutte le spese di ${mName}.`}</div></div>`; })() : ''}
+    ${ex.length ? `<div class="row between" style="margin:14px 0 4px"><b>🛍️ Spese${cnt(ex)}</b><b>${eur(exT)}</b></div>${ex.map(row).join('')}` : ''}
+    ${fx.length ? `<div class="row between" style="margin:18px 0 4px"><b>🔁 Spese fisse${cnt(fx)}</b><b>${eur(fxT)}</b></div>${fx.map(row).join('')}` : ''}
     <div class="row between" style="margin-top:14px;padding-top:10px;border-top:1px solid var(--line)"><b>Totale ${mName}</b><b style="font-size:20px">${eur(tot)}</b></div>
-    <div class="xs mut" style="margin-top:6px">Tocca una voce per modificarla. Le spese che non segni nell'app qui non ci sono.</div>`);
+    <div class="xs mut" style="margin-top:6px">${MS ? '✅ pagata = già uscita · ⏳ da pagare = deve ancora uscire. ' : ''}Tocca una voce per modificarla. Le spese che non segni nell'app qui non ci sono.</div>`);
 }
 /* ---------- quanto escono davvero in 12 mesi + dettaglio ---------- */
 const item12 = it => Array.from({ length: 12 }, (_, i) => chargeIn(it, addM(ym(new Date()), i))).reduce((a,b) => a + b, 0);
