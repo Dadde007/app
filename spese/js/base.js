@@ -318,7 +318,7 @@ function itemRow(it, M, showMonthAmt){
         <span class="cardtag"><span class="dot" style="width:8px;height:8px;border-radius:3px;background:${cd.color}"></span>${esc(cd.name)}</span>
         ${it.fuel && num(it.fuel.liters) ? `<span class="xs mut">⛽ ${fmtL(num(it.fuel.liters))}${num(it.fuel.ppl) ? ' · ' + fmtPPL(num(it.fuel.ppl)) : ''}</span>` : ''}
         ${it.day && !notYet(it) && !it.fuel ? `<span class="xs mut">${ilN(it.day)}</span>` : ''}
-        ${isExtra(it) ? timeTag(it) + splitTag(it) : ''}${it.att && it.att.length ? `<span class="att-tag">📎 ${it.att.length}</span>` : ''}${it.noAcc && moneyTracked() ? '<span class="xs mut">🏦 non tolta dal conto</span>' : ''}
+        ${isExtra(it) ? timeTag(it) + splitTag(it) : ''}${it.att && it.att.length ? `<span class="att-tag">📎 ${it.att.length}</span>` : ''}${it.noAcc && moneyTracked() ? '<span class="xs mut">🏦 non tolta dal conto</span>' : ''}${isExtra(it) && !it.noAcc && it.payDate && payD(it) !== it.date && moneyTracked() ? `<span class="xs mut">🗓️ ${payD(it) > todayStr() ? 'la banca la scala il' : 'scalata il'} ${dMon(payD(it))}</span>` : ''}
         ${startTag(it)}
         ${r && ymIdx(it.start) <= ymIdx(ym(new Date())) ? `<span class="xs mut">rata ${r.k}/${r.n}</span>` : ''}
         ${(() => { const k = it.ovr && Object.keys(it.ovr).filter(x => ymIdx(x) >= ymIdx(M) && chargeBase(it, x)).sort()[0]; if(!k) return ''; const mn = MESI[ymParse(k).m - 1].toLowerCase();   // un mese con un importo diverso (quello visto o il prossimo)
@@ -851,7 +851,7 @@ function cashInfo(){
   const k = S.cash; if(!k) return null;
   const from = k.date, to = todayStr(), mv = [];
   const inRange = (d, x) => (d > from && d <= to) || !!(x && d === from && from <= to && k.at && createdAt(x) > k.at);
-  for(const it of S.items){ if(!isExtra(it) || it.cardId !== '__cash' || it.noAcc || it.active === false) continue; const d = it.date || (it.start + '-' + pad(it.day || 1)); if(inRange(d, it)) mv.push({ d, name: it.name, v: -num(it.amount), cash: 1 }); }
+  for(const it of S.items){ if(!isExtra(it) || it.cardId !== '__cash' || it.noAcc || it.active === false) continue; const d = payD(it); if(inRange(d, it)) mv.push({ d, name: mvName(it), v: -num(it.amount), cash: 1 }); }
   for(let M = from.slice(0,7); ymIdx(M) <= ymIdx(to.slice(0,7)); M = addM(M, 1)){
     for(const it of S.items){ if(isExtra(it) || accKeyOf(it) !== 'cash') continue; const c = chargeIn(it, M); if(!c) continue; const d = fixDay(it, M); if(inRange(d) && fixHits(it, d)) mv.push({ d, name: it.name, v: -c, cash: 1 }); }
   }
@@ -870,7 +870,7 @@ function contoInfo(){
   const inRange = (d, x) => (d > from && d <= to) || !!(x && d === from && from <= to && b.at && createdAt(x) > b.at);
   for(let M = from.slice(0,7); ymIdx(M) <= ymIdx(to.slice(0,7)); M = addM(M, 1)){
     for(const it of S.items){
-      if(isExtra(it)){ if(accKeyOf(it) !== 'bank') continue; const d = it.date || (it.start + '-' + pad(it.day || 1)); if(String(d).slice(0,7) === M && inRange(d, it)) mv.push({ d, name: it.name, v: -num(it.amount) }); continue; }
+      if(isExtra(it)){ if(accKeyOf(it) !== 'bank') continue; const d = payD(it); if(String(d).slice(0,7) === M && inRange(d, it)) mv.push({ d, name: mvName(it), v: -num(it.amount) }); continue; }
       if(accKeyOf(it) !== 'bank') continue;  // le fisse pagate in contanti scendono dai contanti (cashInfo)
       const c = chargeIn(it, M); if(!c) continue;
       const d = fixDay(it, M); if(inRange(d) && fixHits(it, d)) mv.push({ d, name: it.name, v: -c });  // senza giorno: il giorno 1
@@ -1198,6 +1198,7 @@ document.addEventListener('click', e => {
       S.items.push({ id: uid(), name, amount, freq:'una', cat: $('#q-cat').value, cardId: $('#q-card').value, day: Number(date.slice(8,10)), start: date.slice(0,7), date, time: $('#q-time').value || '', place: $('#q-place').value.trim(), months: 1, end:'', notes: window.__scanSrc ? '🧾 Letto da ' + window.__scanSrc : '', active: true });
       window.__scanSrc = ''; if(SP) S.items[S.items.length - 1].split = SP;
       if(accTogOff()) S.items[S.items.length - 1].noAcc = true;
+      { const pd = pdtRead(date); if(pd) S.items[S.items.length - 1].payDate = pd; }
       attCommit(S.items[S.items.length - 1]);
       save(); closeModal(); viewMonth = date.slice(0,7); ANIM = 'u'; render(); if(SP){ const nI = S.items[S.items.length - 1]; celebrate('👥', 'Spesa divisa', 'ti devono ' + eur(spOwedOf(nI)) + ' · la tua parte ' + eur(myAmt(nI)), eur(amount), { burst: false, ms: 2200 }); } else celebrate(cat(S.items[S.items.length - 1].cat)[1], 'Spesa segnata', esc(name), eur(amount), { burst: false, ms: 1300 }); break; }
     case 'dep-new': depositForm(); break;
@@ -1230,7 +1231,7 @@ document.addEventListener('click', e => {
       let day = parseInt($('#f-day').value); day = day >= 1 && day <= 31 ? day : '';
       const data = { name, amount, freq: $('#f-freq').value, cat: $('#f-cat').value, cardId: $('#f-card').value, day, start: $('#f-start').value || ym(new Date()), months: Math.max(1, parseInt($('#f-months').value) || 1), end: $('#f-end').value || '', notes: $('#f-notes').value.trim() };
       if(data.freq === 'una'){ const dt = $('#f-date').value || todayStr(); Object.assign(data, { date: dt, start: dt.slice(0,7), day: Number(dt.slice(8,10)), time: $('#f-time').value || '', place: $('#f-place').value.trim() }); }
-      if($('#acct-sw')) data.noAcc = accTogOff() || undefined;
+      if($('#acct-sw')){ data.noAcc = accTogOff() || undefined; data.payDate = data.freq === 'una' ? pdtRead(data.date) : undefined; }
       if(data.freq !== 'una' && $('#f-auto')) data.manual = !$('#f-auto').checked || undefined;
       let ovMsg = '';
       if(D.id){ const it0 = S.items.find(x => x.id === D.id), ob = $('#ov-box');   // «Salva» in fondo salva anche il mese diverso o le rate insieme scritte nel riquadro
