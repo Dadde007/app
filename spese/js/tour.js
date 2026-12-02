@@ -1,6 +1,8 @@
 /* ---------- ATTENZIONE: le novità dopo un aggiornamento ---------- */
 // per una nuova versione: aggiungi in cima un elemento con v più alto
 const NEWS = [
+  { v: 12, items: [
+    ['↩️', 'Stipendio segnato per sbaglio?', 'Se tocchi «Sì, è arrivato» per sbaglio, per 20 minuti in «In arrivo» c\'è il tasto «Annulla» e torna tutto come prima. Anche dopo puoi toglierlo: Conto → riquadro dello stipendio → «Non è ancora arrivato».'] ]},
   { v: 11, items: [
     ['✋', 'Sposta le schede in basso', 'Tieni premuta una scheda della barra in basso (Riepilogo, Spese, Obiettivi…) e trascinala a destra o a sinistra. Ricordo l\'ordine; lo rimetti com\'era in ⚙️ → Barra in basso.'],
     ['🔔', '«In arrivo»: cosa vuol dire il totale', 'Sotto il totale c\'è scritto «da pagare» e, in verde, quanto ti entra in quei giorni. Tocca la <b>i</b> accanto per la spiegazione.'] ]},
@@ -112,6 +114,7 @@ const TOUR_T = [
     { tab: 'list', prep: () => { listKind = 'in'; listCat = 'all'; listQ = ''; listFilter = 'all'; }, sel: '#t-kind [data-kind="in"]', t: 'Soldi ricevuti', x: 'In Spese → «📥 Ricevuti» trovi le entrate fisse e tutti i soldi ricevuti: chi te li ha dati, quando arrivano e quando li hai segnati. Toccali per modificarli, oppure scorrili verso sinistra per eliminarli.' },
     { big: '💶', t: 'Lo stipendio arriva da solo', x: 'Il giorno di paga, alle ore 11:00, aggiungo io lo stipendio sul conto che scegli in Conto → Impostazioni. Quando apri l\'app ti chiedo se è arrivato: «Sì», «Cambia importo», «Busta paga» oppure «Non ancora» (te lo richiedo il giorno dopo).' },
     { big: '📆', t: 'Oppure in un periodo', x: 'Se ti arriva in giorni diversi (es. tra l\'1 e il 7), tocca lo stipendio in «In arrivo» e scegli «In un periodo»: in quei giorni te lo ricordo e lo segni appena lo vedi sul conto.' },
+      { big: '↩️', t: 'Ti sei sbagliato?', x: 'Se segni lo stipendio come arrivato per sbaglio, per 20 minuti trovi «Annulla» in «In arrivo». Dopo, in Conto tocca il riquadro dello stipendio e scegli «Non è ancora arrivato».' },
     { big: '✓', t: 'Oppure con la spunta', x: 'Se lo stipendio non arriva sempre lo stesso giorno, toccalo in «In arrivo» e spegni «⚡ In automatico»: dai 2 giorni prima te lo ricordo ogni giorno e lo aggiungo al conto solo quando tocchi ✓.' }]},
   { id: 'cards', e: '💳', t: 'Le carte', d: 'Aggiungere e usare le carte', steps: [
     { tab: 'cards', sel: () => { const b = document.querySelector('#app [data-act="card-edit"]'); return b && b.closest('.card'); }, t: 'Le tue carte', x: 'Ogni carta ha il suo colore e ti dice quanto addebita questo mese.' },
