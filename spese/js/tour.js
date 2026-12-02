@@ -2,6 +2,8 @@
 // OGNI nuova versione dell'app: aggiungi qui in cima un elemento con v più alto (senza, la finestra «Resto si è aggiornato» non compare)
 // e aggiorna anche il tutorial (TOUR_T qui sotto): vale sia per il tutorial scelto in ⚙️ sia per il giro proposto al primo avvio
 const NEWS = [
+  { v: 17, items: [
+    ['🧠', 'Chiedi a un\'IA più forte', 'Apri Spiccio e tocca «🧠 Chiedi a un\'IA più forte». Scrivi la domanda (es. <i>sabato scarpe da 120 €, mi conviene?</i>): preparo un messaggio con la domanda e il riassunto dei tuoi soldi (conti, stipendio, spese fisse, rate, abitudini, obiettivi). Poi lo mandi con un tocco a ChatGPT, Claude o Gemini, oppure lo copi. La tua IA ti risponde come un consulente che conosce tutti i tuoi numeri.'] ]},
   { v: 16, items: [
     ['✅', 'Cosa hai già pagato, in «Perché così tanto?»', 'Nel Riepilogo tocca «🔍 Perché così tanto?»: in cima vedi quanto hai ✅ <b>già pagato</b> e quanto è ⏳ <b>ancora da pagare</b>, con una barra. Ogni spesa ha la sua etichetta: ✅ pagata, ⏳ da pagare, 🕑 oggi o ⚠️ in ritardo.'],
     ['📅', 'Fisse e rate pagate dentro il mese', 'In Spese apri la tendina del mese (es. 📅 Dicembre): in fondo c\'è un\'altra tendina, «✅ Fisse e rate pagate a dicembre», con solo quelle già uscite e il giorno.'],
@@ -183,6 +185,7 @@ const TOUR_T = [
   { id: 'ai', e: '🤖', t: 'Spiccio, l\'assistente', d: 'Le domande che puoi fargli', steps: [
     { tab: 'home', sel: '#app .ai-banner', t: 'Ciao, sono Spiccio', x: 'Ti dico quanto puoi spendere oggi, se puoi permetterti una cosa, come stai andando e ti faccio la pagella del mese.' },
     { big: '🔒', t: 'Tutto resta sul telefono', x: 'Spiccio non usa internet: legge solo i dati che hai qui. Nessuno vede le tue spese, nemmeno chi ha creato l\'app.' },
+    { big: '🧠', t: 'Chiedi a un\'IA più forte', x: 'Nella chat tocca «🧠 Chiedi a un\'IA più forte» e scrivi la domanda. Preparo un messaggio con la domanda e il riassunto dei tuoi soldi di oggi: lo mandi con un tocco a ChatGPT, Claude o Gemini (oppure lo copi e lo incolli). Così la tua IA ti risponde conoscendo tutti i tuoi numeri. Il messaggio esce dal telefono solo quando lo mandi tu.' },
     { big: '🧹', t: 'Si ricorda la chat', x: 'Quello che scrivi resta lì anche quando chiudi l\'app, solo sul telefono. Per ricominciare da capo tocca 🧹 in alto nella chat.' },
     { big: '💬', t: 'Chiedigli quello che vuoi sapere', x: '«Quanti soldi ho?», «Quanto ho speso questa settimana?», «Quanto pago di abbonamenti?», «Ultime spese»… Scrivi «cosa sai fare» per vedere tutte le domande che capisce.' },
     { big: '📅', t: 'Sa che giorno è', x: 'Puoi chiedergli anche dei prossimi giorni: «domani posso spendere 20?», «venerdì vorrei andare al Mac», «il 4 posso spendere 50?». Se prima di quel giorno ti arriva lo stipendio, ne tiene conto.' },
