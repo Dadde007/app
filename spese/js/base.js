@@ -364,7 +364,7 @@ function vCards(){
 /* ---------- form ---------- */
 function itemForm(id, preset){
   if(id){ const f0 = S.items.find(x => x.id === id); if(f0 && f0.fuel) return fuelForm(id); }
-  const it = id ? S.items.find(x => x.id === id) : Object.assign({ name:'', amount:'', freq:'mensile', cat:'streaming', cardId: defCardId(), day:'', start: ym(new Date()), months: 12, end:'', notes:'', active:true }, preset && preset.cat ? { cat: preset.cat, freq: preset.cat === 'bollette' ? 'bimestrale' : 'mensile' } : {});
+  const it = id ? S.items.find(x => x.id === id) : Object.assign({ name:'', amount:'', freq:'mensile', cat:'streaming', cardId: defCardId(), day:'', start: ym(new Date()), months: 12, end:'', notes:'', active:true }, preset && preset.cat ? { cat: preset.cat, freq: preset.cat === 'bollette' ? 'bimestrale' : 'mensile' } : {}, preset && preset.it || {});
   attInit(id ? it : null);
   openModal(`
     <h3 style="font-size:20px">${id ? 'Modifica spesa' : it.cat === 'bollette' ? '💡 Nuova bolletta' : 'Nuova spesa fissa'}</h3>
