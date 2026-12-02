@@ -334,7 +334,8 @@ function vGoal(){
     <div class="row between xs mut" style="margin-top:6px"><span>${Math.round(x.pct)}%</span><span>mancano ${eur(x.left)}</span></div>
     <div class="row between sm" style="margin-top:10px"><span class="mut">Da mettere da parte al mese</span><b>${eur(x.perMonth)}</b></div>
     <div class="xs" style="margin-top:6px;line-height:1.4">${paceTxt(x)}</div>
-    <button class="btn pri full sm" style="margin-top:12px" data-act="dep-new" data-id="${x.g.id}">💰 Metti da parte</button>
+    ${x.g.buyPay && !x.g.buyDone && x.left > 0 ? `<div class="xs" style="margin-top:6px;line-height:1.4">💶 Il piano: lo prendi appena arriva ${payWord()} (${+String(x.g.buyPay).slice(12)} ${MESI[+String(x.g.buyPay).slice(9, 11) - 1].toLowerCase()}). Quel giorno ti avviso.</div>` : ''}
+    <div class="row" style="gap:8px;margin-top:12px"><button class="btn pri sm grow" data-act="dep-new" data-id="${x.g.id}">💰 Metti da parte</button><button class="btn sm" data-act="goal-plan" data-from="card" data-id="${x.g.id}">🤖 Opzioni</button></div>
   </div>`).join('')}` : `<div class="card empty"><div class="e">🎯</div><b style="color:var(--txt)">Nessun obiettivo, per ora</b><br>Per cosa vuoi risparmiare?
     <div class="row wrap" style="gap:8px;justify-content:center;margin-top:14px">${sugg.map(([e, n]) => `<button class="chip" data-act="goal-new" data-e="${e}" data-n="${n}">${e} ${n}</button>`).join('')}</div></div>`}
   <button class="btn full" style="margin-bottom:14px" data-act="goal-new">＋ Nuovo obiettivo</button>
@@ -351,12 +352,14 @@ function vGoal(){
 }
 const GOAL_EMOJI = ['🚗','✈️','📱','🏠','🛟','🎁','💍','🎮','💻','🎓','🏍️','👶','🐶','🏖️','🎯'];
 function goalForm(id, pre){
-  const g = id ? goalById(id) : { name: (pre && pre.n) || '', emoji: (pre && pre.e) || '🎯', target: '', deadline: addM(ym(new Date()), 12) };
+  const g = Object.assign({}, id ? goalById(id) : { name: '', emoji: '🎯', target: '', deadline: addM(ym(new Date()), 12) });
+  if(pre){ if(pre.n) g.name = pre.n; if(pre.e) g.emoji = pre.e; if(pre.t) g.target = pre.t; }   // valori già scritti (es. tornando dalle opzioni di Spiccio)
   openModal(`<h3 style="font-size:20px">${id ? '✏️ Modifica obiettivo' : '🎯 Nuovo obiettivo'}</h3>
     <label>Per cosa risparmi?</label><input id="g-name" value="${esc(g.name)}" placeholder="Es. Macchina nuova, viaggio a Londra">
     <label>Icona</label><div class="emo" id="g-emo">${GOAL_EMOJI.map(e => `<button type="button" class="${g.emoji === e ? 'on' : ''}" data-emo="${e}">${e}</button>`).join('')}</div>
     <div class="inline"><div><label>Quanto ti serve (€)</label><input id="g-target" inputmode="decimal" value="${esc(g.target)}" placeholder="Es. 3000"></div><div><label>Entro</label><input id="g-deadline" type="month" value="${esc(g.deadline)}"></div></div>
-    <button class="btn pri full" style="margin-top:16px" data-act="goal-save" data-id="${id || ''}">Salva</button>
+    <button class="btn full" style="margin-top:12px" data-act="goal-plan" data-id="${id || ''}">🤖 Quando posso averlo?</button>
+    <button class="btn pri full" style="margin-top:10px" data-act="goal-save" data-id="${id || ''}">Salva</button>
     ${id ? `<button class="btn ghost danger full" style="margin-top:6px" data-act="goal-del" data-id="${id}">Elimina obiettivo</button>` : ''}`);
   if(!id) { const n = $('#g-name'); if(n && !n.value) n.focus(); }
 }
@@ -370,6 +373,79 @@ function depositForm(gid){
     <div class="inline"><div><label>Importo (€)</label><input id="d-amount" inputmode="decimal" value="${x.perMonth ? Math.round(x.perMonth) : ''}"></div><div><label>Data</label><input id="d-date" type="date" value="${todayStr()}"></div></div>
     <label>Nota (facoltativa)</label><input id="d-note" placeholder="Es. stipendio di dicembre">
     <button class="btn pri full" style="margin-top:16px" data-act="dep-save">Salva</button>`);
+}
+
+/* ---------- 🤖 «Quando posso averlo?»: Spiccio propone i tempi per un obiettivo ---------- */
+let PLAN = null;   // { id, name, emoji, target, from: 'form' | 'card' }
+const PLAN_DPM = 30.4;   // giorni medi in un mese
+function planData(P){
+  const cur = ym(new Date()), g = P.id ? goalById(P.id) : null, x = g ? goalOne(g) : null, target = num(P.target);
+  const leftNow = Math.max(0, Math.round((target - (x ? x.saved : 0)) * 100) / 100);
+  const need = Math.max(0, target - (x ? x.saved - x.thisMonth : 0));   // come la quota del mese: su quanto mancava a inizio mese
+  const other = goalList().filter(o => !g || o.id !== g.id).map(goalOne).reduce((s, o) => s + o.perMonth, 0);
+  const inc = num(S.income) + recurInIn(cur), noInc = inc <= 0, free = inc - fixedAvg() - other;
+  const H = habits(), usual = H.learning ? 0 : H.avgExtra / PLAN_DPM, ref = usual >= 5 ? usual : 15;   // quanto spendi di solito al giorno (se non lo so ancora: 15 €)
+  const day = q => (free - q) / PLAN_DPM;   // quanto ti resta al giorno per le spese di tutti i giorni
+  const tag = d => d < 0 ? ['off', 'non ci stai'] : d < ref * .85 ? ['soon', 'stretto'] : d < ref * 1.25 ? ['paid', 'ok'] : ['paid', 'comodo'];
+  const pick = (from, min) => { for(let m = from; m <= 120; m++) if(day(need / m) >= min) return m; return 0; };
+  let ms = [];
+  if(need > 0){
+    if(noInc) ms = [3, 6, 12];
+    else { const f = pick(1, ref * .85); if(f){ const b = pick(f + 1, ref * 1.25) || Math.min(120, f * 2); ms = [f, b, Math.max(b + 2, Math.round(b * 1.5))]; } }
+    ms = ms.filter((m, i) => m >= 1 && m <= 120 && (!i || m > ms[i - 1]));
+  }
+  // subito con i soldi che hai, oppure appena arriva lo stipendio
+  const B = budgetInfo(); let now = null, miss = 0;
+  if(leftNow > 0 && (B.how === 'conto' || B.how === 'soldi')){
+    const after = B.base - leftNow;
+    if(after >= 0) now = { k: 'now', pd: after / B.days, until: B.untilTxt };
+    else if(B.how === 'conto'){
+      const pay = nextPayDate(), n = B.days;
+      const fx = upcomingCharges(n + 30).filter(u => u.i >= n).reduce((s, u) => s + u.v, 0), rin = upcomingIn(n + 30).filter(u => u.r.type === 'in' && u.i >= n).reduce((s, u) => s + u.v, 0);
+      const after2 = B.base - ref * n + baseIncomeIn(ym(pay)) + rin - fx - other - leftNow;   // fino allo stipendio spendi come al solito, poi lo compri
+      if(after2 >= 0) now = { k: 'pay', pd: after2 / PLAN_DPM, pay }; else miss = -after;
+    } else miss = -after;
+  }
+  return { cur, g, x, target, leftNow, need, other, noInc, free, usual, ref, day, tag, ms, now, miss, H };
+}
+function planTip(D, q){
+  if(D.H.learning || !q || D.noInc) return '';
+  const skip = ['spesa', 'salute', 'bollette', 'casa', 'auto', 'telefono', 'assicurazioni', 'rate'];
+  const c = D.H.list.filter(x => !skip.includes(x.c) && x.avg >= 20)[0];   // la categoria «sfizi» dove spendi di più
+  if(!c) return '';
+  const cut = Math.round(c.avg * .2), wk = Math.round((D.need / q - D.need / (q + cut)) * 4.33);
+  if(cut < 1 || wk < 1) return '';
+  return `<div class="xs mut" style="margin-top:12px;line-height:1.45">💡 In «${esc(catShort(cat(c.c)))}» spendi di solito ${eur(c.avg)} al mese. Se ne spendi ${eur(cut)} in meno e li metti qui, arrivi circa ${wk === 1 ? '1 settimana' : wk + ' settimane'} prima.</div>`;
+}
+function planSheet(){
+  const P = PLAN; if(!P) return;
+  const D = planData(P), mm = m => m + (m === 1 ? ' mese' : ' mesi'), dl = m => mLabel(addM(D.cur, m - 1)).toLowerCase();
+  const head = `<h3 style="font-size:20px">🤖 Le opzioni di Spiccio</h3><div class="sm mut" style="margin-top:4px">${P.emoji || '🎯'} ${esc(P.name)} · ${eur(D.target)}${D.x && D.x.saved > 0 ? ` · mancano ${eur(D.leftNow)}` : ''}</div>`;
+  const back = P.from === 'form' ? `<button class="btn ghost full" style="margin-top:10px" data-act="goal-plan-back">← Torna all'obiettivo</button>` : '';
+  if(D.leftNow <= 0){ openModal(`${head}<div class="card" style="margin:14px 0 0;background:var(--card2);text-align:center">🏁 Hai già messo da parte tutto: puoi prenderlo quando vuoi!</div>${back}`); return; }
+  const pill = t => t ? `<em class="pill ${t[0]}" style="font-style:normal;flex:none">${t[1]}</em>` : '';
+  const opt = (data, title, t, txt) => `<button class="gopt" data-act="goal-plan-pick" ${data}><b style="display:flex;justify-content:space-between;align-items:center;gap:8px">${title}${pill(t)}</b><span>${txt}</span></button>`;
+  const mTxt = m => { const q = D.need / m, d = D.day(q); return `Entro ${dl(m)}: ${eur(q)} al mese (${eur(q / 4.33)} a settimana).${D.noInc ? '' : d >= 0 ? ` Per le spese di tutti i giorni ti restano ${eur(d)} al giorno.` : ` Ogni mese ti mancherebbero ${eur(-d * PLAN_DPM)}.`}`; };
+  const names = ['🚀 Veloce', '⚖️ Equilibrato', '🐢 Con calma'];
+  let html = '';
+  if(D.now) html += D.now.k === 'now'
+    ? opt('data-k="now"', '⚡ Subito', D.tag(D.now.pd), `Lo prendi oggi con i soldi che hai. Poi ${D.now.until} ti restano ${eur(D.now.pd)} al giorno.`)
+    : opt('data-k="pay"', `💶 Appena arriva ${payWord()}`, D.tag(D.now.pd), `Lo prendi con ${payWord()} ${delD(D.now.pay)}. Poi, fino a quello dopo, ti restano circa ${eur(D.now.pd)} al giorno. Quel giorno ti avviso.`);
+  else if(D.miss > 0) html += `<div class="xs mut" style="margin-top:12px;line-height:1.45">⚡ Subito non ci stai: oggi ti mancherebbero ${eur(D.miss)}.</div>`;
+  D.ms.forEach((m, i) => { html += opt(`data-m="${m}"`, `${D.noInc ? '📅 In' : names[i] || '📅'} ${D.noInc ? '' : '· '}${mm(m)}`, D.noInc ? null : D.tag(D.day(D.need / m)), mTxt(m)); });
+  const mFe = !D.ms.length && !D.noInc && D.free > 0 ? Math.ceil(D.need / D.free) : 0;   // mesi mettendo da parte tutto quello che avanza
+  if(!D.ms.length && !D.noInc) html += `<div class="card sm" style="margin:12px 0 0;background:var(--card2);line-height:1.45">${mFe ? `😬 È tanto: anche mettendo da parte tutto quello che ti avanza (${eur(D.free)} al mese) ti servirebbero circa ${mFe > 24 ? Math.round(mFe / 12) + ' anni' : mm(mFe)}. Con la barra puoi provare altri tempi.` : '😬 Con le entrate e le spese fisse di adesso non avanza niente da mettere da parte. Prova a rivedere le spese fisse.'}</div>`;
+  const mx = Math.min(120, Math.max(24, (D.ms[D.ms.length - 1] || mFe || 12) * 2)), v0 = Math.min(mx, D.ms[1] || D.ms[0] || mFe || 12);
+  html += `<div class="card" style="margin:12px 0 0;background:var(--card2)"><div class="row between"><b class="sm">🎚️ Scegli tu</b><b class="sm" id="pl-m"></b></div>
+    <input type="range" class="pslide" id="pl-r" min="1" max="${mx}" step="1" value="${v0}" aria-label="Mesi">
+    <div class="xs mut" id="pl-t" style="line-height:1.45;min-height:34px"></div><button class="btn sm full" style="margin-top:10px" data-act="goal-plan-pick" id="pl-go" data-m="${v0}">Scegli</button></div>`;
+  html += planTip(D, D.need / (D.ms[1] || D.ms[0] || v0));
+  if(D.leftNow >= 100) html += `<div class="xs mut" style="margin-top:10px;line-height:1.45">💳 A rate in 12 mesi sarebbero circa ${eur(D.leftNow / 12)} al mese (dipende dall'offerta: a volte ci sono interessi).<button class="btn sm full" style="margin-top:8px" data-act="goal-plan-rata">💳 Segnalo come rata nelle spese fisse</button></div>`;
+  const intro = D.noInc ? 'Non hai entrate fisse: ti dico quanto mettere da parte al mese, poi decidi tu.'
+    : `Ho guardato ${num(S.income) ? payWord() : 'le entrate fisse'}, le spese fisse${D.other > 0 ? ', gli altri obiettivi' : ''} e ${D.usual >= 5 ? `quanto spendi di solito (circa ${eur(D.usual)} al giorno)` : 'le spese di tutti i giorni (non so ancora quanto spendi di solito: conto 15 € al giorno)'}. Scegli il ritmo che ti va.`;
+  openModal(`${head}<div class="sm mut" style="margin-top:10px;line-height:1.45">${intro}</div>${html}${back}`);
+  const r = $('#pl-r'), upd = () => { const m = +r.value, d = D.day(D.need / m); $('#pl-m').innerHTML = mm(m) + ' ' + pill(D.noInc ? null : D.tag(d)); $('#pl-t').textContent = mTxt(m); $('#pl-go').dataset.m = m; $('#pl-go').textContent = 'Scegli: ' + mm(m) + ', entro ' + dl(m); };
+  if(r){ r.addEventListener('input', upd); upd(); }
 }
 
 /* ---------- pagina Spese: filtri chiari ---------- */
@@ -934,12 +1010,39 @@ function v2Action(act, D, t){
     case 'quick-new-cat': quickForm(D.cat && D.cat !== 'all' ? { cat: D.cat } : {}); return true;
     case 'goal-new': goalForm(null, D.e ? { e: D.e, n: D.n } : null); return true;
     case 'goal-edit': goalForm(D.id); return true;
+    case 'goal-plan': {
+      if(D.from === 'card'){ const g = goalById(D.id); if(!g) return true; PLAN = { id: g.id, name: g.name, emoji: g.emoji || '🎯', target: num(g.target), from: 'card' }; }
+      else {
+        const name = $('#g-name').value.trim(), target = num($('#g-target').value), on = $('#g-emo .on');
+        if(!name){ toast('Dai un nome all\'obiettivo'); return true; } if(!target){ toast('Scrivi quanto ti serve'); return true; }
+        PLAN = { id: D.id || '', name, emoji: on ? on.dataset.emo : '🎯', target, from: 'form' };
+      }
+      planSheet(); return true; }
+    case 'goal-plan-back': { const P = PLAN; if(!P){ closeModal(); return true; } goalForm(P.id || null, { n: P.name, e: P.emoji, t: P.target }); return true; }
+    case 'goal-plan-rata': { const P = PLAN; if(!P) return true; const L = planData(P).leftNow; itemForm(null, { cat: 'rate', it: { name: P.name, amount: String(Math.round(L / 12 * 100) / 100).replace('.', ','), freq: 'rata', months: 12 } }); return true; }
+    case 'goal-plan-pick': {
+      const P = PLAN; if(!P) return true;
+      const cur = ym(new Date()), PD = planData(P); let deadline, pay = null;
+      if(D.k === 'now') deadline = cur;
+      else if(D.k === 'pay'){ pay = PD.now && PD.now.pay; if(!pay) return true; deadline = ym(pay); }
+      else deadline = addM(cur, Math.max(1, Math.min(120, parseInt(D.m) || 12)) - 1);
+      S.goals = S.goals || [];
+      let g = P.id ? goalById(P.id) : null;
+      if(g) Object.assign(g, { name: P.name, emoji: P.emoji, target: P.target, deadline });
+      else { g = { id: uid(), name: P.name, emoji: P.emoji, target: P.target, deadline, since: cur }; S.goals.push(g); }
+      ['buyPay', 'buyDone', 'buyLater'].forEach(f => delete g[f]);
+      if(pay) g.buyPay = 'sal|' + dStr(pay);
+      save(); closeModal(); PLAN = null; TAB = 'goal'; ANIM = 'u'; render();
+      if(!P.id) celebrate(g.emoji, 'Nuovo obiettivo!', esc(g.name), eur(num(g.target)), { burst: true, ms: 1700 });
+      const x = goalOne(g);
+      setTimeout(() => toast(pay ? `💶 Fatto: ${payWord()} arriva ${delD(pay)}, quel giorno ti avviso` : D.k === 'now' ? '⚡ Fatto: lo prendi questo mese' : `📅 Fatto: entro ${mLabel(deadline).toLowerCase()}, ${eur(x.perMonth)} al mese`, 3400), P.id ? 150 : 1900);
+      return true; }
     case 'goal-save': {
       const name = $('#g-name').value.trim(), target = num($('#g-target').value);
       if(!name){ toast('Dai un nome all\'obiettivo'); return true; } if(!target){ toast('Scrivi quanto ti serve'); return true; }
       const on = $('#g-emo .on'), emoji = on ? on.dataset.emo : '🎯', deadline = $('#g-deadline').value || addM(ym(new Date()), 12);
       S.goals = S.goals || [];
-      if(D.id) Object.assign(goalById(D.id), { name, emoji, target, deadline }); else S.goals.push({ id: uid(), name, emoji, target, deadline, since: ym(new Date()) });
+      if(D.id){ const g0 = goalById(D.id); if(g0.deadline !== deadline) delete g0.buyPay; Object.assign(g0, { name, emoji, target, deadline }); } else S.goals.push({ id: uid(), name, emoji, target, deadline, since: ym(new Date()) });
       save(); closeModal(); TAB = 'goal'; ANIM = 'u'; render(); if(!D.id) celebrate(emoji, 'Nuovo obiettivo!', esc(name), eur(target), { burst: true, ms: 1700 }); return true; }
     case 'goal-del': { const g = goalById(D.id); if(!g) return true;
       askConfirm({ e: g.emoji || '🎯', t: `Eliminare "${esc(g.name)}"?`, s: 'Spariranno anche i soldi messi da parte per questo obiettivo (solo dal conteggio dell\'app).',
