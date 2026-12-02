@@ -2,6 +2,8 @@
 // OGNI nuova versione dell'app: aggiungi qui in cima un elemento con v più alto (senza, la finestra «Resto si è aggiornato» non compare)
 // e aggiorna anche il tutorial (TOUR_T qui sotto): vale sia per il tutorial scelto in ⚙️ sia per il giro proposto al primo avvio
 const NEWS = [
+  { v: 18, items: [
+    ['🤖', 'Importa da ChatGPT', 'Hai già i tuoi conti su ChatGPT? Vai in ⚙️ → «🤖 Importa da ChatGPT»: copi il messaggio, lo mandi a ChatGPT e incolli qui la risposta (oppure scegli il file che ti dà). Saldo, entrate, spese fisse, rate, spese, obiettivi e soldi da ridare si compilano da soli. Prima di salvare vedi il riepilogo e scegli se metterli in un conto nuovo o in quello attuale, anche cancellando tutto e ripartendo da zero.'] ]},
   { v: 17, items: [
     ['🧠', 'Chiedi a un\'IA più forte', 'Apri Spiccio e tocca «🧠 Chiedi a un\'IA più forte». Scrivi la domanda (es. <i>sabato scarpe da 120 €, mi conviene?</i>): preparo un messaggio con la domanda e il riassunto dei tuoi soldi (conti, stipendio, spese fisse, rate, abitudini, obiettivi). Poi lo mandi con un tocco a ChatGPT, Claude o Gemini, oppure lo copi. La tua IA ti risponde come un consulente che conosce tutti i tuoi numeri.'] ]},
   { v: 16, items: [
@@ -194,6 +196,7 @@ const TOUR_T = [
     { sel: '#app .prof-chip', top: 1, t: 'I conti 👤 (persone)', x: 'Qui passi da una persona all\'altra, es. tu e la nonna: ognuno ha spese, carte e soldi suoi, separati. Sono una cosa diversa dai conti 🏦 della scheda Conto.' },
     { sel: '#app .gear', top: 1, t: 'Impostazioni', x: 'Testo più grande, ordine delle schede, categorie, backup, «📣 Le novità dell\'app» e questo tutorial, se vuoi rivederlo.' },
     { big: '💾', t: 'Fai un backup', x: 'I dati restano solo sul tuo telefono: se cambi telefono o cancelli l\'app, si perdono. Ogni tanto vai in ⚙️ → Backup, tocca «⬇️ Esporta» e tieni il file al sicuro.' },
+    { big: '🤖', t: 'Importa da ChatGPT', x: 'Hai già i tuoi conti su ChatGPT? In ⚙️ → «🤖 Importa da ChatGPT» copi un messaggio già pronto, lo mandi a ChatGPT e incolli qui la sua risposta (o scegli il file che ti dà). Ti mostro un riepilogo e scegli: <b>conto nuovo</b> oppure <b>conto attuale</b>, aggiungendo solo quello che manca o con la spunta «Cancella tutto e ricomincia da zero». Subito dopo puoi ancora annullare.' },
     { big: '🔄', t: 'Ricevere gli aggiornamenti', x: 'Quando hai finito, chiudi Resto del tutto, anche dalle app aperte in background. Così, se ci saranno aggiornamenti, li riceverai alla prossima apertura e te li mostrerò nella finestra ⚠️ ATTENZIONE.' },
     { sel: '#app .gear', top: 1, t: 'Lo stile dell\'app', x: 'In ⚙️ Impostazioni → «Stile dell\'app» scegli come vuoi Resto: Amichevole, Professionale, Essenziale o Vivace.' },
     { big: '🎂', t: 'Il tuo compleanno', x: 'In ⚙️ Impostazioni scrivi la data del tuo compleanno: quel giorno Spiccio ti fa gli auguri con una sorpresa.' }]},
