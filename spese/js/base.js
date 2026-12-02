@@ -1178,6 +1178,8 @@ document.addEventListener('click', e => {
     case 'privacy': S.privacy = !S.privacy; save(); document.body.classList.remove('privfx'); void document.body.offsetWidth; document.body.classList.add('privfx'); setTimeout(() => render(), 180); setTimeout(() => document.body.classList.remove('privfx'), 600); toast(S.privacy ? '🙈 Importi nascosti' : '👁️ Importi visibili', 1600); break;
     case 'why-year': whyYear(); break;
     case 'why-month': whyMonth(D.m); break;
+    case 'up-dd': { const m = t.closest('#t-up') && t.closest('#t-up').querySelector('.up-menu'); if(m){ m.hidden = !m.hidden; t.setAttribute('aria-expanded', String(!m.hidden)); } break; }
+    case 'up-days': UI.upDays = +D.id === 14 ? 14 : 7; saveUI(); ANIM = ''; render(); toast(`🔔 In arrivo: prossimi ${upDays()} giorni`, 1500); break;
     case 'bal-save': {
       const v = $('#b-amount').value.trim(); if(v === ''){ toast(noSal() ? 'Scrivi quanti soldi hai' : 'Scrivi il saldo'); break; }
       S.balance = { amount: num(v), date: $('#b-date').value || todayStr(), at: Date.now() }; save(); closeModal(); ANIM = 'u'; render(); celebrate(noSal() ? '💶' : '🏦', noSal() ? 'Fatto!' : 'Saldo aggiornato', '', eur(num(v)), { burst: false, ms: 1300 }); break; }
