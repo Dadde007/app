@@ -595,6 +595,13 @@ input[type=range].pslide::-webkit-slider-thumb{-webkit-appearance:none;appearanc
 
 /* importa da ChatGPT */
 .imp-step{margin-top:10px;padding:12px 14px}
+.imp-apps{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.imp-help{margin-top:10px;padding:12px 14px;font-size:14px;line-height:1.45}
+.imp-help b{display:block;margin-top:10px}
+.imp-help b:first-child{margin-top:0}
+.imp-help ol,.imp-help ul{margin:4px 0 0;padding-left:20px}
+.imp-help li{margin-top:3px}
+.imp-help li b{display:inline;margin:0}
 .imp-step code{font-size:12px;padding:1px 5px;border-radius:5px;background:var(--card2)}
 .imp-row{display:flex;align-items:center;gap:10px;padding:9px 0;font-size:14px;line-height:1.3}
 .imp-row + .imp-row{border-top:1px solid var(--line)}
