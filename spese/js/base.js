@@ -1179,6 +1179,7 @@ document.addEventListener('click', e => {
     case 'why-year': whyYear(); break;
     case 'why-month': whyMonth(D.m); break;
     case 'up-dd': { const m = t.closest('#t-up') && t.closest('#t-up').querySelector('.up-menu'); if(m){ m.hidden = !m.hidden; t.setAttribute('aria-expanded', String(!m.hidden)); } break; }
+    case 'pro-copy': case 'pro-send': case 'pro-share': { const ta = t.closest('.msg') && t.closest('.msg').querySelector('.pro-txt'); if(ta) proGo(D.act, D.k, ta.value); break; }
     case 'up-days': UI.upDays = +D.id === 14 ? 14 : 7; saveUI(); ANIM = ''; render(); toast(`🔔 In arrivo: prossimi ${upDays()} giorni`, 1500); break;
     case 'bal-save': {
       const v = $('#b-amount').value.trim(); if(v === ''){ toast(noSal() ? 'Scrivi quanti soldi hai' : 'Scrivi il saldo'); break; }
