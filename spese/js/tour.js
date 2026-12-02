@@ -1,6 +1,13 @@
 /* ---------- ATTENZIONE: le novità dopo un aggiornamento ---------- */
-// per una nuova versione: aggiungi in cima un elemento con v più alto
+// OGNI nuova versione dell'app: aggiungi qui in cima un elemento con v più alto (senza, la finestra «Resto si è aggiornato» non compare)
+// e aggiorna anche il tutorial (TOUR_T qui sotto): vale sia per il tutorial scelto in ⚙️ sia per il giro proposto al primo avvio
 const NEWS = [
+  { v: 16, items: [
+    ['✅', 'Cosa hai già pagato, in «Perché così tanto?»', 'Nel Riepilogo tocca «🔍 Perché così tanto?»: in cima vedi quanto hai ✅ <b>già pagato</b> e quanto è ⏳ <b>ancora da pagare</b>, con una barra. Ogni spesa ha la sua etichetta: ✅ pagata, ⏳ da pagare, 🕑 oggi o ⚠️ in ritardo.'],
+    ['📅', 'Fisse e rate pagate dentro il mese', 'In Spese apri la tendina del mese (es. 📅 Dicembre): in fondo c\'è un\'altra tendina, «✅ Fisse e rate pagate a dicembre», con solo quelle già uscite e il giorno.'],
+    ['🔔', 'In arrivo: 7 o 14 giorni', 'Nel Riepilogo tocca «7 giorni ⌄» nel titolo di «In arrivo» e scegli se vedere i prossimi <b>7</b> o <b>14</b> giorni. Me lo ricordo per le prossime volte.'],
+    ['📐', 'Titoli più ordinati', 'Quando il titolo di una tendina va a capo, la seconda riga resta allineata al testo e non va più sotto l\'emoji.'],
+    ['🎓', 'Tutorial aggiornato', 'Ora spiega anche il mese diviso in tre, «Perché così tanto?», le fisse pagate dentro il mese, i pagamenti di ogni spesa fissa, il mese diverso dal solito, più rate insieme, «In arrivo» a 7 o 14 giorni e le domande sul mese a Spiccio. Lo trovi in ⚙️ → Tutorial guidato.'] ]},
   { v: 15, items: [
     ['📆', 'Il mese diviso in tre', 'Nel Riepilogo, sotto «Questo mese spendi», vedi: ✅ <b>già speso</b> dall\'1 a oggi, 🕑 <b>da pagare oggi</b> e ⏳ <b>ancora da pagare</b> fino a fine mese. Tocca una riga per la lista con i giorni.'],
     ['💳', 'Carte più chiare', 'Al posto di «Questo mese» c\'è il mese in tutto (es. «Dicembre in tutto»): spese fisse e acquisti con quella carta, divisi in ✅ già pagato e ⏳ ancora da pagare. Tocca la <b>i</b> per il dettaglio.'],
@@ -89,8 +96,11 @@ const TOUR_T = [
   { id: 'home', e: '📊', t: 'Il riepilogo', d: 'Quanto entra, quanto esce, quanto ti resta', steps: [
     { tab: 'home', sel: '#t-month', t: 'Il mese', x: 'Qui vedi il mese che stai guardando. Con ‹ e › vai avanti e indietro.' },
     { tab: 'home', sel: '#app .ai-banner', t: 'Quanto puoi spendere oggi', x: 'Spiccio fa i conti per te e ti dice quanto puoi spendere oggi senza andare in rosso. Toccalo per fargli una domanda.' },
-    { tab: 'home', sel: '#t-up', t: 'In arrivo', x: 'Le spese dei prossimi 7 giorni (abbonamenti, bollette, rate), così non ti prendono di sorpresa. Quella di oggi l\'hai già pagata? Tocca la spunta ✓ a destra e sparisce.' },
+    { tab: 'home', sel: '#t-up', t: 'In arrivo', x: 'Le spese dei prossimi giorni (abbonamenti, bollette, rate) e i soldi che ti arrivano, così non ti prendono di sorpresa. Quella di oggi l\'hai già pagata? Tocca la spunta ✓ a destra e sparisce.' },
+    { tab: 'home', sel: '#t-up .up-dd', t: '7 o 14 giorni', x: 'Quando vuoi, tocca qui: si apre una tendina e scegli se vedere i prossimi <b>7</b> o <b>14</b> giorni. Me lo ricordo per le prossime volte.' },
     { tab: 'home', sel: '#t-money', t: 'Entrate e uscite', x: 'Quanto entra, quanto esce e quanto ti resta questo mese. Sotto vedi quanto entra al mese e all\'anno, con i numeri precisi: solo stipendio e, se hai un bonus, con il bonus. Con ✏️ cambi le entrate.' },
+    { tab: 'home', sel: '#app .msplit', t: 'Il mese diviso in tre', x: 'Sotto «Questo mese spendi» vedi: ✅ <b>già speso</b> dall\'1 a oggi, 🕑 <b>da pagare oggi</b> e ⏳ <b>ancora da pagare</b> fino a fine mese. Tocca una riga per vedere la lista con i giorni.' },
+    { tab: 'home', sel: '#app [data-act="why-month"]', t: 'Perché così tanto?', x: 'Ti mostro cosa pesa di più nel mese, voce per voce. In cima vedi quanto hai ✅ già pagato e quanto è ⏳ ancora da pagare; ogni spesa ha la sua etichetta: ✅ pagata, ⏳ da pagare, 🕑 oggi o ⚠️ in ritardo.' },
     { tab: 'home', sel: '#t-acc', t: 'I dettagli a tendina', x: 'Più in basso ci sono i dettagli: per carta, per categoria, rate, grafico… Tocca una tendina per aprirla e ritoccala per chiuderla.' },
     { tab: 'home', sel: '#t-money .ibtn', t: 'Cosa vuol dire «Entrano»', x: 'Tocca la <b>i</b>: ti spiego quali soldi sono già arrivati sul conto e quali devono ancora arrivare, con le date.' },
     { big: 'ℹ️', t: 'Tocca la «i»', x: 'Dove vedi una piccola <b>i</b> accanto a un numero, toccala: ti spiego cosa vuol dire e da cosa è fatto.' },
@@ -114,13 +124,18 @@ const TOUR_T = [
     { tab: 'list', sel: '#app .catchips', t: 'Filtra per categoria', x: 'Tocca una categoria per vedere solo quella, es. 💡 Bollette o 🚗 Auto. Il numero dice quante spese ci sono.' },
     { tab: 'list', sel: '#t-search', t: 'Cerca', x: 'Cerca per nome (es. «Netflix») oppure scegli una carta o i contanti.' },
     { tab: 'list', sel: () => firstRow('#lst .item[data-edit]'), demo: 'swipe', t: 'Modifica o elimina', x: 'Tocca una spesa per modificarla o duplicarla. Per eliminarla scorrila verso sinistra: ti chiedo sempre «Sei sicuro?».' },
+    { tab: 'list', sel: '#app [data-acc^="lm-"] > .acc-h', t: 'Le spese mese per mese', x: 'Gli acquisti sono divisi per mese: tocca la tendina del mese (es. 📅 Dicembre) per aprirla o chiuderla. Dentro, in fondo, c\'è un\'altra tendina: «✅ Fisse e rate pagate», con solo quelle già uscite e il giorno.' },
+    { tab: 'list', sel: () => [...document.querySelectorAll('#app [data-acc^="lp-"] > .acc-h')].find(h => !h.closest('.acc:not(.open) .acc')), t: 'Fisse e rate già pagate', x: 'Eccola: toccala per aprirla. Vedi le spese fisse e le rate già scese dal conto in quel mese, divise per categoria. Quelle ancora da pagare qui non ci sono.' },
     { big: '📎', t: 'Foto e screenshot', x: 'Dentro ogni spesa, sotto le note, puoi allegare foto: lo scontrino, lo screenshot dell\'ordine Amazon con il tracking, la garanzia… Tocca la foto per ingrandirla o per copiarne il testo. Restano solo sul tuo telefono.' }]},
   { id: 'fixed', e: '🔁', t: 'Abbonamenti e bollette', d: 'Spese fisse, ordine e date di inizio', steps: [
     { tab: 'list', prep: () => { listKind = 'fixed'; listCat = 'all'; listQ = ''; listFilter = 'all'; }, sel: '#t-group', t: 'Raggruppa', x: 'Le spese fisse le raggruppi per categoria, carta, ogni quanto si pagano o data.' },
     { tab: 'list', prep: () => { listKind = 'fixed'; listGroup = 'date'; }, sel: '#t-sort', t: 'Mettile in ordine', x: 'Con «Data» scegli tu l\'ordine: le più recenti, le meno recenti o per giorno del mese, dal 1 al 31.' },
     { tab: 'list', sel: () => firstRow('#lst .item[data-edit]'), t: 'Giorno e inizio', x: 'Sotto ogni voce vedi il giorno dell\'addebito e da quando la paghi. Se parte più avanti c\'è scritto «⏳ inizia…».' },
     { dial: 1, sel: '#dial [data-act="new"]', t: 'Aggiungerne una', x: 'Dal ＋ scegli «Aggiungi altro». Per le bollette c\'è già pronto «ogni 2 mesi».' },
-    { big: '⚡', t: 'Automatica o con la spunta', x: 'Dentro ogni spesa fissa scegli «⚡ Scala in automatico».<br><b>Acceso</b>: il giorno dell\'addebito, alle ore 11:00, la tolgo da sola dal conto; quando apri l\'app ti chiedo «È giusto?» e se dici «No» non la conto.<br><b>Spento</b>: la tolgo solo quando metti la spunta ✓ in «In arrivo». Comodo per gli abbonamenti che potresti disdire.' }]},
+    { big: '⚡', t: 'Automatica o con la spunta', x: 'Dentro ogni spesa fissa scegli «⚡ Scala in automatico».<br><b>Acceso</b>: il giorno dell\'addebito, alle ore 11:00, la tolgo da sola dal conto; quando apri l\'app ti chiedo «È giusto?» e se dici «No» non la conto.<br><b>Spento</b>: la tolgo solo quando metti la spunta ✓ in «In arrivo». Comodo per gli abbonamenti che potresti disdire.' },
+    { big: '📒', t: 'I pagamenti di ogni spesa fissa', x: 'Apri una spesa fissa: in «📒 Pagamenti» vedi mese per mese quando è scesa dal conto (o quando scenderà) e quanto.' },
+    { big: '📅', t: 'Un mese diverso dal solito', x: 'Un mese ti è costata di più o l\'hai pagata un altro giorno? Apri la spesa fissa → «📅 Un mese diverso dal solito»: scrivi mese, importo e, se vuoi, il giorno. Vale solo per quel mese, poi torna normale. Basta il tasto «Salva» in fondo.' },
+    { big: '💳', t: 'Più rate insieme', x: 'Apri una rata → «💳 Pagare più rate insieme» e scrivi quante ne paghi quel mese (es. 2 rate). La rata finisce prima e i mesi che restano si aggiornano da soli.' }]},
   { id: 'income', e: '📥', t: 'Entrate fisse e soldi ricevuti', d: 'Soldi che arrivano ogni mese o una volta', steps: [
     { big: '📥', t: 'Entrate fisse', x: 'Soldi che ti arrivano ogni mese in un giorno preciso: lo stipendio, 600 € che qualcuno ti manda il 5, altri 600 € il 10… Tocca ＋ → «Aggiungi altro» → «📥 Entrata fissa». Li aggiungo al conto solo da quel giorno, mai prima.' },
     { big: '⚡', t: 'Arrivano da sole', x: 'Con «⚡ In automatico» acceso li aggiungo io il giorno stabilito alle ore 11:00 e quando apri l\'app ti chiedo se sono arrivati. Spento: compaiono in «In arrivo» e li aggiungo quando metti la spunta ✓.' },
@@ -170,7 +185,8 @@ const TOUR_T = [
     { big: '🔒', t: 'Tutto resta sul telefono', x: 'Spiccio non usa internet: legge solo i dati che hai qui. Nessuno vede le tue spese, nemmeno chi ha creato l\'app.' },
     { big: '🧹', t: 'Si ricorda la chat', x: 'Quello che scrivi resta lì anche quando chiudi l\'app, solo sul telefono. Per ricominciare da capo tocca 🧹 in alto nella chat.' },
     { big: '💬', t: 'Chiedigli quello che vuoi sapere', x: '«Quanti soldi ho?», «Quanto ho speso questa settimana?», «Quanto pago di abbonamenti?», «Ultime spese»… Scrivi «cosa sai fare» per vedere tutte le domande che capisce.' },
-    { big: '📅', t: 'Sa che giorno è', x: 'Puoi chiedergli anche dei prossimi giorni: «domani posso spendere 20?», «venerdì vorrei andare al Mac», «il 4 posso spendere 50?». Se prima di quel giorno ti arriva lo stipendio, ne tiene conto.' }]},
+    { big: '📅', t: 'Sa che giorno è', x: 'Puoi chiedergli anche dei prossimi giorni: «domani posso spendere 20?», «venerdì vorrei andare al Mac», «il 4 posso spendere 50?». Se prima di quel giorno ti arriva lo stipendio, ne tiene conto.' },
+    { big: '📆', t: 'Domande sul mese', x: '«Quanto spendo questo mese?» ti dà tutto il mese, diviso in già speso e ancora da pagare. «Quanto ho già speso?» ti dice quello che è uscito dall\'1 a oggi. Capisce anche le domande di seguito: dopo «posso spendere 97?» scrivi «e venerdì?».' }]},
   { id: 'set', e: '⚙️', t: 'Persone, impostazioni e aggiornamenti', d: 'Più persone, backup, novità', steps: [
     { sel: '#app .prof-chip', top: 1, t: 'I conti 👤 (persone)', x: 'Qui passi da una persona all\'altra, es. tu e la nonna: ognuno ha spese, carte e soldi suoi, separati. Sono una cosa diversa dai conti 🏦 della scheda Conto.' },
     { sel: '#app .gear', top: 1, t: 'Impostazioni', x: 'Testo più grande, ordine delle schede, categorie, backup, «📣 Le novità dell\'app» e questo tutorial, se vuoi rivederlo.' },
