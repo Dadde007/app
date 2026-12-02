@@ -1,6 +1,8 @@
 /* ---------- ATTENZIONE: le novità dopo un aggiornamento ---------- */
 // per una nuova versione: aggiungi in cima un elemento con v più alto
 const NEWS = [
+  { v: 13, items: [
+    ['🤖', 'Quando posso averlo?', 'Quando crei un obiettivo tocca «🤖 Quando posso averlo?» (o «🤖 Opzioni» nella scheda dell\'obiettivo): ti propongo i tempi, da subito a con calma, con quanto mettere da parte e quanto ti resta al giorno. Con la barra scegli tu i mesi.'] ]},
   { v: 12, items: [
     ['↩️', 'Stipendio segnato per sbaglio?', 'Se tocchi «Sì, è arrivato» per sbaglio, per 20 minuti in «In arrivo» c\'è il tasto «Annulla» e torna tutto come prima. Anche dopo puoi toglierlo: Conto → riquadro dello stipendio → «Non è ancora arrivato».'] ]},
   { v: 11, items: [
@@ -149,7 +151,7 @@ const TOUR_T = [
     { big: '📷', t: 'Foto della ricevuta', x: 'Fotografa la ricevuta del distributore: leggo io litri, prezzo al litro, totale, data e distributore.' }]},
   { id: 'goal', e: '🎯', t: 'Obiettivi', d: 'Risparmiare per le cose che vuoi', steps: [
     { tab: 'goal', sel: '#app .card.hero, #app .card.empty', t: 'Obiettivi', x: 'Metti da parte i soldi per le cose che vuoi: macchina, viaggio, fondo emergenze… Anche più di uno.' },
-    { tab: 'goal', sel: '#app .btn[data-act="goal-new"]', t: 'Nuovo obiettivo', x: 'Scegli cosa, quanto ed entro quando: ti dico quanto mettere da parte ogni mese.' },
+    { tab: 'goal', sel: '#app .btn[data-act="goal-new"]', t: 'Nuovo obiettivo', x: 'Scegli cosa, quanto ed entro quando: ti dico quanto mettere da parte ogni mese. Con «🤖 Quando posso averlo?» ti propongo io i tempi.' },
     { tab: 'goal', sel: '#app .btn[data-act="dep-new"]', t: 'Metti da parte', x: 'Quando risparmi qualcosa segnalo qui: la barra si riempie e vedi quanto manca.' },
     { big: '📅', t: 'Se salti un mese', x: 'Se in un mese non metti da parte la quota, all\'inizio del mese dopo ti chiedo se vuoi mettere un po\' di più nei mesi che restano oppure allungare la scadenza.' }]},
   { id: 'ai', e: '🤖', t: 'Spiccio, l\'assistente', d: 'Le domande che puoi fargli', steps: [
