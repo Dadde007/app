@@ -203,7 +203,79 @@ function aiClearAsk(){
   askConfirm({ e: '🧹', t: 'Pulire la chat?', s: `Cancello ${n === 1 ? 'il messaggio' : `tutti i ${n} messaggi`} con Spiccio e si ricomincia da capo. Non si torna indietro.`, yesTxt: 'Sì, pulisci', noTxt: 'No, lasciala',
     yes: () => { chatDel(PROF.cur); openAI(); toast('🧹 Chat pulita'); }, no: () => openAI() });
 }
-const AI_CHIPS = [['today','💸 Quanto posso spendere oggi?'],['money','💰 Quanti soldi ho?'],['spent','🧾 Quanto ho già speso questo mese?'],['month','📆 Quanto spendo in tutto il mese?'],['afford','🤔 Posso permettermelo?'],['when','⏳ Quando posso permettermelo?'],['save','🎯 Voglio risparmiare…'],['status','🚦 Come sto andando?'],['habits','🍕 Le mie abitudini'],['chall','🏁 Sfide della settimana'],['report','📝 Pagella del mese'],['news','📅 Buone notizie'],['upcoming','🔔 Scadenze vicine'],['goal','🎯 I miei obiettivi'],['fuel','⛽ Benzina e guida'],['subs','🔁 I miei abbonamenti'],['income','💶 Le mie entrate'],['help','❓ Cosa posso chiederti']];
+const AI_CHIPS = [['today','💸 Quanto posso spendere oggi?'],['pro','🧠 Chiedi a un\'IA più forte'],['money','💰 Quanti soldi ho?'],['spent','🧾 Quanto ho già speso questo mese?'],['month','📆 Quanto spendo in tutto il mese?'],['afford','🤔 Posso permettermelo?'],['when','⏳ Quando posso permettermelo?'],['save','🎯 Voglio risparmiare…'],['status','🚦 Come sto andando?'],['habits','🍕 Le mie abitudini'],['chall','🏁 Sfide della settimana'],['report','📝 Pagella del mese'],['news','📅 Buone notizie'],['upcoming','🔔 Scadenze vicine'],['goal','🎯 I miei obiettivi'],['fuel','⛽ Benzina e guida'],['subs','🔁 I miei abbonamenti'],['income','💶 Le mie entrate'],['help','❓ Cosa posso chiederti']];
+/* ---- 🧠 «Chiedi a un'IA più forte»: un messaggio con la domanda e il riassunto dei soldi, da mandare alla tua IA ---- */
+// niente internet da qui: il messaggio lo copi o lo mandi tu all'app che vuoi
+function proCtx(){
+  const t = new Date(), cur = ym(t), out = [];
+  const e = v => (Math.round(v * 100) / 100).toLocaleString('it-IT', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
+  const dd = d => `${WDL[d.getDay()]} ${d.getDate()} ${MESI[d.getMonth()].toLowerCase()}`;
+  const sec = (title, f) => { try{ const r = f(); if(r && r.length) out.push('', title, ...[].concat(r)); }catch(err){} };
+  out.push(`Oggi è ${dd(t)} ${t.getFullYear()}, ore ${pad(t.getHours())}:${pad(t.getMinutes())}. Importi in euro.`);
+  sec('SOLDI CHE HO ADESSO (stima dell\'app):', () => {
+    const C = contoInfo(), K = cashInfo(), L = [];
+    if(C) L.push(['banca', C.est]); for(const a of accList()) L.push([a.name, accInfo(a).est]); if(K) L.push(['contanti', K.est]);
+    if(!L.length) return ['- Non li ho segnati nell\'app.'];
+    const r = L.map(([n, v]) => `- ${n}: ${e(v)}`); r.push(`- In tutto: ${e(L.reduce((s, x) => s + x[1], 0))}`);
+    const d = debtTot(); if(d > 0) r.push(`- Soldi che devo ridare a qualcuno: ${e(d)}`);
+    return r;
+  });
+  sec('ENTRATE:', () => {
+    const r = [];
+    if(num(S.income)){ const p = nextPayDate(); r.push(`- ${payName()}: circa ${e(num(S.income))} al mese${num(S.bonus) ? ` (+ bonus ${e(num(S.bonus))})` : ''}${S.payDay ? `, arriva il giorno ${S.payDay}${p ? ` (il prossimo: ${dd(p)})` : ''}` : ''}`); }
+    for(const x of (S.recur || []).filter(x => x.type === 'in')) r.push(`- ${x.name}: ${e(num(x.amount))} ogni mese, il giorno ${x.day}`);
+    if(!r.length) r.push('- Nessuna entrata fissa (solo soldi ogni tanto).');
+    return r;
+  });
+  sec('OGGI, SECONDO L\'APP:', () => { const B = budgetInfo(); if(B.how === 'vuoto') return null; return [`- Posso spendere ${e(Math.max(0, B.left))} oggi (${e(Math.max(0, B.perDay))} al giorno ${B.untilTxt}). Il calcolo tiene già conto delle spese fisse che scendono prima${B.how === 'conto' ? ' dello stipendio' : ''}${goalInfo().perMonth ? '' : ''}.`]; });
+  sec(`QUESTO MESE (${mLabel(cur)}):`, () => { const M = monthSplit(cur); return [`- Spese del mese in tutto: ${e(M.tot)} (fisse ${e(fixedIn(cur))}, acquisti extra ${e(extraIn(cur))})`, `- Già pagate: ${e(M.tPaid)} · ancora da pagare: ${e(M.tNow + M.tLater)}`, `- Entrate previste nel mese: ${e(incomeIn(cur))}`]; });
+  sec('SPESE CHE SCENDONO NEI PROSSIMI 30 GIORNI:', () => { const U = upcomingCharges(30); if(!U.length) return ['- Nessuna.']; const r = U.slice(0, 20).map(u => `- ${dd(u.d)}: ${u.it.name} ${e(u.v)}`); if(U.length > 20) r.push(`- …e altre ${U.length - 20}`); return r; });
+  sec('SPESE FISSE E ABBONAMENTI:', () => { const F = Object.fromEntries(FREQ), L = S.items.filter(it => !isExtra(it) && it.active !== false && it.freq !== 'una' && (it.freq !== 'rata' || rataInfo(it).left > 0)); return L.slice(0, 30).map(it => `- ${it.name}: ${e(num(it.amount))} (${String(F[it.freq] || it.freq).toLowerCase()}${it.day ? `, giorno ${it.day}` : ''})`); });
+  sec('RATE IN CORSO:', () => S.items.filter(it => it.freq === 'rata' && it.active !== false && rataInfo(it).left > 0).map(it => { const R = rataInfo(it); return `- ${it.name}: ${e(num(it.amount))} al mese, mancano ${R.left} rate, restano da pagare ${e(R.residuo)}`; }));
+  sec('LE MIE ABITUDINI (media al mese, spese extra):', () => { const H = habits(); if(!H.list.length) return null; const r = H.list.slice(0, 8).map(x => `- ${catShort(cat(x.c))}: ${e(x.avg)} al mese (questo mese finora ${e(x.now.sum)})`); if(H.learning) r.push('- (l\'app usa da poco: stima su questo mese)'); for(const b of H.big.slice(0, 5)) r.push(`- Acquisto grosso: ${b.name} ${e(myAmt(b))} (${String(b.date || b.start).slice(0, 10)})`); return r; });
+  sec('ULTIMI ACQUISTI:', () => S.items.filter(it => isExtra(it) && it.active !== false && it.date).sort((a, b) => String(b.date).localeCompare(String(a.date))).slice(0, 10).map(it => `- ${it.date}: ${it.name} ${e(myAmt(it))}`));
+  sec('OBIETTIVI DI RISPARMIO:', () => goalInfo().list.map(x => `- ${x.g.name}: obiettivo ${e(num(x.g.target))} entro ${mLabel(x.g.deadline || cur).toLowerCase()}, messi da parte ${e(x.saved)}, mancano ${e(x.left)}, servono ${e(x.perMonth)} al mese`));
+  return out.join('\n');
+}
+function proText(q){
+  return `Sei il mio consulente finanziario personale. Sii severo, preciso e onesto, come un notaio che controlla tutto: niente complimenti, solo i fatti.
+Usa SOLO i numeri qui sotto, presi dalla mia app delle spese (Resto). Non inventarne altri; se ti manca un dato importante, dimmelo invece di indovinare.
+
+Rispondi in italiano semplice, in questo ordine:
+1. Verdetto chiaro: SÌ, NO oppure ASPETTA (e fino a quando).
+2. I conti passo passo: quanto mi resta dopo, quante spese scendono prima dello stipendio, quanto mi resta al giorno.
+3. Cosa cambia per i miei obiettivi di risparmio.
+4. Un consiglio pratico (alternativa più economica, momento migliore, quanto mettere da parte).
+
+===== LA MIA SITUAZIONE =====
+${proCtx()}
+
+===== LA MIA DOMANDA =====
+${q}`;
+}
+function proCopy(txt){
+  const old = () => { const ta = document.createElement('textarea'); ta.value = txt; ta.setAttribute('readonly', ''); ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0'; document.body.appendChild(ta); ta.select(); ta.setSelectionRange(0, txt.length); try{ document.execCommand('copy'); }catch(e){} ta.remove(); };
+  try{ if(navigator.clipboard && window.isSecureContext){ navigator.clipboard.writeText(txt).catch(old); return; } }catch(e){}
+  old();
+}
+const PRO_APPS = { chatgpt: ['ChatGPT', 'https://chatgpt.com/', '?q='], claude: ['Claude', 'https://claude.ai/new', '?q='], gemini: ['Gemini', 'https://gemini.google.com/app', ''] };
+function proGo(a, k, txt){
+  proCopy(txt);
+  if(a === 'pro-copy') return toast('📋 Messaggio copiato: incollalo nella tua IA');
+  if(a === 'pro-share'){ if(navigator.share) navigator.share({ text: txt }).catch(() => {}); else toast('📋 Messaggio copiato: incollalo nella tua IA'); return; }
+  const p = PRO_APPS[k]; if(!p) return;
+  let u = p[2] ? p[1] + p[2] + encodeURIComponent(txt) : p[1]; if(u.length > 7500) u = p[1];   // messaggio troppo lungo per il link: lo incolli tu
+  toast(`📋 Copiato. Apro ${p[0]}: se il messaggio non c'è, tieni premuto e «Incolla»`, 3500);
+  window.open(u, '_blank');
+}
+function aiPro(q){
+  const txt = proText(q);
+  aiSay(`<b>🧠 Ecco il messaggio per la tua IA</b><div class="xs mut" style="margin-top:4px">Dentro ci sono la tua domanda e il riassunto dei tuoi soldi di oggi. Puoi anche modificarlo prima di mandarlo.</div>
+    <textarea class="pro-txt" spellcheck="false" style="width:100%;height:150px;margin-top:10px;font-size:12px;line-height:1.4;border-radius:12px;padding:10px;background:var(--card2);color:var(--txt);border:1px solid var(--line);resize:vertical">${esc(txt)}</textarea>
+    ${navigator.share ? '<button class="btn pri sm full" style="margin-top:10px" data-act="pro-share">📤 Manda all\'app (ChatGPT, Claude, Gemini…)</button>' : ''}
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px"><button class="btn sm" data-act="pro-send" data-k="chatgpt">ChatGPT</button><button class="btn sm" data-act="pro-send" data-k="claude">Claude</button><button class="btn sm" data-act="pro-send" data-k="gemini">Gemini</button><button class="btn sm" data-act="pro-copy">📋 Copia</button></div>
+    <div class="xs mut" style="margin-top:8px;line-height:1.45">Ogni tasto copia anche il messaggio: se l'app si apre vuota, tieni premuto nella casella e scegli «Incolla». Dentro ci sono i tuoi numeri: mandalo solo alla tua IA. Per una situazione aggiornata, rifai la domanda da qui.</div>`, 700);
+}
 const AI_PH = 'Scrivi una domanda… (es. venerdì posso spendere 30?)';
 function aiScroll(){ const l = $('#ai-log'); if(l) setTimeout(() => l.scrollTo({ top: l.scrollHeight, behavior: 'smooth' }), 30); }
 function aiUser(text){ const l = $('#ai-log'); if(!l) return; l.insertAdjacentHTML('beforeend', `<div class="msg me">${esc(text)}</div>`); aiScroll(); chatPush('me', esc(text)); }
@@ -288,6 +360,7 @@ function aiRun(k, v, n){
     case 'subs': return aiSubs();
     case 'income': return aiIncome();
     case 'help': return aiHelp();
+    case 'pro': return aiAsk('pro', '<b>🧠 Chiedi a un\'IA più forte</b><div style="margin-top:4px">Scrivimi la domanda qui sotto 👇 Io preparo un messaggio con la domanda e il riassunto dei tuoi soldi di oggi (conti, stipendio, spese fisse, rate, abitudini, obiettivi). Poi lo mandi alla tua IA: ChatGPT, Claude o Gemini.</div><div class="xs mut" style="margin-top:6px">Es. <i>sabato voglio comprare delle scarpe da 120 €, mi conviene?</i></div>', 'Es. sabato scarpe da 120 €, mi conviene?');
   }
 }
 const aiNum = x => x.includes(',') ? parseFloat(x.replace(/\./g, '').replace(',', '.')) : /^\d{1,3}(\.\d{3})+$/.test(x) ? parseFloat(x.replace(/\./g, '')) : parseFloat(x);
@@ -355,6 +428,9 @@ function aiText(t){
   const go = (k, f, o) => { aiCtx(Object.assign({ k, v, name: item, s: s0, DT }, o)); return f(); };   // mi ricordo la domanda per quella dopo
   const WHEN = () => has('quando posso', 'quando potr', 'quando riesc', 'quando ce la', 'quando me l', 'quando lo posso', 'quando la posso', 'quando allora', 'in quanto tempo', 'quanto tempo', 'quanti mesi', 'quante settimane', 'tra quanto', 'fra quanto', 'entro quando', ' e quando');
   aiCtx(null);
+  // 🧠 domanda per l'IA più forte: preparo il messaggio da mandare
+  if(AI.wait === 'pro'){ AI.wait = null; aiResetPh(); aiChips(); return aiPro(t); }
+  if(has('chatgpt', 'ia piu forte', 'ia più forte', 'intelligenza artificiale', 'gemini') && !has('?')) return aiRun('pro');
   if(AI.wait && v){ const w = AI.wait; AI.wait = null; aiResetPh(); aiChips(); return w === 'afford' ? (DT && DT.n > 0 ? go('future', () => aiFuture(DT, v)) : go('afford', () => aiAfford(v, item))) : w === 'when' ? go('when', () => aiWhen(v, item)) : go('plan', () => aiPlan(v)); }
   AI.wait = null; aiResetPh(); aiChips();
   if(has('pulisci', 'cancella', 'svuota', 'resetta', 'ricomincia', 'elimina') && has('chat', 'cronologia', 'messaggi', 'conversazione', 'da capo')) return aiSay('🧹 Per ricominciare da capo tocca il tasto 🧹 in alto, oppure qui sotto. Prima ti chiedo conferma.<button class="btn sm full" style="margin-top:10px" data-act="ai-clear">🧹 Pulisci la chat</button>');
@@ -653,6 +729,7 @@ function aiHelp(){
     📆 <i>Quanto spendo in tutto il mese?</i> · <i>Quanto devo ancora pagare?</i><br>
     🤔 <i>Posso comprare le cuffie da 89?</i> · <i>Venerdì posso spendere 30?</i><br>
     🔁 <i>Quanto pago di abbonamenti?</i><br>
+    🧠 <i>Chiedi a un'IA più forte</i>: preparo un messaggio con i tuoi numeri per ChatGPT, Claude o Gemini<br>
     💶 <i>Quando arriva lo stipendio?</i> · <i>Quanto mi entra questo mese?</i><br>
     🕒 <i>Ultime spese</i> · <i>Spesa più grande del mese</i><br>
     ⏳ <i>Quando posso comprare un MacBook da 900?</i><br>
