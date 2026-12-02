@@ -1,6 +1,11 @@
 /* ---------- ATTENZIONE: le novità dopo un aggiornamento ---------- */
 // per una nuova versione: aggiungi in cima un elemento con v più alto
 const NEWS = [
+  { v: 14, items: [
+    ['💬', 'Spiccio si ricorda la chat', 'Quello che scrivi a Spiccio resta lì anche quando chiudi l\'app (solo sul telefono). Per ricominciare da capo tocca 🧹 in alto nella chat.'],
+    ['🧠', 'Spiccio più sveglio', 'Capisce le domande di seguito: dopo <i>«posso spendere 97?»</i> scrivi <i>«e venerdì?»</i> o <i>«e 50?»</i>. Chiedigli <i>«quando posso comprare un MacBook da 900?»</i> e ti dice in quanti mesi o settimane. Capisce anche <i>1k</i>, <i>nn</i>, <i>xké</i>.'],
+    ['📅', 'Un mese diverso dal solito', 'Questo mese un abbonamento ti è costato di più? Apri la spesa fissa → «📅 Un mese diverso dal solito», scrivi mese e importo: vale solo per quel mese, poi torna normale.'],
+    ['💳', 'Più rate insieme', 'Apri una rata → «💳 Pagare più rate insieme» e scrivi quante ne paghi quel mese (es. 2 rate = 400 €). La rata finisce prima e i mesi che restano si aggiornano da soli.'] ]},
   { v: 13, items: [
     ['🤖', 'Quando posso averlo?', 'Quando crei un obiettivo tocca «🤖 Quando posso averlo?» (o «🤖 Opzioni» nella scheda dell\'obiettivo): ti propongo i tempi, da subito a con calma, con quanto mettere da parte e quanto ti resta al giorno. Con la barra scegli tu i mesi.'] ]},
   { v: 12, items: [
@@ -157,6 +162,7 @@ const TOUR_T = [
   { id: 'ai', e: '🤖', t: 'Spiccio, l\'assistente', d: 'Le domande che puoi fargli', steps: [
     { tab: 'home', sel: '#app .ai-banner', t: 'Ciao, sono Spiccio', x: 'Ti dico quanto puoi spendere oggi, se puoi permetterti una cosa, come stai andando e ti faccio la pagella del mese.' },
     { big: '🔒', t: 'Tutto resta sul telefono', x: 'Spiccio non usa internet: legge solo i dati che hai qui. Nessuno vede le tue spese, nemmeno chi ha creato l\'app.' },
+    { big: '🧹', t: 'Si ricorda la chat', x: 'Quello che scrivi resta lì anche quando chiudi l\'app, solo sul telefono. Per ricominciare da capo tocca 🧹 in alto nella chat.' },
     { big: '💬', t: 'Chiedigli quello che vuoi sapere', x: '«Quanti soldi ho?», «Quanto ho speso questa settimana?», «Quanto pago di abbonamenti?», «Ultime spese»… Scrivi «cosa sai fare» per vedere tutte le domande che capisce.' },
     { big: '📅', t: 'Sa che giorno è', x: 'Puoi chiedergli anche dei prossimi giorni: «domani posso spendere 20?», «venerdì vorrei andare al Mac», «il 4 posso spendere 50?». Se prima di quel giorno ti arriva lo stipendio, ne tiene conto.' }]},
   { id: 'set', e: '⚙️', t: 'Persone, impostazioni e aggiornamenti', d: 'Più persone, backup, novità', steps: [
