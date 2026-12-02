@@ -1,6 +1,12 @@
 /* ---------- ATTENZIONE: le novità dopo un aggiornamento ---------- */
 // per una nuova versione: aggiungi in cima un elemento con v più alto
 const NEWS = [
+  { v: 15, items: [
+    ['📆', 'Il mese diviso in tre', 'Nel Riepilogo, sotto «Questo mese spendi», vedi: ✅ <b>già speso</b> dall\'1 a oggi, 🕑 <b>da pagare oggi</b> e ⏳ <b>ancora da pagare</b> fino a fine mese. Tocca una riga per la lista con i giorni.'],
+    ['💳', 'Carte più chiare', 'Al posto di «Questo mese» c\'è il mese in tutto (es. «Dicembre in tutto»): spese fisse e acquisti con quella carta, divisi in ✅ già pagato e ⏳ ancora da pagare. Tocca la <b>i</b> per il dettaglio.'],
+    ['✅', 'Le tracce dei pagamenti', 'In Spese, sotto la tendina del mese, c\'è «Fisse e rate pagate»: solo quelle già uscite, con il giorno. Apri una spesa fissa e in «📒 Pagamenti» vedi mese per mese quando è scesa dal conto e quanto.'],
+    ['📅', 'Mese diverso: anche il giorno', 'In «📅 Un mese diverso dal solito» puoi scrivere anche il giorno in cui l\'hai pagata, solo per quel mese. E ora basta il tasto «Salva» in fondo: salvo anche quello (prima serviva «＋ Salva l\'importo di quel mese»).'],
+    ['🤖', 'Spiccio e il mese', 'Chiedi <i>«quanto spendo questo mese?»</i> per tutto il mese, oppure <i>«quanto ho già speso?»</i> per quello che è uscito dall\'1 a oggi.'] ]},
   { v: 14, items: [
     ['💬', 'Spiccio si ricorda la chat', 'Quello che scrivi a Spiccio resta lì anche quando chiudi l\'app (solo sul telefono). Per ricominciare da capo tocca 🧹 in alto nella chat.'],
     ['🧠', 'Spiccio più sveglio', 'Capisce le domande di seguito: dopo <i>«posso spendere 97?»</i> scrivi <i>«e venerdì?»</i> o <i>«e 50?»</i>. Chiedigli <i>«quando posso comprare un MacBook da 900?»</i> e ti dice in quanti mesi o settimane. Capisce anche <i>1k</i>, <i>nn</i>, <i>xké</i>.'],
@@ -124,7 +130,7 @@ const TOUR_T = [
       { big: '↩️', t: 'Ti sei sbagliato?', x: 'Se segni lo stipendio come arrivato per sbaglio, per 20 minuti trovi «Annulla» in «In arrivo». Dopo, in Conto tocca il riquadro dello stipendio e scegli «Non è ancora arrivato».' },
     { big: '✓', t: 'Oppure con la spunta', x: 'Se lo stipendio non arriva sempre lo stesso giorno, toccalo in «In arrivo» e spegni «⚡ In automatico»: dai 2 giorni prima te lo ricordo ogni giorno e lo aggiungo al conto solo quando tocchi ✓.' }]},
   { id: 'cards', e: '💳', t: 'Le carte', d: 'Aggiungere e usare le carte', steps: [
-    { tab: 'cards', sel: () => { const b = document.querySelector('#app [data-act="card-edit"]'); return b && b.closest('.card'); }, t: 'Le tue carte', x: 'Ogni carta ha il suo colore e ti dice quanto addebita questo mese.' },
+    { tab: 'cards', sel: () => { const b = document.querySelector('#app [data-act="card-edit"]'); return b && b.closest('.card'); }, t: 'Le tue carte', x: 'Ogni carta ha il suo colore. In alto vedi il mese in tutto: quanto paghi con lei (spese fisse e acquisti), diviso in ✅ già pagato e ⏳ ancora da pagare. Tocca la i per il dettaglio.' },
     { tab: 'cards', sel: '#app [data-act="card-new"]', t: 'Aggiungi una carta', x: 'Puoi averne quante vuoi. Basta un nome (es. «Hype», «PostePay»). Mai il numero intero: al massimo le ultime 4 cifre, così la riconosco sugli scontrini.' },
     { tab: 'cards', big: '⭐', t: 'La carta predefinita', x: 'Se hai più carte, scegli quella che usi di più con «☆ Rendi predefinita» (oppure dentro la carta con «⭐ Carta predefinita»). La propongo per prima nelle spese nuove e la uso quando uno scontrino o Apple Pay non dicono con che carta hai pagato. I suoi soldi sono quelli 🏦 In banca nella scheda Conto, se non la colleghi a un altro conto.' },
     { tab: 'cards', big: '🏦', t: 'Da quale conto escono i soldi', x: 'Se in Conto hai più conti, dentro ogni carta scegli «I soldi escono da». Per esempio Hype dalla banca e Revolut dal conto Revolut: così ogni spesa scende dal conto giusto.' },
