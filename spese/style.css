@@ -266,12 +266,17 @@ input.flash{animation:flashSel 1.2s .2s}
 .acc-t{flex:1;min-width:0}
 .acc-s{font-size:13px;color:var(--mut);font-weight:700;white-space:nowrap}
 .acc-c{font-size:20px;color:var(--mut);transition:transform .35s cubic-bezier(.3,1.4,.5,1);line-height:1}
-.acc.open .acc-c{transform:rotate(180deg);color:var(--a1)}
+.acc.open>.acc-h .acc-c{transform:rotate(180deg);color:var(--a1)}
 .acc-b{display:grid;grid-template-rows:0fr;transition:grid-template-rows .38s cubic-bezier(.2,.8,.2,1)}
-.acc.open .acc-b{grid-template-rows:1fr}
+.acc.open>.acc-b{grid-template-rows:1fr}
 .acc-in{overflow:hidden;min-height:0}
 .acc-pad{padding:0 16px 14px;opacity:0;transform:translateY(-6px);transition:opacity .3s,transform .35s}
-.acc.open .acc-pad{opacity:1;transform:none}
+.acc.open>.acc-b>.acc-in>.acc-pad{opacity:1;transform:none}
+.acc .acc{background:var(--card2);border-radius:15px;margin:14px 0 2px}
+.acc .acc .acc-h{padding:13px 14px;font-size:14.5px}
+.acc .acc .acc-h:active{background:var(--line)}
+.acc .acc .acc-pad{padding:0 14px 12px}
+.acc .acc .ico{background:var(--card)}
 .catrow{display:block;width:100%;text-align:left;margin:10px 0;padding:0}
 .seg button .seg-sub{display:block;font-size:10px;font-weight:600;color:var(--mut);margin-top:1px}
 .chip .cnt{font-size:11px;color:var(--mut);margin-left:2px}
