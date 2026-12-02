@@ -36,6 +36,7 @@ function autoAsk(){
   const onlySal = L.every(x => x.sal), onlyMan = onlySal && L.every(x => x.man);
   openModal(`<div style="text-align:center"><div class="cf-ico" style="background:rgba(25,227,161,.13)">${onlySal ? '💶' : '⚡'}</div><h3 style="font-size:20px;margin-top:12px">${onlySal ? `È arrivato ${payWord()}?` : L.length === 1 ? 'Movimento automatico' : 'Movimenti automatici'}</h3>
     <div class="sm mut" style="margin-top:6px;line-height:1.45">${onlyMan ? `Lo segni tu: se è arrivato tocca «Sì» e lo aggiungo al conto con la data di oggi. Se non è ancora arrivato tocca «Non ancora» e te lo richiedo domani.` : onlySal ? `Alle ore 11:00 l'ho aggiunto da solo al conto. Se l'importo è diverso tocca «Cambia importo»${incType() === 'stip' ? ' o carica la busta paga' : ''}; se non è ancora arrivato tocca «Non ancora» e te lo richiedo domani.` : `Alle ore 11:00 li ho registrati da solo. ${L.length === 1 ? 'È giusto?' : 'Sono giusti?'} Se tocchi «No» non lo conto.`}</div></div>
+    ${L.some(x => x.sal) ? '<div class="xs mut" style="text-align:center;margin-top:8px">Se tocchi «Sì» per sbaglio, per 20 minuti puoi annullare.</div>' : ''}
     <div id="auto-list" style="margin-top:10px">${L.map(x => `<div class="autorow"><div class="ico">${x.e}</div><div class="grow"><b class="sm">${esc(x.name)}</b><div class="xs mut">${x.dl || fd(x.d)} · ${x.where || accName(x.acc)}</div><b class="sm" style="color:${x.v >= 0 ? 'var(--a1)' : 'var(--txt)'}">${x.v >= 0 ? '+' : '−'}${eur(Math.abs(x.v))}</b></div>
       <button class="btn sm" data-act="auto-ans" data-k="${esc(x.k)}" data-v="ok">Sì</button>${x.sal ? `<button class="btn sm" data-act="sal-wait" data-k="${esc(x.k)}">Non ancora</button>
       <div class="row wrap" style="width:100%;gap:6px;padding-left:46px"><button class="btn sm" data-act="sal-edit" data-k="${esc(x.k)}" data-m="${x.sal}">✏️ Cambia importo</button>${incType() === 'stip' ? `<button class="btn sm" data-act="sal-busta" data-k="${esc(x.k)}" data-m="${x.sal}">📄 Busta paga</button>` : ''}</div>` : `<button class="btn sm danger" data-act="auto-ans" data-k="${esc(x.k)}" data-v="no">No</button>`}</div>`).join('')}</div>
@@ -102,6 +103,20 @@ function setPayMode(man){
 }
 // il giorno in cui è arrivato davvero (se l'hai segnato tu)
 function salGotNow(k){ if(String(k).indexOf('sal|') !== 0) return; if(salMan(k.slice(4)) || (S.autoWait && S.autoWait[k])) (S.salGot = S.salGot || {})[k] = todayStr(); }
+// ↩️ stipendio segnato per sbaglio: per 20 minuti lo annulli da «In arrivo», dopo da Conto → stipendio («Non è ancora arrivato»)
+const SAL_UNDO_MS = 20 * 60e3, hhmm = t => { const d = new Date(t); return pad(d.getHours()) + ':' + pad(d.getMinutes()); };
+function salMark(k){ if(String(k).indexOf('sal|') !== 0) return; const u = S.salUndo = S.salUndo || {}, now = Date.now(); for(const x in u) if(now - u[x] > DAY) delete u[x]; u[k] = now; }
+function salUndoList(){ const u = S.salUndo || {}, now = Date.now(); return Object.keys(u).filter(k => now - u[k] < SAL_UNDO_MS && salHits(k.slice(4))).map(k => ({ k, at: u[k], until: u[k] + SAL_UNDO_MS })); }
+function salUndo(k){
+  const d = String(k).slice(4); ['duePaid', 'salGot', 'autoAns', 'salUndo'].forEach(f => { if(S[f]) delete S[f][k]; });
+  if(salMan(d) || dueTime(d)) (S.autoWait = S.autoWait || {})[k] = todayStr();   // te lo richiedo come prima, da domani (intanto lo spunti tu in «In arrivo» quando arriva)
+}
+// lo stipendio segnato come arrivato di recente (per toglierlo se ti sei sbagliato)
+function salRecent(){
+  if(!S.payDay) return null; const cm = ym(new Date()), t = todayStr(), lim = dStr(new Date(Date.now() - 20 * DAY));
+  for(const M of [addM(cm, 1), cm, addM(cm, -1)]){ const d = salDay(M), k = 'sal|' + d, got = (S.salGot && S.salGot[k]) || d; if(got >= lim && got <= t && salHits(d)) return { k, M, got }; }
+  return null;
+}
 const salDay = M => { const last = new Date(ymParse(M).y, ymParse(M).m, 0).getDate(); return `${M}-${pad(Math.min(+S.payDay, last))}`; };
 // stipendio in un periodo (S.payA = primo giorno, S.payDay = ultimo): da quando te lo chiedo
 const salStart = M => { if(!S.payA) return salDay(M); const last = new Date(ymParse(M).y, ymParse(M).m, 0).getDate(); return `${M}-${pad(Math.min(+S.payA, last))}`; };
@@ -140,8 +155,9 @@ AUTO_SRC.push(() => {  // stipendio: automatico scattato alle ore 11:00, oppure 
   return out;
 });
 function salForm(){
-  const rng = !!S.payA;
+  const rng = !!S.payA, R = salRecent();
   openModal(`<h3 style="font-size:20px">💶 ${payName()}</h3>
+    ${R ? `<div class="card" style="margin:12px 0 4px;background:var(--card2);padding:12px"><b class="sm">✅ ${payName()} di ${MESI[ymParse(R.M).m - 1].toLowerCase()}: risulta arrivato</b><div class="xs mut" style="margin-top:3px">Segnato il ${+R.got.slice(8)} ${MESI[+R.got.slice(5, 7) - 1].toLowerCase()}. Non è ancora arrivato? Toglilo: non lo conto più nel saldo e torna «in arrivo».</div><button class="btn sm danger full" style="margin-top:8px" data-act="sal-undo-ask" data-k="${esc(R.k)}">↩️ Non è ancora arrivato</button></div>` : ''}
     <label>Quando ti arriva?</label>
     <div class="seg" id="sf-mode" style="margin-top:6px"><button type="button" class="${rng ? '' : 'on'}" data-act="sf-mode" data-v="day">Sempre lo stesso giorno</button><button type="button" class="${rng ? 'on' : ''}" data-act="sf-mode" data-v="rng">In un periodo</button></div>
     <div id="sf-day-box" style="${rng ? 'display:none' : ''}"><label>Giorno del mese</label><input id="sf-day" inputmode="numeric" value="${rng ? '' : esc(S.payDay)}" placeholder="Es. 3"></div>
@@ -331,7 +347,7 @@ function dueAction(act, D, t){
   if(act === 'sal-edit' || act === 'sal-busta' || act === 'sal-wait'){
     S.autoAns = S.autoAns || {}; S.autoWait = S.autoWait || {};
     if(act === 'sal-wait'){ S.autoWait[D.k] = todayStr(); save(); const r = t.closest('.autorow'); if(r) r.classList.add('done', 'no'); toast('⏳ Va bene, non lo conto. Te lo richiedo domani.', 2600); }
-    else { salGotNow(D.k); S.autoAns[D.k] = 'ok'; delete S.autoWait[D.k]; save(); if(act === 'sal-busta') payslipQuick(D.m); closeModal(); ANIM = ''; render(); if(act === 'sal-edit') setTimeout(() => incomeForm(D.m), 360); return true; }
+    else { salGotNow(D.k); S.autoAns[D.k] = 'ok'; delete S.autoWait[D.k]; salMark(D.k); save(); if(act === 'sal-busta') payslipQuick(D.m); closeModal(); ANIM = ''; render(); if(act === 'sal-edit') setTimeout(() => incomeForm(D.m), 360); return true; }
     if(!document.querySelector('#auto-list .autorow:not(.done)')) setTimeout(() => { closeModal(); ANIM = ''; render(); }, 500);
     return true;
   }
@@ -357,9 +373,11 @@ function dueAction(act, D, t){
     t.classList.add('on'); t.textContent = '✓'; const row = t.closest('.uprow');
     setTimeout(() => { if(row){ row.style.height = row.offsetHeight + 'px'; void row.offsetWidth; row.classList.add('gone'); } }, 380);
     setTimeout(() => { ANIM = ''; render(); }, 720);
-    toast(`💶 ${payName()} aggiunto al conto con la data di oggi <button class="undo" data-act="sal-untick" data-k="${esc(D.k)}">Annulla</button>`, 4500); return true;
+    salMark(D.k); save();
+    toast(`💶 ${payName()} aggiunto al conto. Ti sei sbagliato? Hai 20 minuti per annullare (anche da «In arrivo») <button class="undo" data-act="sal-untick" data-k="${esc(D.k)}">Annulla</button>`, 6000); return true;
   }
-  if(act === 'sal-untick'){ if(S.duePaid) delete S.duePaid[D.k]; if(S.salGot) delete S.salGot[D.k]; if(S.autoAns) delete S.autoAns[D.k]; save(); ANIM = ''; render(); document.querySelectorAll('.toast').forEach(x => x.remove()); toast('↩️ Tolto', 1500); return true; }
+  if(act === 'sal-untick'){ salUndo(D.k); save(); ANIM = ''; render(); document.querySelectorAll('.toast').forEach(x => x.remove()); toast('↩️ Annullato: ' + payWord() + ' torna «in arrivo», come prima', 2600); return true; }
+  if(act === 'sal-undo-ask'){ const k = D.k; askConfirm({ e: '↩️', t: `${payName()} non ancora arrivato?`, s: 'Lo tolgo dal conto e torna «in arrivo», come se non l\'avessi mai segnato. Quando arriva davvero lo segni di nuovo con ✓.', yesTxt: 'Sì, toglilo', noTxt: 'No, è arrivato', yes: () => { salUndo(k); save(); ANIM = ''; render(); toast('↩️ Tolto: ' + payWord() + ' torna «in arrivo»', 2600); } }); return true; }
   if(act === 'goal-fix'){
     const g = goalById(D.id), cur = ym(new Date()); if(!g) return true;
     if(D.v === 'later'){ S.goalLater = todayStr(); save(); closeModal(); return true; }
@@ -371,9 +389,10 @@ function dueAction(act, D, t){
   if(act === 'auto-ans' || act === 'auto-all'){
     S.autoAns = S.autoAns || {};
     const rows = act === 'auto-all' ? [...document.querySelectorAll('#auto-list .autorow:not(.done)')] : [t.closest('.autorow')];
-    rows.forEach(r => { if(!r) return; const b = r.querySelector('[data-k]'), v = act === 'auto-all' ? 'ok' : D.v; if(v === 'ok') salGotNow(b.dataset.k); S.autoAns[b.dataset.k] = v; if(S.autoWait) delete S.autoWait[b.dataset.k]; r.classList.add('done', v); });
+    rows.forEach(r => { if(!r) return; const b = r.querySelector('[data-k]'), v = act === 'auto-all' ? 'ok' : D.v; if(v === 'ok'){ salGotNow(b.dataset.k); if(String(b.dataset.k).indexOf('sal|') === 0){ salMark(b.dataset.k); setTimeout(() => toast(`💶 ${payName()} segnato come arrivato. Ti sei sbagliato? Hai 20 minuti per annullare (anche da «In arrivo») <button class="undo" data-act="sal-untick" data-k="${esc(b.dataset.k)}">Annulla</button>`, 7000), 650); } } S.autoAns[b.dataset.k] = v; if(S.autoWait) delete S.autoWait[b.dataset.k]; r.classList.add('done', v); });
     save();
     if(!document.querySelector('#auto-list .autorow:not(.done)')) setTimeout(() => { closeModal(); ANIM = ''; render(); }, act === 'auto-all' ? 150 : 500);
+    else setTimeout(() => { ANIM = ''; render(); }, 500);   // la pagina dietro si aggiorna subito (conto e «In arrivo»)
     return true;
   }
   if(act === 'due-paid'){
