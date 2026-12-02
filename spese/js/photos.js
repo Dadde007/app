@@ -274,12 +274,11 @@ function accInfo(a){
   const from = a.date, to = todayStr(), mv = [];
   const inRange = (d, x) => (d > from && d <= to) || !!(x && d === from && from <= to && a.at && createdAt(x) > a.at);
   for(let M = from.slice(0,7); ymIdx(M) <= ymIdx(to.slice(0,7)); M = addM(M, 1)){
-    const last = new Date(ymParse(M).y, ymParse(M).m, 0).getDate();
     for(const it of S.items){
       if(accKeyOf(it) !== a.id) continue;
       if(isExtra(it)){ const d = it.date || (it.start + '-' + pad(it.day || 1)); if(String(d).slice(0,7) === M && inRange(d, it)) mv.push({ d, name: it.name, v: -num(it.amount), acc: a.id }); continue; }
       const c = chargeIn(it, M); if(!c) continue;
-      const d = `${M}-${pad(Math.min(+it.day || 1, last))}`; if(inRange(d) && fixHits(it, d)) mv.push({ d, name: it.name, v: -c, acc: a.id });
+      const d = fixDay(it, M); if(inRange(d) && fixHits(it, d)) mv.push({ d, name: it.name, v: -c, acc: a.id });
     }
   }
   for(const w of S.withdrawals || []) if(w.from === a.id && inRange(w.date, w)) mv.push({ d: w.date, name: '🏧 Prelievo (in contanti)', v: -num(w.amount), acc: a.id });
