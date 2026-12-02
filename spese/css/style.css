@@ -592,3 +592,11 @@ input[type=range].pslide::-webkit-slider-thumb{-webkit-appearance:none;appearanc
 .sp-txt{font-size:15px;font-weight:700;letter-spacing:.2px;color:transparent;background:linear-gradient(90deg,#8796a0 0%,#8796a0 38%,#fff 50%,#8796a0 62%,#8796a0 100%);background-size:250% 100%;-webkit-background-clip:text;background-clip:text;animation:spShine 2.6s linear infinite}
 @keyframes spShine{from{background-position:100% 0}to{background-position:-60% 0}}
 @media (prefers-reduced-motion: reduce){*,*::before,*::after{animation:none!important;transition:none!important}.cele-ring circle,.sp-ring circle{stroke-dashoffset:0!important}}
+
+/* importa da ChatGPT */
+.imp-step{margin-top:10px;padding:12px 14px}
+.imp-step code{font-size:12px;padding:1px 5px;border-radius:5px;background:var(--card2)}
+.imp-row{display:flex;align-items:center;gap:10px;padding:9px 0;font-size:14px;line-height:1.3}
+.imp-row + .imp-row{border-top:1px solid var(--line)}
+.imp-row b{white-space:nowrap}
+.imp-e{width:24px;text-align:center;flex-shrink:0}
