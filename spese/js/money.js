@@ -12,7 +12,7 @@ function fixHits(it, d){ const k = it.id + '|' + d, paid = !!(S.duePaid && S.due
 function fixDates(it, from, to){
   const out = [];
   for(let M = from.slice(0, 7); ymIdx(M) <= ymIdx(to.slice(0, 7)); M = addM(M, 1)){
-    const last = new Date(ymParse(M).y, ymParse(M).m, 0).getDate(), d = `${M}-${pad(Math.min(+it.day || 1, last))}`, v = chargeIn(it, M);
+    const d = fixDay(it, M), v = chargeIn(it, M);
     if(d >= from && d <= to && v) out.push({ d, v });
   }
   return out;
@@ -182,16 +182,24 @@ const INFO = {
   rate: () => { const L = S.items.filter(it => it.freq === 'rata' && it.active !== false && rataInfo(it).left > 0);
     return { t: '💳 Ancora da pagare in rate', x: 'È quanto ti resta da pagare <b>in tutto</b> per le cose che stai pagando a rate (es. un telefono). Ogni mese, quando paghi una rata, questo numero scende.',
       list: L.map(it => { const r = rataInfo(it); return [`${esc(it.name)} <span class="xs mut">mancano ${r.left} ${r.left === 1 ? 'rata' : 'rate'} da ${eur(num(it.amount))}</span>`, eur(r.residuo)]; }), empty: 'Non hai rate in corso.' }; },
-  spendi: M => ({ t: '💸 Quanto spendi nel mese', x: `È il totale delle spese ${aMe(mLabel(M).toLowerCase())}: spese fisse (abbonamenti, bollette, rate…) più le spese extra che hai segnato. La freccia sotto ti dice quanto in più o in meno rispetto al mese prima; «🔍 Perché così tanto?» ti mostra cosa pesa di più.` }),
+  spendi: M => ({ t: '💸 Quanto spendi nel mese', x: `È il totale delle spese ${aMe(mLabel(M).toLowerCase())}: spese fisse (abbonamenti, bollette, rate…) più le spese extra che hai segnato. Nel mese di oggi, sotto, lo dividi in tre: ✅ <b>già speso</b> (dall'1 a oggi), 🕑 <b>da pagare oggi</b> e ⏳ <b>ancora da pagare</b> fino a fine mese. Tocca una riga per vedere la lista. La freccia ti dice quanto in più o in meno rispetto al mese prima; «🔍 Perché così tanto?» ti mostra cosa pesa di più.` }),
   escono: M => ({ t: '📤 Escono', x: `Tutte le spese ${aMe(mLabel(M).toLowerCase())}: <b>fisse</b> ${eur(fixedIn(M))} (abbonamenti, bollette, rate) ed <b>extra</b> ${eur(extraIn(M))} (quelle che segni tu). Conto anche quelle dei prossimi giorni del mese, non solo quelle già pagate.` }),
   resto: M => ({ t: '🧮 Ti restano questo mese', x: `È <b>Entrano − Escono</b> del mese: ${eur(incomeIn(M))} − ${eur(fixedIn(M) + extraIn(M))}.<br>Non sono i soldi che hai sul conto adesso (quelli li vedi nella scheda Conto): è quanto ti avanza a fine mese, se tutto va come previsto.` }),
   up7: () => { const U = upcomingCharges(7), tot = U.reduce((s, u) => s + u.v, 0); return { t: '🔔 In arrivo nei prossimi 7 giorni', x: `Il numero in alto (<b>${eur(tot)}</b>) è quanto <b>devi pagare</b> nei prossimi 7 giorni: abbonamenti, bollette, rate e le altre spese fisse. Se è 0,00 € vuol dire che in questi giorni non ti scende niente dal conto.<br>Lo stipendio e le altre entrate non sono in quel numero: li vedi nella lista in verde, con il +, e sotto il totale c\'è quanto ti entra in quei giorni.`, list: U.map(u => [`${cat(u.it.cat)[1]} ${esc(u.it.name)} <span class="xs mut">${u.i < 0 ? 'da pagare dal ' + u.d.getDate() : u.i === 0 ? 'oggi' : WD[u.d.getDay()] + ' ' + u.d.getDate()}</span>`, eur(u.v)]), empty: 'Nei prossimi 7 giorni non hai niente da pagare.' }; },
   tutti: () => ({ t: '💰 Tutti i tuoi soldi oggi', x: 'È la somma di banca, altri conti e contanti. È una <b>stima</b>: parto dal saldo che hai scritto tu e ci aggiungo o tolgo tutto quello che è successo dopo (spese, stipendio, entrate, trasferimenti, prelievi e depositi). Ogni tanto guarda l\'app della banca e tocca «🔄 Aggiorna» per rimetterlo preciso.' }),
   metti: () => ({ t: '💰 Ogni mese metti da parte', x: 'È quanto dovresti mettere da parte questo mese, sommando tutti i tuoi obiettivi, per arrivare in tempo alla scadenza che hai scelto. Se un mese metti meno, all\'inizio del mese dopo ti chiedo se vuoi recuperare un po\' alla volta o allungare la scadenza.' }),
   liberi: () => ({ t: '🧮 Soldi liberi al mese', x: 'Entrate medie − spese fisse medie − risparmio per gli obiettivi. È quanto ti avanza in un mese normale per le spese extra: uscite, giochi, vestiti…' }),
+  mpaid: M => { const P = monthSplit(M), L = P.paid.slice().reverse(); return { t: '✅ Già speso questo mese', x: `È quello che è <b>già uscito</b> ${aMe(MESI[ymParse(M).m - 1].toLowerCase())}, dall'1 a oggi: le spese fisse già pagate (abbonamenti, bollette, rate…) e gli acquisti che hai segnato fino a oggi. Le più recenti sono in alto.`, list: L.slice(0, 60).map(x => splitRow(x)), more: L.length > 60 ? `+ altre ${L.length - 60}` : '', empty: 'Questo mese non è ancora uscito niente.' }; },
+  mnow: M => { const P = monthSplit(M); return { t: '🕑 Da pagare oggi', x: 'Spese fisse di oggi che non sono ancora scese dal conto: quelle <b>automatiche</b> le tolgo alle ore 11:00, quelle <b>con la spunta</b> quando tocchi ✓ in «In arrivo». Se ce ne sono dei giorni scorsi non ancora spuntate, sono qui anche loro.', list: P.now.map(x => splitRow(x)), empty: 'Oggi non devi pagare niente.' }; },
+  mlater: M => { const P = monthSplit(M); return { t: '⏳ Ancora da pagare', x: 'Le spese fisse che arrivano da domani a fine mese (abbonamenti, bollette, rate…), con il giorno, più gli acquisti che hai segnato con una data futura. Gli acquisti che farai nei prossimi giorni non li so ancora: si aggiungono quando li segni.', list: P.later.map(x => splitRow(x)), empty: 'Fino a fine mese non hai altro da pagare.' }; },
+  card: (M, id) => { const c = S.cards.find(x => x.id === id) || { name: '' }, P = monthSplit(M, it => it.cardId === id), mn = MESI[ymParse(M).m - 1].toLowerCase();
+    return { t: `💳 ${esc(c.name)} ${aMe(mn)}`, x: `<b>${Cap(mn)} in tutto</b> (${eur(P.tot)}) è quanto paghi con questa carta in tutto il mese: spese fisse (abbonamenti, bollette, rate…) e acquisti che hai segnato con questa carta.<br>✅ <b>Già pagato</b> ${eur(P.tPaid)}: è già uscito, dall'1 a oggi.<br>⏳ <b>Ancora da pagare</b> ${eur(P.tNow + P.tLater)}: uscirà da oggi a fine mese.<br><b>Fisse, media al mese</b>: quanto ti costano in media ogni mese le spese fisse di questa carta (quelle annuali divise per 12, gli acquisti non contano).`,
+      list: [...P.paid.map(x => splitRow(x, '✅')), ...P.now.concat(P.later).map(x => splitRow(x, '⏳'))], empty: `${Cap(aMe(mn))} niente con questa carta.` }; },
 };
-function infoShow(k, M){
-  const f = INFO[k]; if(!f) return; const o = f(M || viewMonth);
+// una riga delle liste del mese: emoji, nome, giorno, importo
+const splitRow = (x, e) => [`${e || cat(x.it.cat)[1]} ${esc(x.it.name)} <span class="xs mut">${dmy(x.d)}${x.late ? ' · in ritardo' : ''}${isExtra(x.it) ? '' : ' · fissa'}</span>`, eur(x.v)];
+function infoShow(k, M, id){
+  const f = INFO[k]; if(!f) return; const o = f(M || viewMonth, id);
   openModal(`<h3 style="font-size:20px">${o.t}</h3><div class="sm mut" style="margin-top:6px;line-height:1.5">${o.x}</div>
     ${o.list ? `<div class="card" style="margin:14px 0 0;background:var(--card2)">${o.list.length ? o.list.map(([l, v]) => `<div class="row between sm" style="margin:7px 0;gap:10px"><span>${l}</span><b style="white-space:nowrap">${v}</b></div>`).join('') : `<div class="xs mut">${o.empty || 'Niente da mostrare.'}</div>`}${o.more ? `<div class="xs mut" style="margin-top:6px">${o.more}</div>` : ''}</div>` : ''}
     ${o.btn ? `<button class="btn full" style="margin-top:12px" data-act="${o.btn[0]}" data-m="${M || ''}">${o.btn[1]}</button>` : ''}
@@ -365,7 +373,7 @@ function dueAction(act, D, t){
     return true;
   }
   if(act === 'inc-info'){ incInfo(D.m); return true; }
-  if(act === 'info'){ infoShow(D.k, D.m); return true; }
+  if(act === 'info'){ infoShow(D.k, D.m, D.id); return true; }
   if(act === 'sal-set'){ salForm(); return true; }
   if(act === 'sf-mode'){ const r = D.v === 'rng'; document.querySelectorAll('#sf-mode button').forEach(b => b.classList.toggle('on', b === t)); $('#sf-day-box').style.display = r ? 'none' : ''; $('#sf-rng-box').style.display = r ? '' : 'none'; $('#sf-auto-box').style.display = r ? 'none' : ''; return true; }
   if(act === 'sal-save'){
