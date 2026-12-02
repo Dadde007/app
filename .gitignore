@@ -1,0 +1,6 @@
+# File solo per il PC, da non pubblicare
+Avvia Claude Code.bat
+.vscode/
+.claude/settings.local.json
+Thumbs.db
+desktop.ini

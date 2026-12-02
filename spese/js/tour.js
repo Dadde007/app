@@ -75,7 +75,7 @@ function newsShow(all){
   UI.newsSeen = NEWS_V; saveUI();
   if(!L.length) return;
   const row = x => `<div class="news-it"><span class="news-e">${x[0]}</span><div><b>${x[1]}</b><div class="sm mut">${x[2]}</div></div></div>`;
-  openModal(`<div class="news-head"><img src="resto-180.png" class="wel-logo" alt=""><div><span class="news-badge">⚠️ ATTENZIONE</span></div>
+  openModal(`<div class="news-head"><img src="img/resto-180.png" class="wel-logo" alt=""><div><span class="news-badge">⚠️ ATTENZIONE</span></div>
       <h3 style="font-size:22px;margin-top:10px">${all ? 'Le novità di Resto' : 'Resto si è aggiornato'}</h3>
       <div class="sm mut" style="margin-top:4px;line-height:1.45">Ecco cosa c'è di nuovo${!all && L.length > 1 ? ' dall\'ultima volta che l\'hai aperta' : ''}:</div></div>
     ${L.length > 1 ? '<div class="news-sec">Ultimo aggiornamento</div>' : ''}${L[0].items.map(row).join('')}
@@ -200,13 +200,13 @@ let TOUR = null;
 const tpHidden = tp => tp.steps.every(st => st.tab && !TAB_ORDER.includes(st.tab));
 function tpLabel(){ const n = TOUR_T.filter(tp => TP_SEL.has(tp.id) && !tpHidden(tp)).length; return n ? `▶️ Inizia (${n} ${n === 1 ? 'argomento' : 'argomenti'})` : 'Scegli almeno un argomento'; }
 function tourPick(){
-  openModal(`<div style="text-align:center"><img src="resto-180.png" class="wel-logo" alt=""><h3 style="font-size:22px;margin-top:10px">🎓 Tutorial guidato</h3><div class="sm mut" style="margin-top:4px;line-height:1.45">Scegli cosa vuoi imparare. Durante il giro puoi saltare ogni parte o uscire quando vuoi.</div></div>
+  openModal(`<div style="text-align:center"><img src="img/resto-180.png" class="wel-logo" alt=""><h3 style="font-size:22px;margin-top:10px">🎓 Tutorial guidato</h3><div class="sm mut" style="margin-top:4px;line-height:1.45">Scegli cosa vuoi imparare. Durante il giro puoi saltare ogni parte o uscire quando vuoi.</div></div>
     <div style="margin-top:14px">${TOUR_T.map(tp => tpHidden(tp) ? `<div class="set-row off"><span class="set-e">${tp.e}</span><span class="grow"><b class="sm">${tp.t}</b><div class="xs mut">scheda nascosta (la riattivi in ⚙️ → Barra in basso)</div></span></div>` : `<div class="set-row"><span class="set-e">${tp.e}</span><span class="grow"><b class="sm">${tp.t}</b><div class="xs mut">${tp.d}</div></span>${swBtn(TP_SEL.has(tp.id), 'tp-toggle', tp.id)}</div>`).join('')}</div>
     <div class="row" style="gap:8px;margin-top:10px"><button class="btn sm grow" data-act="tp-all" data-id="1">✅ Tutti</button><button class="btn sm grow" data-act="tp-all" data-id="0">Nessuno</button></div>
     <button class="btn pri full" style="margin-top:14px" data-act="tour-go" id="tp-go">${tpLabel()}</button>`);
 }
 function tourOffer(){
-  openModal(`<div style="text-align:center"><img src="resto-180.png" class="wel-logo" alt=""><h3 style="font-size:21px;margin-top:10px">Ti faccio fare un giro?</h3><div class="sm mut" style="margin-top:6px;line-height:1.45">In un minuto ti mostro come funziona Resto. Puoi saltare tutto quello che non ti interessa.</div></div>
+  openModal(`<div style="text-align:center"><img src="img/resto-180.png" class="wel-logo" alt=""><h3 style="font-size:21px;margin-top:10px">Ti faccio fare un giro?</h3><div class="sm mut" style="margin-top:6px;line-height:1.45">In un minuto ti mostro come funziona Resto. Puoi saltare tutto quello che non ti interessa.</div></div>
     <button class="btn pri full" style="margin-top:18px" data-act="tour-all">🎓 Sì, fammi vedere</button>
     <button class="btn ghost full sm" style="margin-top:6px" data-act="close-modal">No, grazie</button>`);
 }

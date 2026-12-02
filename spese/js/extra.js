@@ -895,7 +895,7 @@ function switchProf(id, isNew){
 }
 function welcomeForm(){
   const p = curProf(), askName = p.name === 'Io';
-  openModal(`<div style="text-align:center">${askName ? '<img src="resto-180.png" class="wel-logo" alt="">' : `<div style="font-size:54px;animation:emPop .6s cubic-bezier(.3,1.8,.5,1) both">${p.emoji}</div>`}<h3 style="font-size:22px;margin-top:${askName ? 12 : 6}px">${askName ? 'Benvenuto in Resto! 👋' : `Benvenuto nel conto di ${esc(p.name)}!`}</h3><div class="sm mut" style="margin-top:6px">Qualche domanda veloce. È tutto facoltativo e puoi cambiarlo quando vuoi.</div></div>
+  openModal(`<div style="text-align:center">${askName ? '<img src="img/resto-180.png" class="wel-logo" alt="">' : `<div style="font-size:54px;animation:emPop .6s cubic-bezier(.3,1.8,.5,1) both">${p.emoji}</div>`}<h3 style="font-size:22px;margin-top:${askName ? 12 : 6}px">${askName ? 'Benvenuto in Resto! 👋' : `Benvenuto nel conto di ${esc(p.name)}!`}</h3><div class="sm mut" style="margin-top:6px">Qualche domanda veloce. È tutto facoltativo e puoi cambiarlo quando vuoi.</div></div>
     ${askName ? `<label>Come ti chiami?</label><input id="w-name" placeholder="Es. Stefania" maxlength="20">` : ''}
     <label style="color:var(--txt);font-weight:700;margin-top:16px">Come ti entrano i soldi?</label>
     <div class="xs mut">Scegli quella più simile a te. Va benissimo anche se non hai uno stipendio.</div>
@@ -930,7 +930,7 @@ function settingsBody(){
     <div class="row" style="gap:8px;margin-top:12px"><button class="btn sm grow" data-act="set-cancel">Annulla</button><button class="btn pri sm grow" data-act="cat-save" data-id="${c ? c[0] : ''}">Salva</button></div>
     ${c && UI.customCats.some(x => x[0] === c[0]) ? `<button class="btn ghost danger sm full" style="margin-top:6px" data-act="cat-del" data-id="${c[0]}">Elimina categoria</button>` : ''}</div>`;
   return `
-  <div class="set-sec tour-cta"><div class="row" style="gap:12px;align-items:center"><img src="resto-180.png" class="set-logo" alt=""><span class="grow"><b>🎓 Tutorial guidato</b><div class="xs mut" style="line-height:1.4;margin-top:2px">Ti mostro come funziona l'app, passo per passo. Scegli tu cosa vedere e salti il resto.</div></span></div><button class="btn pri full sm" style="margin-top:10px" data-act="tour-pick">▶️ Avvia il tutorial</button><button class="btn ghost full sm" style="margin-top:6px" data-act="news-open">📣 Le novità dell'app</button></div>
+  <div class="set-sec tour-cta"><div class="row" style="gap:12px;align-items:center"><img src="img/resto-180.png" class="set-logo" alt=""><span class="grow"><b>🎓 Tutorial guidato</b><div class="xs mut" style="line-height:1.4;margin-top:2px">Ti mostro come funziona l'app, passo per passo. Scegli tu cosa vedere e salti il resto.</div></span></div><button class="btn pri full sm" style="margin-top:10px" data-act="tour-pick">▶️ Avvia il tutorial</button><button class="btn ghost full sm" style="margin-top:6px" data-act="news-open">📣 Le novità dell'app</button></div>
   <div class="set-sec" id="set-prof"><div class="set-t">👤 Conti</div>
     <div class="xs mut" style="margin-bottom:6px">Ogni conto ha spese, entrate e obiettivi separati. Comodo per seguire anche i soldi di un familiare.</div>
     ${PROF.list.map(pp => E && E.t === 'prof' && E.id === pp.id ? profEditor(pp) : `<div class="set-row"><span class="set-e">${pp.emoji}</span><span class="grow"><b>${esc(pp.name)}</b>${pp.id === p.id ? ' <span class="pill paid">in uso</span>' : ''}</span>${pp.id !== p.id ? `<button class="btn sm" data-act="prof-use" data-id="${pp.id}">Apri</button>` : ''}<button aria-label="Modifica conto" class="btn sm arr" data-act="prof-edit" data-id="${pp.id}">✏️</button></div>`).join('')}
@@ -965,7 +965,7 @@ function settingsBody(){
     • <b>Obiettivi</b>: metti da parte i soldi per le cose che vuoi.<br>
     • Scorri col dito a destra e a sinistra per cambiare scheda.<br>
     • Vuoi il giro completo? Tocca <b>Avvia il tutorial</b> qui in alto.</div></div>
-  <div class="about"><img src="resto-word.png" alt="Resto"><div class="sm" style="margin-top:6px">Sai quanto puoi spendere.</div><div class="xs mut" style="margin-top:4px">Con Spiccio 🤖, il tuo assistente · i dati restano sul telefono</div></div>`;
+  <div class="about"><img src="img/resto-word.png" alt="Resto"><div class="sm" style="margin-top:6px">Sai quanto puoi spendere.</div><div class="xs mut" style="margin-top:4px">Con Spiccio 🤖, il tuo assistente · i dati restano sul telefono</div></div>`;
 }
 function openSettings(sec){
   openModal(`<h3 style="font-size:22px">⚙️ Impostazioni</h3><div id="set-body" style="margin-top:12px">${settingsBody()}</div>`);
