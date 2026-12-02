@@ -489,10 +489,11 @@ function listBody(){
   const months = [...new Set(extras.map(it => String(it.date || it.start).slice(0,7)))];
   // ✅ sotto la tendina del mese: spese fisse e rate già pagate quel mese (solo quelle già uscite), divise per categoria
   const withP = listKind === 'all', T = todayStr();
-  const paidAcc = m => {
-    const P = fixed.map(it => { const v = chargeIn(it, m), d = fixDay(it, m); return v && d <= T && fixHits(it, d) ? { it, d, v } : null; }).filter(Boolean).sort((a, b) => b.d.localeCompare(a.d));
+  const paidOf = m => fixed.map(it => { const v = chargeIn(it, m), d = fixDay(it, m); return v && d <= T && fixHits(it, d) ? { it, d, v } : null; }).filter(Boolean).sort((a, b) => b.d.localeCompare(a.d));
+  const sm = L => L.reduce((s, x) => s + x.v, 0);
+  const paidAcc = (m, P) => {
     if(!P.length) return '';
-    const mn = MESI[ymParse(m).m - 1].toLowerCase(), sm = L => L.reduce((s, x) => s + x.v, 0);
+    const mn = MESI[ymParse(m).m - 1].toLowerCase();
     const row = y => { const cd = card(y.it.cardId), a1 = num(y.it.amount); return `<button class="item" data-edit="${y.it.id}"><div class="ico">${cat(y.it.cat)[1]}</div><div class="grow"><b>${esc(y.it.name)}</b><div class="row wrap" style="gap:6px;margin-top:4px"><span class="cardtag"><span class="dot" style="width:8px;height:8px;border-radius:3px;background:${cd.color}"></span>${esc(cd.name)}</span><span class="pill paid">✅ pagata il ${dmy(y.d)}</span>${y.it.freq === 'rata' ? `<span class="xs mut">${a1 > 0 && y.v > a1 + 0.004 ? Math.round(y.v / a1) + ' rate insieme · ' : ''}rata ${rataPaid(y.it, m)}/${Math.max(1, y.it.months | 0)}</span>` : ''}${y.it.ovr && y.it.ovr[m] != null ? `<span class="xs mut">solo questo mese · di solito ${eur(chargeBase(y.it, m))}</span>` : ''}</div></div><div class="price">${eur(y.v)}</div></button>`; };
     const G = CATS.map(cc => ({ cc, L: P.filter(x => (x.it.cat || 'altro') === cc[0]) })).filter(g => g.L.length);
     const S2 = m === M ? monthSplit(m, it => !isExtra(it) && ok(it)) : null, nl = S2 ? S2.now.length + S2.later.length : 0;
@@ -501,7 +502,13 @@ function listBody(){
   };
   const mList = withP ? [...new Set([...months, M])].sort((a, b) => b.localeCompare(a)) : months;
   let first = true;
-  const xHtml = mList.map(m => { const its = extras.filter(it => String(it.date || it.start).slice(0,7) === m); let h = ''; if(its.length){ h = acc('lm-' + m, `📅 ${mLabel(m)}`, `${its.length} · ${eur(its.reduce((s,it) => s + myAmt(it), 0))}`, its.map(it => itemRow(it, m, false)).join(''), first); first = false; } return h + (withP ? paidAcc(m) : ''); }).join('') || emptyBox('extra');
+  const xHtml = mList.map(m => {
+    const its = extras.filter(it => String(it.date || it.start).slice(0,7) === m), P = withP ? paidOf(m) : [];
+    if(!its.length && !P.length) return '';
+    const sum = its.length ? `${its.length} · ${eur(its.reduce((s,it) => s + myAmt(it), 0))}` : `✅ ${P.length} · ${eur(sm(P))}`;
+    const body = (its.length ? its.map(it => itemRow(it, m, false)).join('') : `<div class="sm mut" style="padding:2px 0 4px">Nessun acquisto segnato ${aMe(MESI[ymParse(m).m - 1].toLowerCase())}.</div>`) + paidAcc(m, P);
+    const h = acc('lm-' + m, `📅 ${mLabel(m)}`, sum, body, first); first = false; return h;
+  }).join('') || emptyBox('extra');
   let groups;
   if(listGroup === 'card') groups = [...S.cards, PAY_X.__pos, PAY_X.__cash, { id:'', name:'Non specificato', color:'#555' }].map(cd => ({ title: cd.name, color: cd.color, items: fixed.filter(it => (it.cardId || '') === cd.id) }));
   else if(listGroup === 'freq') groups = FREQ.filter(f => f[0] !== 'una').map(f => ({ title: f[1], items: fixed.filter(it => it.freq === f[0]) }));
@@ -530,7 +537,7 @@ function listBody(){
     <div class="card" style="padding:4px 16px">${g.items.map(it => itemRow(it, M, false)).join('')}</div>`).join('')}` : emptyBox('fixed');
   if(listKind === 'all'){
     // con un filtro attivo mostro solo le sezioni che hanno qualcosa
-    if(!extras.length && fixed.length){ const pa = paidAcc(M); return head + (pa ? `<h2>✅ Già pagate</h2>${pa}` : '') + `<h2>🔁 Spese fisse</h2>${fHtml}`; }
+    if(!extras.length && fixed.length) return head + (paidOf(M).length ? `<h2>✅ Già pagate</h2>${xHtml}` : '') + `<h2>🔁 Spese fisse</h2>${fHtml}`;
     if(extras.length && !fixed.length && (listCat !== 'all' || q)) return head + `<h2>🛍️ Acquisti</h2>${xHtml}`;
   }
   return head + (listKind === 'extra' ? xHtml : listKind === 'fixed' ? fHtml : `<h2>🛍️ Acquisti</h2>${xHtml}<h2>🔁 Spese fisse</h2>${fHtml}`);
