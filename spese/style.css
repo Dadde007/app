@@ -192,6 +192,10 @@ canvas#fx{position:fixed;inset:0;pointer-events:none;z-index:89}
 .ai-chips::-webkit-scrollbar{display:none}
 .ai-chips button{flex-shrink:0;padding:9px 13px;border-radius:999px;background:var(--card2);border:1px solid var(--line);font-size:13.5px;font-weight:700;white-space:nowrap;animation:msgIn .35s both}
 .ai-chips button:active{transform:scale(.94);background:var(--line)}
+.ai-day{align-self:center;font-size:11.5px;font-weight:800;color:var(--mut);background:var(--card2);border:1px solid var(--line);padding:4px 12px;border-radius:999px;margin:4px 0 0}
+.msg.old,.msg.old *{animation:none!important}
+.ai-clr{width:42px;height:42px;border-radius:50%;background:var(--card2);border:1px solid var(--line);font-size:18px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.ai-clr:active{transform:scale(.88)}
 .ai-in{display:flex;gap:8px}.ai-in input{border-radius:999px;padding:11px 16px}
 .ai-in button{width:46px;height:46px;flex-shrink:0;border-radius:50%;background:var(--grad);color:#04211a;font-size:21px;font-weight:900}
 .rep{width:126px;height:126px;position:relative;margin:10px auto 6px}
