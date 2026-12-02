@@ -276,7 +276,7 @@ function accInfo(a){
   for(let M = from.slice(0,7); ymIdx(M) <= ymIdx(to.slice(0,7)); M = addM(M, 1)){
     for(const it of S.items){
       if(accKeyOf(it) !== a.id) continue;
-      if(isExtra(it)){ const d = it.date || (it.start + '-' + pad(it.day || 1)); if(String(d).slice(0,7) === M && inRange(d, it)) mv.push({ d, name: it.name, v: -num(it.amount), acc: a.id }); continue; }
+      if(isExtra(it)){ const d = payD(it); if(String(d).slice(0,7) === M && inRange(d, it)) mv.push({ d, name: mvName(it), v: -num(it.amount), acc: a.id }); continue; }
       const c = chargeIn(it, M); if(!c) continue;
       const d = fixDay(it, M); if(inRange(d) && fixHits(it, d)) mv.push({ d, name: it.name, v: -c, acc: a.id });
     }
@@ -449,18 +449,39 @@ function accToggle(it){
       <div><b>🟢 Acceso</b> (normale): la spesa fa scendere i soldi del conto o dei contanti con cui hai pagato. È quello che vuoi per le spese di oggi.</div>
       <div style="margin-top:8px"><b>⚪ Spento</b>: la spesa resta nelle statistiche (quanto spendi al mese, categorie, Spiccio), ma i soldi in <b>Conto</b> non cambiano. Usalo per le cose comprate tempo fa, già uscite dal conto: per esempio il PC preso un mese fa, quando il saldo che hai scritto è già quello di oggi.</div>
       <div style="margin-top:8px">💡 Se la data della spesa è <b>prima</b> dell'ultimo aggiornamento del saldo, la considero già compresa e non la tolgo comunque.</div>
-    </div>`;
+    </div>${pdtBox(it)}`;
 }
+/* --- "Addebito più avanti": compri oggi, la banca scala i soldi un altro giorno (es. carta di credito) --- */
+// il giorno in cui la spesa scende davvero dal conto (it.payDate se è dopo la data della spesa)
+const payD = it => { const d = it.date || (it.start + '-' + pad(it.day || 1)); return it.payDate && it.payDate > d ? it.payDate : d; };
+const mvName = it => it.payDate && it.payDate > (it.date || '') ? `${it.name} · spesa del ${dMon(it.date)}` : it.name;
+function pdtNext(d){ const t = d && /^\d{4}-\d{2}-\d{2}$/.test(d) ? d : todayStr(), M = addM(t.slice(0, 7), 1), last = new Date(+M.slice(0, 4), +M.slice(5, 7), 0).getDate(); return `${M}-${pad(Math.min(+t.slice(8), last))}`; }
+function pdtBox(it){
+  const on = !!(it && it.payDate && it.payDate > (it.date || ''));
+  return `<div class="acct" id="pdt-row">
+      <button type="button" class="acct-main" data-act="pdt-tog"><span class="ie">🗓️</span><span class="acct-t"><b>Addebito più avanti</b><small id="pdt-sub">La banca la scala un altro giorno (es. carta di credito)</small></span><span class="sw ${on ? 'on' : ''}" id="pdt-sw"><i></i></span></button>
+    </div>
+    <div id="pdt-box" ${on ? '' : 'hidden'} style="margin-top:8px"><label style="margin-top:0">Giorno in cui la banca scala i soldi</label><input id="pdt-date" type="date" value="${esc(on ? it.payDate : '')}">
+      <div class="xs mut" style="margin-top:4px;line-height:1.4">La spesa resta nel giorno in cui l'hai fatta (statistiche, mese, Spiccio). Dal conto la tolgo solo quel giorno, e fino ad allora la vedi in «In arrivo».</div></div>`;
+}
+const pdtOn = () => { const s = $('#pdt-sw'), r = $('#pdt-row'); return !!(s && s.classList.contains('on') && r && !r.hidden); };
+// da salvare nella spesa: il giorno dell'addebito, solo se è dopo la data della spesa
+function pdtRead(date){ if(!pdtOn() || accTogOff()) return undefined; const v = ($('#pdt-date') || {}).value || ''; return /^\d{4}-\d{2}-\d{2}$/.test(v) && v > (date || todayStr()) ? v : undefined; }
 function accTogOff(){ const s = $('#acct-sw'); return !!(s && !s.classList.contains('on')); }
 function accTogRefresh(){
   const sw = $('#acct-sw'), sub = $('#acct-sub'); if(!sw || !sub) return;
-  if(!sw.classList.contains('on')){ sub.textContent = 'Resta nelle statistiche, ma i soldi del conto non cambiano'; return; }
   const cs = $('#q-card') || $('#fu-card') || $('#f-card'), am = $('#q-amount') || $('#fu-amt') || $('#f-amount'), dt = $('#q-date') || $('#fu-date') || $('#f-date'), fq = $('#f-freq');
-  const k = accKeyOf({ cardId: cs ? cs.value : '' }), v = num(am ? am.value : 0), d = dt ? dt.value : '', one = !fq || fq.value === 'una';
+  const k = accKeyOf({ cardId: cs ? cs.value : '' }), v = num(am ? am.value : 0), d0 = dt ? dt.value : '', one = !fq || fq.value === 'una';
+  // «Addebito più avanti»: solo per le spese singole, tolte dal conto e non pagate in contanti
+  const pr = $('#pdt-row'), pb = $('#pdt-box'), ps = $('#pdt-sub'), pin = $('#pdt-date');
+  if(pr){ pr.hidden = !(one && sw.classList.contains('on') && k !== 'cash'); if(pb) pb.hidden = pr.hidden || !pdtOn(); }
+  const late = pdtOn() && pin && pin.value && pin.value > (d0 || todayStr()), d = late ? pin.value : d0;
+  if(ps) ps.innerHTML = late ? `La banca scala i soldi il <b>${dMon(pin.value)} ${pin.value.slice(0, 4)}</b>` : pdtOn() && pin && pin.value ? '⚠️ Scegli un giorno dopo la data della spesa' : 'La banca la scala un altro giorno (es. carta di credito)';
+  if(!sw.classList.contains('on')){ sub.textContent = 'Resta nelle statistiche, ma i soldi del conto non cambiano'; return; }
   const ref = k === 'cash' ? S.cash : k === 'bank' ? S.balance : accById(k);
   if(!ref){ sub.textContent = 'Questa carta usa la banca, ma il saldo della banca non c\'è ancora'; return; }
   if(one && d && ref.date && d < ref.date){ sub.textContent = `La data è prima dell'ultimo saldo (${String(ref.date).split('-').reverse().join('/')}): è già compresa, non la tolgo`; return; }
-  sub.innerHTML = `Tolgo ${v ? '<b>' + eur(v) + '</b> ' : ''}${accFrom(k)}`;
+  sub.innerHTML = `Tolgo ${v ? '<b>' + eur(v) + '</b> ' : ''}${accFrom(k)}${late ? ' il ' + dMon(d) : ''}`;
 }
 ['input', 'change'].forEach(ev => document.addEventListener(ev, e => { if($('#acct-sw') && e.target && e.target.closest && e.target.closest('.modal')) accTogRefresh(); }));
 /* --- avvisi: conto a zero o in negativo, soldi spostati da un conto all'altro --- */
@@ -520,6 +541,11 @@ function accAction(act, D, t){
       return true; }
     case 'card-def': { const c = S.cards.find(x => x.id === D.id); if(!c) return true; S.defCard = c.id; save(); render(); toast(`⭐ ${esc(c.name)} ora è la tua carta predefinita: i suoi soldi sono quelli ${defAccName()} nella scheda Conto`, 3600); return true; }
     case 'acc-tog': { const s = $('#acct-sw'); if(s){ s.classList.toggle('on'); accTogRefresh(); } return true; }
+    case 'pdt-tog': {
+      const s = $('#pdt-sw'), pin = $('#pdt-date'); if(!s) return true;
+      s.classList.toggle('on');
+      if(s.classList.contains('on') && pin && !pin.value){ const dt = $('#q-date') || $('#fu-date') || $('#f-date'); pin.value = pdtNext(dt ? dt.value : ''); }
+      accTogRefresh(); return true; }
     case 'acc-help': { const h = $('#acct-help'); if(h) h.hidden = !h.hidden; return true; }
   }
   return false;
