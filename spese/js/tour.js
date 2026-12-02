@@ -2,6 +2,8 @@
 // OGNI nuova versione dell'app: aggiungi qui in cima un elemento con v più alto (senza, la finestra «Resto si è aggiornato» non compare)
 // e aggiorna anche il tutorial (TOUR_T qui sotto): vale sia per il tutorial scelto in ⚙️ sia per il giro proposto al primo avvio
 const NEWS = [
+  { v: 19, items: [
+    ['🗓️', 'Addebito più avanti', 'Hai comprato oggi ma la banca ti scala i soldi più avanti (per esempio con la carta di credito, il mese dopo)? Quando segni la spesa, sotto «Togli dal conto», accendi «🗓️ Addebito più avanti» e scegli il giorno in cui la banca scala i soldi. La spesa resta nel giorno in cui l\'hai fatta, ma dal conto la tolgo solo quel giorno. Fino ad allora la vedi in «In arrivo».'] ]},
   { v: 18, items: [
     ['🤖', 'Importa da ChatGPT', 'Hai già i tuoi conti su ChatGPT? Vai in ⚙️ → «🤖 Importa da ChatGPT»: copi il messaggio, lo mandi a ChatGPT e incolli qui la risposta (oppure scegli il file che ti dà). Saldo, entrate, spese fisse, rate, spese, obiettivi e soldi da ridare si compilano da soli. Prima di salvare vedi il riepilogo e scegli se metterli in un conto nuovo o in quello attuale, anche cancellando tutto e ripartendo da zero.'] ]},
   { v: 17, items: [
@@ -114,7 +116,7 @@ const TOUR_T = [
     { sel: '#dial .fab', t: 'Il tasto ＋', x: 'È il tasto più importante: da qui aggiungi tutto. Vediamo cosa c\'è dentro.' },
     { dial: 1, sel: '#dial [data-act="quick-new"]', t: 'Spesa veloce', x: 'Per un caffè, la spesa, un pieno: scrivi quanto e cosa, scegli la carta o i contanti e salvi. La categoria la indovino io.' },
     { big: '📋', t: 'Pagato con Apple Pay?', x: 'Nella spesa veloce c\'è «📋 Apple Pay»: se hai installato il Comando Rapido, incolla il pagamento appena fatto e compilo io importo, negozio e carta.' },
-    { big: '🏦', t: 'Togli dal conto', x: 'Dentro la spesa c\'è l\'interruttore «🏦 Togli dal conto».<br><b>Acceso</b> (normale): i soldi scendono dal conto della carta o dai contanti.<br><b>Spento</b>: la spesa conta nelle statistiche ma il saldo non cambia. Serve per le cose comprate tempo fa, già uscite dal conto. Il tasto <b>?</b> te lo rispiega.' },
+    { big: '🏦', t: 'Togli dal conto', x: 'Dentro la spesa c\'è l\'interruttore «🏦 Togli dal conto».<br><b>Acceso</b> (normale): i soldi scendono dal conto della carta o dai contanti.<br><b>Spento</b>: la spesa conta nelle statistiche ma il saldo non cambia. Serve per le cose comprate tempo fa, già uscite dal conto. Il tasto <b>?</b> te lo rispiega.' }, { big: '🗓️', t: 'Addebito più avanti', x: 'Sotto «Togli dal conto» c\'è «🗓️ Addebito più avanti». Accendilo quando compri oggi ma la banca ti scala i soldi un altro giorno (es. carta di credito, il mese dopo) e scegli quel giorno. La spesa conta nel giorno in cui l\'hai fatta; dal conto la tolgo solo il giorno dell\'addebito, e fino ad allora la vedi in «In arrivo».' },
     { big: '⚠️', t: 'Avvisi sul saldo', x: 'Se una spesa porta un conto a zero o sotto zero, appena salvi compare un avviso. Non ti blocca e non ti chiede «Sei sicuro?»: la spesa viene salvata comunque.' },
     { dial: 1, sel: '#dial [data-act="new"]', t: 'Aggiungi altro', x: 'Per abbonamenti, bollette, rate o soldi in più (es. un regalo, la tredicesima).' },
     { dial: 1, sel: '#dial [data-act="calc"]', t: 'Calcolatrice', x: 'Per fare due conti al volo, per esempio dividere uno scontrino, senza uscire dall\'app.' },
