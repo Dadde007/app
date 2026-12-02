@@ -1,6 +1,6 @@
 /* =========================================================
-   🤖 Importa da ChatGPT
-   Chi ha già i suoi conti su ChatGPT copia il nostro messaggio, lo manda a ChatGPT
+   🤖 Importa dalla tua IA (ChatGPT, Claude, Gemini, DeepSeek…)
+   Chi ha già parlato dei suoi soldi con un'IA copia il nostro messaggio, lo manda alla sua IA
    e incolla qui la risposta (o sceglie il file): Resto si compila da solo.
    Tutto resta sul telefono: il testo lo legge solo l'app.
    ========================================================= */
@@ -13,7 +13,7 @@ let IMP_UNDO = null;   // per annullare l'ultima importazione
 let IMP_RAW = '';   // il testo incollato (per tornare indietro)
 
 function impPrompt(){
-  return `Ciao! Mi serve un riassunto completo dei miei soldi da importare nell'app «Resto». Usa tutto quello che sai di me dalle nostre chat: saldo in banca, contanti, altri conti, entrate, spese fisse, rate, spese fatte, carte, obiettivi di risparmio e soldi che devo ridare.
+  return `Ciao! Mi serve un riassunto completo dei miei soldi da importare nell'app «Resto». Usa tutto quello che sai di me dalle nostre chat e dalla tua memoria: saldo in banca, contanti, altri conti, entrate, spese fisse, rate, spese fatte, carte, obiettivi di risparmio e soldi che devo ridare.
 
 Rispondi con UN SOLO blocco di codice JSON, senza testo prima o dopo, con esattamente questa struttura.
 
@@ -57,21 +57,57 @@ Dopo il blocco di codice non scrivere altro: tocco «Copia» e lo incollo nell'a
 }
 
 /* ---------- la finestra: copia il messaggio, incolla la risposta ---------- */
-function impOpen(){
+const IMP_APPS = { chatgpt: ['ChatGPT', 'https://chatgpt.com/'], claude: ['Claude', 'https://claude.ai/new'], gemini: ['Gemini', 'https://gemini.google.com/app'], deepseek: ['DeepSeek', 'https://chat.deepseek.com/'] };
+
+// la spiegazione: come funziona, chi lo può usare, cosa non fa
+function impHelp(){
+  return `<div class="card imp-help">
+    <b>⚙️ Come funziona</b>
+    <ol>
+      <li>Resto ti prepara un messaggio già pronto.</li>
+      <li>Tu lo incolli nella chat della tua IA (ChatGPT, Claude, Gemini, DeepSeek, Copilot… va bene qualsiasi).</li>
+      <li>L\'IA usa quello che sa già di te e ti risponde con un blocco di testo con tutti i tuoi dati in ordine.</li>
+      <li>Incolli la risposta qui. Prima di salvare ti faccio vedere tutto, scegli se metterlo in un conto nuovo o in quello di adesso, e puoi sempre annullare.</li>
+    </ol>
+    <b>✅ Chi lo può usare</b>
+    <ul>
+      <li>Chi ha <b>già parlato dei suoi soldi con l\'IA</b>: saldo, stipendio, abbonamenti, rate, spese, obiettivi…</li>
+      <li>E l\'IA se lo ricorda: ha la <b>memoria</b> accesa, oppure incolli il messaggio <b>nella stessa chat</b> dove ne avete parlato.</li>
+    </ul>
+    <b>❌ Quando non serve</b>
+    <ul>
+      <li>Se all\'IA non hai mai detto niente dei tuoi soldi, non li sa: ti risponde con tutto vuoto.</li>
+      <li>Lo stesso se apri una chat nuova con la memoria spenta: per lei sei uno sconosciuto.</li>
+      <li>In questi casi fai prima a segnare tutto a mano in Resto. Oppure scrivi tu i tuoi dati sotto il messaggio (anche una lista di spese) e l\'IA li mette in ordine.</li>
+    </ul>
+    <b>🔒 Da sapere</b>
+    <ul>
+      <li>Resto non si collega all\'IA e non legge le tue chat: sei tu a copiare e incollare.</li>
+      <li>Quello che l\'IA non sa resta vuoto: le chiedo di non inventare niente.</li>
+      <li>Numeri di carta, IBAN e PIN non entrano mai: anche se l\'IA li scrivesse, li cancello.</li>
+      <li>L\'IA può sbagliare: controlla sempre il riepilogo prima di salvare.</li>
+    </ul></div>`;
+}
+
+function impOpen(help){
   IMP = null;
-  openModal(`<h3 style="font-size:21px">🤖 Importa da ChatGPT</h3>
-    <div class="sm mut" style="margin-top:6px;line-height:1.45">Hai già i tuoi conti su ChatGPT? In 3 passi Resto si compila da solo: saldo, entrate, spese fisse, rate, spese e obiettivi.</div>
-    <div class="card imp-step"><b>1 · Copia il messaggio per ChatGPT</b>
-      <div class="xs mut" style="margin-top:3px">Gli chiede di prepararti tutti i tuoi dati nel formato giusto.</div>
-      <div class="row" style="gap:8px;margin-top:10px"><button class="btn pri sm grow" data-act="imp-copy">📋 Copia il messaggio</button><button class="btn sm grow" data-act="imp-gpt">Apri ChatGPT ↗</button></div></div>
-    <div class="card imp-step"><b>2 · Incollalo in ChatGPT e invia</b>
-      <div class="xs mut" style="margin-top:3px">Ti risponde con un blocco di testo che inizia con <code>{</code>. Tocca <b>«Copia»</b> sopra il blocco.</div></div>
+  openModal(`<h3 style="font-size:21px">🤖 Importa dalla tua IA</h3>
+    <div class="sm mut" style="margin-top:6px;line-height:1.45">Hai già parlato dei tuoi soldi con ChatGPT, Claude, Gemini, DeepSeek o un'altra IA? In 3 passi Resto si compila da solo: saldo, entrate, spese fisse, rate, spese e obiettivi.</div>
+    <button class="btn sm full" style="margin-top:10px" data-act="imp-help">❓ Come funziona e chi lo può usare</button>
+    <div id="imp-help" hidden>${impHelp()}</div>
+    <div class="card imp-step"><b>1 · Copia il messaggio per la tua IA</b>
+      <div class="xs mut" style="margin-top:3px">Le chiede di prepararti tutti i tuoi dati nel formato giusto. Toccando un\'IA qui sotto lo copio e te la apro.</div>
+      <button class="btn pri sm full" style="margin-top:10px" data-act="imp-copy">📋 Copia il messaggio</button>
+      <div class="imp-apps">${Object.entries(IMP_APPS).map(([k, a]) => `<button class="btn sm" data-act="imp-app" data-k="${k}">${a[0]} ↗</button>`).join('')}</div></div>
+    <div class="card imp-step"><b>2 · Incollalo nella chat della tua IA e invia</b>
+      <div class="xs mut" style="margin-top:3px">Meglio nella chat dove le hai già parlato dei tuoi soldi. Ti risponde con un blocco di testo che inizia con <code>{</code>. Tocca <b>«Copia»</b> sopra il blocco.</div></div>
     <div class="card imp-step"><b>3 · Incolla qui la risposta</b>
       <textarea id="imp-txt" spellcheck="false" autocomplete="off" placeholder="Tieni premuto qui e scegli «Incolla»" style="width:100%;height:120px;margin-top:10px;font-size:16px;line-height:1.4;border-radius:12px;padding:10px;background:var(--card2);color:var(--txt);border:1px solid var(--line);resize:vertical"></textarea>
-      <button class="btn sm full" style="margin-top:8px" data-act="imp-file">📂 Oppure scegli il file che ti ha dato ChatGPT</button>
+      <button class="btn sm full" style="margin-top:8px" data-act="imp-file">📂 Oppure scegli il file che ti ha dato l\'IA</button>
       <input type="file" id="imp-gfile" accept=".json,.txt,application/json,text/plain" style="display:none"></div>
     <button class="btn pri full" style="margin-top:14px" data-act="imp-check">👀 Controlla i dati</button>
     <div class="xs mut" style="margin-top:10px;line-height:1.45;text-align:center">🔒 Il testo lo legge solo Resto, sul tuo telefono. Prima di salvare ti faccio vedere tutto.</div>`);
+  if(help){ const h = $('#imp-help'); if(h){ h.hidden = false; setTimeout(() => h.scrollIntoView({ block: 'start', behavior: 'smooth' }), 120); } }
   const f = $('#imp-gfile');
   if(f) f.addEventListener('change', () => { const x = f.files[0]; if(!x) return; const r = new FileReader(); r.onload = () => { const ta = $('#imp-txt'); if(ta) ta.value = String(r.result || ''); impCheck(); }; r.readAsText(x); f.value = ''; });
 }
@@ -103,7 +139,7 @@ function impParse(txt){
   return null;
 }
 
-// dal JSON di ChatGPT ai dati di Resto (ancora da salvare)
+// dal JSON dell'IA ai dati di Resto (ancora da salvare)
 function impBuild(d){
   const W = { skip: 0, cardNum: false, future: 0 }, today = todayStr(), cur = ym(new Date());
   const sold = d.soldi || {};
@@ -162,7 +198,7 @@ function impBuild(d){
     const n = impClean(g && g.nome, 30), target = impAmt(g && g.obiettivo); if(!n || !target){ W.skip++; continue; }
     const id = 'g' + uid(), em = String(g.emoji || '').trim();
     goals.push({ id, name: n, emoji: em && [...em].length <= 3 && !/[<>"]/.test(em) ? em : '🎯', target, deadline: impYM(g.entro) || addM(cur, 12) });
-    const saved = impAmt(g.messi_da_parte); if(saved) deposits.push({ id: uid(), goalId: id, date, amount: Math.min(saved, target), note: 'Importato da ChatGPT' });
+    const saved = impAmt(g.messi_da_parte); if(saved) deposits.push({ id: uid(), goalId: id, date, amount: Math.min(saved, target), note: 'Importato dalla tua IA' });
   }
   const debts = [];
   for(const x of impArr(d.devo_dare)){ const n = impClean(x && x.nome, 24), amt = impAmt(x && x.importo); if(!n || !amt){ W.skip++; continue; } debts.push({ id: uid(), name: n, amt, what: impClean(x.per, 40), due: impDate(x.entro), paid: false, at: Date.now() }); }
@@ -172,10 +208,10 @@ function impBuild(d){
 
 function impCheck(raw){
   const ta = $('#imp-txt'), txt = String(raw !== undefined ? raw : ta ? ta.value : '').trim(); IMP_RAW = txt;
-  if(!txt){ toast('Incolla prima la risposta di ChatGPT'); return; }
+  if(!txt){ toast('Incolla prima la risposta della tua IA'); return; }
   const d = impParse(txt);
   if(!d || typeof d !== 'object' || (d.formato && d.formato !== 'resto-import') || !(d.soldi || d.spese_fisse || d.spese || d.entrata || d.carte)){
-    toast('⚠️ Non riesco a leggere questo testo. Controlla di aver copiato tutto il blocco di ChatGPT, dalla { iniziale alla } finale.', 5000); return;
+    toast('⚠️ Non riesco a leggere questo testo. Controlla di aver copiato tutto il blocco della tua IA, dalla { iniziale alla } finale.', 5000); return;
   }
   IMP = impBuild(d);
   const B = IMP, fixed = B.items.filter(it => it.freq !== 'una' && it.freq !== 'rata'), rate = B.items.filter(it => it.freq === 'rata'), ex = B.items.filter(it => it.freq === 'una');
@@ -225,7 +261,7 @@ function impApply(s, B, merge){
   const kc = x => impKey(x.name);
   // carte: in aggiunta tengo quelle che hanno lo stesso nome
   const cardMap = {};
-  // la carta di partenza ("Carta 1") mai usata non serve più se ChatGPT mi dà le carte vere
+  // la carta di partenza ("Carta 1") mai usata non serve più se l'IA mi dà le carte vere
   const unused = c => !s.items.some(it => it.cardId === c.id) && !(s.fuelCard === c.id);
   if(B.cards.length && (!merge || (s.cards.length === 1 && s.cards[0].name === 'Carta 1' && unused(s.cards[0])))) s.cards = [];
   for(const c of B.cards){ const old = s.cards.find(x => kc(x) === kc(c)); if(old){ cardMap[c.id] = old.id; continue; } const n = Object.assign({}, c); delete n._k; s.cards.push(n); cardMap[c.id] = c.id; }
@@ -281,7 +317,7 @@ function impSave(){
     save(); closeModal(); viewMonth = ym(new Date()); TAB = 'home'; ANIM = 'u'; render(); window.scrollTo(0, 0);
     impDone(B, r.added, r.dup, curProf().name);
   };
-  if(wipe) askConfirm({ e: '🗑️', t: `Cancellare tutto nel conto di ${esc(curProf().name)}?`, s: 'Spese, entrate, carte, conti e obiettivi di adesso vengono tolti e sostituiti con quelli di ChatGPT. Subito dopo puoi ancora annullare.', yesTxt: 'Sì, cancella e importa', noTxt: 'No', yes: run, no: () => impCheck(IMP_RAW) });
+  if(wipe) askConfirm({ e: '🗑️', t: `Cancellare tutto nel conto di ${esc(curProf().name)}?`, s: 'Spese, entrate, carte, conti e obiettivi di adesso vengono tolti e sostituiti con quelli della tua IA. Subito dopo puoi ancora annullare.', yesTxt: 'Sì, cancella e importa', noTxt: 'No', yes: run, no: () => impCheck(IMP_RAW) });
   else run();
 }
 
@@ -308,9 +344,10 @@ function impUndo(){
 
 function importAction(act, D, t){
   switch(act){
-    case 'imp-open': closeModal(); setTimeout(impOpen, 60); return true;
-    case 'imp-copy': proCopy(impPrompt()); toast('📋 Messaggio copiato: incollalo in ChatGPT'); return true;
-    case 'imp-gpt': proCopy(impPrompt()); toast('📋 Copiato. Incollalo in ChatGPT e invia', 3000); window.open('https://chatgpt.com/', '_blank'); return true;
+    case 'imp-open': { const h = !!D.help; closeModal(); setTimeout(() => impOpen(h), 60); return true; }
+    case 'imp-help': { const h = $('#imp-help'); if(h){ h.hidden = !h.hidden; if(!h.hidden) h.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } return true; }
+    case 'imp-copy': proCopy(impPrompt()); toast('📋 Messaggio copiato: incollalo nella chat della tua IA'); return true;
+    case 'imp-app': { const a = IMP_APPS[D.k]; if(!a) return true; proCopy(impPrompt()); toast(`📋 Copiato. Incollalo in ${a[0]} e invia`, 3000); window.open(a[1], '_blank'); return true; }
     case 'imp-file': { const f = $('#imp-gfile'); if(f) f.click(); return true; }
     case 'imp-check': impCheck(); return true;
     case 'imp-where': {
