@@ -196,6 +196,17 @@ canvas#fx{position:fixed;inset:0;pointer-events:none;z-index:89}
 .msg.old,.msg.old *{animation:none!important}
 .ai-clr{width:42px;height:42px;border-radius:50%;background:var(--card2);border:1px solid var(--line);font-size:18px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
 .ai-clr:active{transform:scale(.88)}
+.msplit{margin-top:14px;text-align:left;border-top:1px solid var(--line);padding-top:4px}
+.ms-row{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;padding:9px 2px;font-size:14px;font-weight:700;color:var(--txt);text-align:left}
+.ms-row+.ms-row{border-top:1px dashed var(--line)}
+.ms-row>span{flex:1;min-width:0}
+.ms-row small{display:block;font-size:11.5px;font-weight:500;color:var(--mut);margin-top:1px}
+.ms-row b{font-size:16px;white-space:nowrap}
+.ms-row::after{content:"›";color:var(--mut);font-size:18px;margin-left:-4px}
+.ms-row:active{transform:scale(.98)}
+.csplit{display:flex;gap:8px;margin:8px 0 10px}
+.csplit span{flex:1;min-width:0;font-size:12px;color:var(--mut);background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:11px;padding:7px 10px}
+.csplit b{display:block;font-size:15px;color:var(--txt);margin-top:2px}
 .ai-in{display:flex;gap:8px}.ai-in input{border-radius:999px;padding:11px 16px}
 .ai-in button{width:46px;height:46px;flex-shrink:0;border-radius:50%;background:var(--grad);color:#04211a;font-size:21px;font-weight:900}
 .rep{width:126px;height:126px;position:relative;margin:10px auto 6px}
