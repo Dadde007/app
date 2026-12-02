@@ -263,7 +263,10 @@ input.flash{animation:flashSel 1.2s .2s}
 .acc{background:var(--card);border:1px solid var(--line);border-radius:18px;margin-bottom:10px;overflow:hidden}
 .acc-h{display:flex;align-items:center;gap:10px;width:100%;padding:15px 16px;text-align:left;font-weight:800;font-size:15.5px}
 .acc-h:active{background:var(--card2)}
-.acc-t{flex:1;min-width:0}
+.acc-t{flex:1;min-width:0;display:flex;align-items:baseline;gap:.32em}
+.acc-e{flex:none}
+.acc-tt{flex:1;min-width:0}
+body.st-pro .acc-e,body.st-calm .acc-e{display:none}
 .acc-s{font-size:13px;color:var(--mut);font-weight:700;white-space:nowrap}
 .acc-c{font-size:20px;color:var(--mut);transition:transform .35s cubic-bezier(.3,1.4,.5,1);line-height:1}
 .acc.open>.acc-h .acc-c{transform:rotate(180deg);color:var(--a1)}
