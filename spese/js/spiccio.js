@@ -165,12 +165,44 @@ function drawDial(){
 const closeDial = () => { const d = $('#dial'); if(d) d.classList.remove('open'); syncLock(); };
 
 /* ---- chat ---- */
-let AI = { wait: null, q: Promise.resolve() };
-const AI_CHIPS = [['today','💸 Quanto posso spendere oggi?'],['money','💰 Quanti soldi ho?'],['spent','🧾 Quanto ho speso questo mese?'],['afford','🤔 Posso permettermelo?'],['save','🎯 Voglio risparmiare…'],['status','🚦 Come sto andando?'],['habits','🍕 Le mie abitudini'],['chall','🏁 Sfide della settimana'],['report','📝 Pagella del mese'],['news','📅 Buone notizie'],['upcoming','🔔 Scadenze vicine'],['goal','🎯 I miei obiettivi'],['fuel','⛽ Benzina e guida'],['subs','🔁 I miei abbonamenti'],['income','💶 Le mie entrate'],['help','❓ Cosa posso chiederti']];
+let AI = { wait: null, q: Promise.resolve(), last: null }, CHAT = null;
+/* ---- cronologia della chat: resta solo sul telefono, una per ogni conto (non va nel backup) ---- */
+const CHAT_MAX = 150, CHAT_CHARS = 400000;
+const chatKey = id => 'resto_chat_' + (id || PROF.cur);
+function chatLoad(){ try{ const c = JSON.parse(localStorage.getItem(chatKey()) || 'null'); if(c && Array.isArray(c.m)) return c; }catch(e){} return { v: 1, m: [], c: null }; }
+function chatSave(){
+  if(!CHAT || RESTORING) return;
+  CHAT.m = CHAT.m.slice(-CHAT_MAX);
+  let j = JSON.stringify(CHAT);
+  while(j.length > CHAT_CHARS && CHAT.m.length > 20){ CHAT.m = CHAT.m.slice(10); j = JSON.stringify(CHAT); }
+  for(let i = 0; i < 4; i++){ try{ localStorage.setItem(chatKey(), j); return; }catch(e){ if(CHAT.m.length < 4) return; CHAT.m = CHAT.m.slice(Math.ceil(CHAT.m.length / 2)); j = JSON.stringify(CHAT); } }   // memoria piena: tengo i messaggi più recenti
+}
+function chatPush(r, h){ if(!CHAT || S.privacy) return; CHAT.m.push({ r, h, t: Date.now() }); chatSave(); }   // con gli importi nascosti non salvo niente
+function chatDel(id){ try{ localStorage.removeItem(chatKey(id)); }catch(e){} if(!id || id === PROF.cur) CHAT = null; }
+function chatDay(ts){
+  const d = new Date(ts), t = new Date(); d.setHours(0, 0, 0, 0); t.setHours(0, 0, 0, 0);
+  const n = Math.round((t - d) / DAY);
+  return n === 0 ? 'Oggi' : n === 1 ? 'Ieri' : Cap(`${WDL[d.getDay()]} ${d.getDate()} ${MESI[d.getMonth()].toLowerCase()}`) + (d.getFullYear() !== t.getFullYear() ? ' ' + d.getFullYear() : '');
+}
+// l'ultima domanda (serve per «e venerdì?», «e 50?»…): la salvo insieme alla chat
+function aiCtx(c){ AI.last = c || null; if(CHAT) CHAT.c = c ? { k: c.k, v: c.v || 0, name: c.name || '', s: c.s || '', d: c.DT && c.DT.n > 0 ? dStr(c.DT.d) : '' } : null; }
+function chatCtx(c){
+  if(!c || !c.k) return null;
+  let DT = null;
+  if(c.d){ const d = new Date(c.d + 'T00:00:00'), t = new Date(); t.setHours(0, 0, 0, 0); const n = Math.round((d - t) / DAY); if(n > 0) DT = { d, n, lbl: dayLbl(d, n), rest: '' }; }
+  return { k: c.k, v: c.v || 0, name: c.name || '', s: c.s || '', DT };
+}
+function aiClearAsk(){
+  const n = chatLoad().m.length;
+  if(!n){ toast('🧹 La chat è già vuota'); return; }
+  askConfirm({ e: '🧹', t: 'Pulire la chat?', s: `Cancello ${n === 1 ? 'il messaggio' : `tutti i ${n} messaggi`} con Spiccio e si ricomincia da capo. Non si torna indietro.`, yesTxt: 'Sì, pulisci', noTxt: 'No, lasciala',
+    yes: () => { chatDel(PROF.cur); openAI(); toast('🧹 Chat pulita'); }, no: () => openAI() });
+}
+const AI_CHIPS = [['today','💸 Quanto posso spendere oggi?'],['money','💰 Quanti soldi ho?'],['spent','🧾 Quanto ho speso questo mese?'],['afford','🤔 Posso permettermelo?'],['when','⏳ Quando posso permettermelo?'],['save','🎯 Voglio risparmiare…'],['status','🚦 Come sto andando?'],['habits','🍕 Le mie abitudini'],['chall','🏁 Sfide della settimana'],['report','📝 Pagella del mese'],['news','📅 Buone notizie'],['upcoming','🔔 Scadenze vicine'],['goal','🎯 I miei obiettivi'],['fuel','⛽ Benzina e guida'],['subs','🔁 I miei abbonamenti'],['income','💶 Le mie entrate'],['help','❓ Cosa posso chiederti']];
 const AI_PH = 'Scrivi una domanda… (es. venerdì posso spendere 30?)';
 function aiScroll(){ const l = $('#ai-log'); if(l) setTimeout(() => l.scrollTo({ top: l.scrollHeight, behavior: 'smooth' }), 30); }
-function aiUser(text){ const l = $('#ai-log'); if(!l) return; l.insertAdjacentHTML('beforeend', `<div class="msg me">${esc(text)}</div>`); aiScroll(); }
-function aiSay(html, ms){
+function aiUser(text){ const l = $('#ai-log'); if(!l) return; l.insertAdjacentHTML('beforeend', `<div class="msg me">${esc(text)}</div>`); aiScroll(); chatPush('me', esc(text)); }
+function aiSay(html, ms, nosave){
   AI.q = AI.q.then(() => new Promise(res => {
     const l = $('#ai-log'); if(!l) return res();
     const ty = document.createElement('div'); ty.className = 'msg bot typing'; ty.innerHTML = '<i></i><i></i><i></i>';
@@ -178,7 +210,7 @@ function aiSay(html, ms){
     setTimeout(() => {
       const o2 = $('#ai-orb'); if(o2) o2.classList.remove('think');
       if(!ty.isConnected) return res();
-      const b = document.createElement('div'); b.className = 'msg bot'; b.innerHTML = html; ty.replaceWith(b);
+      const b = document.createElement('div'); b.className = 'msg bot'; b.innerHTML = html; ty.replaceWith(b); if(!nosave) chatPush('bot', html);
       b.querySelectorAll('[data-cnt]').forEach(el => { const to = Number(el.dataset.cnt) || 0, t0 = performance.now(); const st = t => { const k = Math.min(1, (t - t0) / 800), e = 1 - Math.pow(1 - k, 3); el.textContent = eur(to * e); if(k < 1) requestAnimationFrame(st); }; requestAnimationFrame(st); });
       b.querySelectorAll('[data-cntn]').forEach(el => { const to = Number(el.dataset.cntn) || 0, t0 = performance.now(); const st = t => { const k = Math.min(1, (t - t0) / 1100), e = 1 - Math.pow(1 - k, 3); el.textContent = Math.round(to * e); if(k < 1) requestAnimationFrame(st); }; requestAnimationFrame(st); });
       aiScroll(); res();
@@ -200,25 +232,39 @@ function openAI(){
   const H = habits();
   openModal(`<div class="ai-head"><div class="orb" id="ai-orb"><div class="eyes"><i></i><i></i></div></div>
       <div class="grow"><b style="font-size:17px">Spiccio</b><div class="xs mut">Il tuo assistente dei soldi · ${H.learning ? 'sto imparando dalle tue spese' : `ho studiato ${H.months} ${H.months === 1 ? 'mese' : 'mesi'} di spese`}</div></div>
-      <button class="xbtn" data-act="ai-close" aria-label="Chiudi">✕</button></div>
+      <button class="ai-clr" data-act="ai-clear" aria-label="Pulisci la chat">🧹</button><button class="xbtn" data-act="ai-close" aria-label="Chiudi">✕</button></div>
     <div class="ai-log" id="ai-log"></div>
     <div class="ai-foot"><div class="ai-chips" id="ai-chips"></div>
       <form class="ai-in" id="ai-form"><input id="ai-text" placeholder="${AI_PH}" autocomplete="off" enterkeyhint="send"><button type="submit" aria-label="Invia">↑</button></form></div>`);
   $('#modal .modal').classList.add('chat');
-  AI = { wait: null, q: Promise.resolve() };
+  AI = { wait: null, q: Promise.resolve(), last: null };
   $('#ai-form').addEventListener('submit', e => { e.preventDefault(); const i = $('#ai-text'), v = i.value.trim(); if(!v) return; i.value = ''; i.blur(); aiUser(v); aiText(v); });
-  const h = new Date().getHours();
-  const td = new Date();
-  aiSay(`${h < 12 ? 'Buongiorno' : h < 18 ? 'Ciao' : 'Buonasera'} ${esc(curProf().name)}! 👋 Sono <b>Spiccio</b>: guardo le spese che segni e ti aiuto a gestire i soldi.${isBday() ? '<div style="margin-top:6px">🎂 <b>Tanti auguri!</b> Oggi è il tuo compleanno 🥳</div>' : ''}<div class="xs mut" style="margin-top:4px">📅 Oggi è ${WDL[td.getDay()]} ${td.getDate()} ${MESI[td.getMonth()].toLowerCase()}. Puoi chiedermi anche per i prossimi giorni, tipo <i>«venerdì posso spendere 30?»</i></div>`, 550);
-  aiToday();
+  // la cronologia: i messaggi di prima, divisi per giorno
+  CHAT = chatLoad();
+  const log = $('#ai-log'), old = S.privacy ? [] : CHAT.m, today = new Date().toDateString();
+  let html = '', day = '';
+  for(const x of old){ const k = new Date(x.t).toDateString(); if(k !== day){ html += `<div class="ai-day">${chatDay(x.t)}</div>`; day = k; } html += `<div class="msg ${x.r === 'me' ? 'me' : 'bot'} old">${x.h}</div>`; }
+  if(day !== today) html += '<div class="ai-day">Oggi</div>';
+  log.innerHTML = html; log.scrollTop = log.scrollHeight; requestAnimationFrame(() => { log.scrollTop = log.scrollHeight; });
+  AI.last = old.length ? chatCtx(CHAT.c) : null;
+  if(S.privacy && CHAT.m.length) aiSay('🙈 Gli importi sono nascosti, quindi nascondo anche la cronologia della chat e non salvo i nuovi messaggi. Quando mostri di nuovo gli importi la ritrovi.', 450, true);
+  if(day !== today) aiHello(old.length > 0);
   aiChips();
 }
-function aiRun(k, v){
+// il saluto: la prima volta (o dopo aver pulito la chat) mi presento; gli altri giorni «rieccoci» e il budget di oggi
+function aiHello(back){
+  const h = new Date().getHours(), td = new Date();
+  aiSay(`${h < 12 ? 'Buongiorno' : h < 18 ? 'Ciao' : 'Buonasera'} ${esc(curProf().name)}! 👋 ${back ? 'Rieccoci.' : 'Sono <b>Spiccio</b>: guardo le spese che segni e ti aiuto a gestire i soldi.'}${isBday() ? '<div style="margin-top:6px">🎂 <b>Tanti auguri!</b> Oggi è il tuo compleanno 🥳</div>' : ''}<div class="xs mut" style="margin-top:4px">📅 Oggi è ${WDL[td.getDay()]} ${td.getDate()} ${MESI[td.getMonth()].toLowerCase()}.${back ? '' : ' Puoi chiedermi anche per i prossimi giorni, tipo <i>«venerdì posso spendere 30?»</i>. La chat resta salvata sul telefono: per ricominciare da capo tocca 🧹 in alto.'}</div>`, 550);
+  aiToday();
+}
+function aiRun(k, v, n){
+  aiCtx(null);
   switch(k){
     case 'today': return aiToday();
-    case 'afford': return v ? aiAfford(num(v)) : aiAsk('afford', 'Dimmi quanto costa 👇<div class="xs mut" style="margin-top:4px">Es. <b>120</b> oppure <i>cuffie 89</i></div>', 'Quanto costa? Es. 120');
+    case 'when': if(v){ aiCtx({ k: 'when', v: num(v), name: n || '' }); return aiWhen(num(v), n || ''); } return aiAsk('when', 'Cosa vuoi comprare e quanto costa? 👇<div class="xs mut" style="margin-top:4px">Es. <i>macbook 900</i> oppure solo <b>900</b>. Ti dico in quanti mesi o settimane ce la fai.</div>', 'Es. macbook 900');
+    case 'afford': if(v){ aiCtx({ k: 'afford', v: num(v), name: n || '' }); return aiAfford(num(v), n || ''); } return aiAsk('afford', 'Dimmi quanto costa 👇<div class="xs mut" style="margin-top:4px">Es. <b>120</b> oppure <i>cuffie 89</i></div>', 'Quanto costa? Es. 120');
     case 'save':
-      if(v) return aiPlan(num(v));
+      if(v){ aiCtx({ k: 'plan', v: num(v) }); return aiPlan(num(v)); }
       aiAsk('save', 'Quanto vuoi mettere da parte in più? 💰', 'Quanto? Es. 500');
       return aiChips([['save','200 €','200'],['save','500 €','500'],['save','1.000 €','1000'],['today','↩︎ Altre domande']]);
     case 'status': return aiStatus();
@@ -231,33 +277,115 @@ function aiRun(k, v){
     case 'fuel': return aiFuel();
     case 'owed': return aiOwed();
     case 'debts': return aiDebts();
-    case 'money': return aiMoney('');
-    case 'spent': return aiSpent('');
+    case 'money': aiCtx({ k: 'money' }); return aiMoney('');
+    case 'spent': aiCtx({ k: 'spent', s: ' questo mese ' }); return aiSpent('');
     case 'subs': return aiSubs();
     case 'income': return aiIncome();
     case 'help': return aiHelp();
   }
 }
 const aiNum = x => x.includes(',') ? parseFloat(x.replace(/\./g, '').replace(',', '.')) : /^\d{1,3}(\.\d{3})+$/.test(x) ? parseFloat(x.replace(/\./g, '')) : parseFloat(x);
+// scrittura veloce da chat («nn», «xké», «qnt», «1k») e cifre in lettere («mille euro», «da duecento»)
+const AI_NUMW = { venti: 20, trenta: 30, quaranta: 40, cinquanta: 50, sessanta: 60, settanta: 70, ottanta: 80, novanta: 90, cento: 100, centocinquanta: 150, duecento: 200, trecento: 300, quattrocento: 400, cinquecento: 500, seicento: 600, settecento: 700, ottocento: 800, novecento: 900, mille: 1000, millecinquecento: 1500, duemila: 2000, tremila: 3000, quattromila: 4000, cinquemila: 5000, diecimila: 10000, ventimila: 20000 };
+const AI_NUMW_RX = Object.keys(AI_NUMW).sort((a, b) => b.length - a.length).join('|');
+function aiNorm(t){
+  const B = '(?<![a-zàèéìòù])', E = '(?![a-zàèéìòù])';
+  let s = ' ' + String(t).toLowerCase().replace(/[’`´]/g, "'") + ' ';
+  s = s.replace(new RegExp(B + 'nn' + E, 'g'), 'non')
+    .replace(new RegExp(B + '(?:xk[eéè]?|xch[eéè]|perch[eè])' + E, 'g'), 'perché')
+    .replace(new RegExp(B + 'qnt([oaie])?' + E, 'g'), (m, x) => 'quant' + (x || 'o'))
+    .replace(new RegExp(B + 'qndo?' + E, 'g'), 'quando')
+    .replace(new RegExp(B + 'cmq' + E, 'g'), 'comunque')
+    .replace(new RegExp(B + 'x(?= (?:la|il|lo|le|i|gli|un|una|me|te|oggi|domani|stasera|sabato|domenica) )', 'g'), 'per');
+  s = s.replace(new RegExp('(\\d+(?:[.,]\\d+)?) ?k' + E, 'g'), (m, x) => String(Math.round(aiNum(x) * 1000)));
+  s = s.replace(new RegExp(B + '(' + AI_NUMW_RX + ')(?= ?(?:€|euro|eur' + E + '))', 'g'), w => String(AI_NUMW[w]))
+    .replace(new RegExp('(?<=(?:^| )(?:da|a|di|costa|costano|spendere|spendo|pago|sono|fa|fanno) )(' + AI_NUMW_RX + ')' + E, 'g'), w => String(AI_NUMW[w]));
+  return s.replace(/\s+/g, ' ');
+}
+// il nome della cosa da comprare: «posso comprare le cuffie da 89?» → «cuffie»
+const AI_STOP = new Set('posso potrei potro potrò puoi può puo permettermi permettermelo permettermela permettere permetto permette comprare comprarmi comprarlo comprarla comprarle comprarli compro comprerei prendere prendermi prenderlo prenderla prendo prenderei spendere spendo spenderei pagare pago acquistare acquisto acquistarlo averlo averla avere andare andarci uscire fare farmi quando quanto quanta quanti quante tempo mesi mese settimane settimana giorni in tra fra riesco riuscirei riuscirò riusciro faccio farcela ce la le lo li gli il i un uno una a ad da di del della dello dei degli delle al alla allo ai agli alle che costa costano costerebbe mi me ti te per e ed se ma o circa tipo euro eur vorrei voglio devo dovrei ho hai ora adesso subito ok si sì no allora spesa cosa nuovo nuova nuovi nuove mio mia miei mie questo questa quello quella oggi stasera stamattina stanotte è sono ci sto stare bene meglio conviene vale pena invece anche mentre fossero fosse costasse quindi però pero solo'.split(' '));
+function aiItem(s){
+  const w = String(s).replace(/(?<![a-zàèéìòù])\d+(?:[.,]\d+)*\s*(?:€|euro|eur)?(?![a-zàèéìòù])/g, ' ').replace(/[^a-zàèéìòù0-9' ]+/g, ' ').split(/\s+/)
+    .map(x => x.replace(/^(?:l|un|dell|all|dall|nell|sull|quell|quest)'/, '').replace(/'$/, '')).filter(x => x && !AI_STOP.has(x));
+  const n = w.join(' ');
+  return w.length && w.length <= 4 && n.length >= 2 && n.length <= 30 ? n : '';
+}
+// quando non capisco: propongo le domande che somigliano di più a quello che hai scritto
+function aiSuggest(s){
+  const SK = ['quant', 'posso', 'come', 'cosa', 'sono', 'dove', 'perch', 'quest', 'quell', 'della', 'delle', 'vorre', 'volev'];
+  const st = [...new Set(String(s).split(/[^a-zàèéìòù]+/).filter(w => w.length >= 4).map(w => w.slice(0, 5)))].filter(w => !SK.includes(w));
+  if(!st.length) return [];
+  return AI_CHIPS.filter(c => c[0] !== 'help').map(c => ({ c, n: st.filter(w => c[1].toLowerCase().includes(w)).length })).filter(x => x.n).sort((a, b) => b.n - a.n).slice(0, 3).map(x => x.c);
+}
+const aiMoneyHit = s => /contanti|portafoglio|cash|(?<![a-z])banca/.test(s) || S.cards.some(c => c.name && c.name.length >= 3 && s.includes(c.name.toLowerCase())) || accList().some(a => a.name && String(a.name).length >= 3 && s.includes(String(a.name).toLowerCase()));
+// ⏳ quando posso permettermi una cosa: le stesse opzioni degli obiettivi (subito, con lo stipendio, veloce, equilibrato, con calma)
+const aiGoalEmo = n => /mac|pc|computer|portatil|laptop|notebook|ipad|tablet/.test(n) ? '💻' : /iphone|telefon|cellular|smartphone|samsung|pixel/.test(n) ? '📱' : /play|ps5|ps4|xbox|switch|console|gioc/.test(n) ? '🎮' : /moto|scooter|vespa/.test(n) ? '🏍️' : /auto|macchin/.test(n) ? '🚗' : /viagg|vol[oi]|vacanz/.test(n) ? '✈️' : /regal/.test(n) ? '🎁' : /casa|affitt/.test(n) ? '🏠' : /anell/.test(n) ? '💍' : /mare|spiaggia/.test(n) ? '🏖️' : '🎯';
+function aiWhen(p, name){
+  if(!(p > 0)) return aiRun('when');
+  const D = planData({ id: '', name: name || 'Acquisto', emoji: '🎯', target: p }), B = budgetInfo();
+  const mm = m => m + (m === 1 ? ' mese' : ' mesi'), dl = m => mLabel(addM(D.cur, m - 1)).toLowerCase();
+  const pill = t => t ? ` <em class="pill ${t[0]}" style="font-style:normal">${t[1]}</em>` : '';
+  const row = (title, t, txt) => `<div style="margin-top:10px"><b>${title}</b>${pill(t)}<div class="xs mut" style="margin-top:2px;line-height:1.45">${txt}</div></div>`;
+  const t0 = new Date(); t0.setHours(0, 0, 0, 0);
+  let h = '', easy = false;
+  if(D.now && D.now.k === 'now'){ const tg = D.tag(D.now.pd); easy = tg[1] === 'ok' || tg[1] === 'comodo'; h += row('⚡ Subito', tg, `Puoi prenderlo oggi con i soldi che hai. Poi ${D.now.until} ti restano ${eur(D.now.pd)} al giorno.${easy ? ' Non serve aspettare 🙂' : ''}`); }
+  else if(D.now){ const nd = Math.max(0, Math.round((D.now.pay - t0) / DAY)); h += row(`💶 Appena arriva ${payWord()}`, D.tag(D.now.pd), `${Cap(dayLbl(D.now.pay, nd))}. Poi, fino a quello dopo, ti restano circa ${eur(D.now.pd)} al giorno.`); }
+  else if(D.miss > 0) h += `<div class="xs mut" style="margin-top:8px;line-height:1.45">⚡ Subito no: oggi ti mancherebbero ${eur(D.miss)}.</div>`;
+  if(!easy){
+    const names = ['🚀 Veloce', '⚖️ Equilibrato', '🐢 Con calma'];
+    D.ms.forEach((m, i) => { const q = D.need / m, d = D.day(q); h += row(`${D.noInc ? '📅 In' : names[i] + ' ·'} ${mm(m)}${m <= 3 ? ` (circa ${Math.round(m * 4.33)} settimane)` : ''}`, D.noInc ? null : D.tag(d), `Entro ${dl(m)}: metti da parte ${eur(q)} al mese (${eur(q / 4.33)} a settimana).${D.noInc ? '' : d >= 0 ? ` Per il resto ti restano ${eur(d)} al giorno.` : ` Ogni mese ti mancherebbero ${eur(-d * PLAN_DPM)}.`}`); });
+    if(!D.ms.length && !D.noInc){ const mf = D.free > 0 ? Math.ceil(D.need / D.free) : 0; h += `<div style="margin-top:10px;line-height:1.45">${mf ? `😬 È tanto: anche mettendo da parte tutto quello che ti avanza (${eur(D.free)} al mese) ti servirebbero circa <b>${mf > 24 ? Math.round(mf / 12) + ' anni' : mm(mf)}</b>.` : '😬 Con le entrate e le spese fisse di adesso non avanza niente da mettere da parte.'}</div>`; }
+    h += planTip(D, D.ms.length ? D.need / (D.ms[1] || D.ms[0]) : 0);
+  }
+  if(B.how === 'vuoto') h += '<div class="xs mut" style="margin-top:8px;line-height:1.45">💡 Se in <b>Conto</b> scrivi quanti soldi hai, ti dico anche se puoi prenderlo subito.</div>';
+  const nm = name ? Cap(name) : '';
+  aiSay(`<b>⏳ Quando puoi permettertelo</b><div class="sm mut" style="margin-top:2px">${nm ? esc(nm) + ' · ' : ''}${eur(p)}</div>${h}${easy ? '' : `<button class="btn pri sm full" style="margin-top:12px" data-act="goal-new" data-n="${esc(nm)}" data-e="${aiGoalEmo(name || '')}" data-t="${Math.round(p * 100) / 100}">🎯 Crea l'obiettivo e scegli il ritmo</button><div class="xs mut" style="margin-top:6px;line-height:1.4">Nell'obiettivo tocca «🤖 Quando posso averlo?»: scegli un'opzione e la scadenza la salvo io.</div>`}`);
+}
 function aiText(t){
-  const s0 = ' ' + t.toLowerCase() + ' ', DT = aiDate(s0), s = DT ? DT.rest : s0;   // tolgo la data, così «il 4» non diventa un prezzo
+  const s0 = aiNorm(t), DT = aiDate(s0), s = DT ? DT.rest : s0;   // tolgo la data, così «il 4» non diventa un prezzo
   const ns = (s.match(/(?<![a-z])\d+(?:[.,]\d+)*/g) || []).map(aiNum).filter(x => x > 0), v = ns.length ? Math.max(...ns) : 0;
   const has = (...w) => w.some(x => s0.includes(x));
-  if(AI.wait && v){ const w = AI.wait; AI.wait = null; aiResetPh(); aiChips(); return w === 'afford' ? (DT && DT.n > 0 ? aiFuture(DT, v) : aiAfford(v)) : aiPlan(v); }
+  const L = AI.last, item = aiItem(s);
+  const go = (k, f, o) => { aiCtx(Object.assign({ k, v, name: item, s: s0, DT }, o)); return f(); };   // mi ricordo la domanda per quella dopo
+  const WHEN = () => has('quando posso', 'quando potr', 'quando riesc', 'quando ce la', 'quando me l', 'quando lo posso', 'quando la posso', 'quando allora', 'in quanto tempo', 'quanto tempo', 'quanti mesi', 'quante settimane', 'tra quanto', 'fra quanto', 'entro quando', ' e quando');
+  aiCtx(null);
+  if(AI.wait && v){ const w = AI.wait; AI.wait = null; aiResetPh(); aiChips(); return w === 'afford' ? (DT && DT.n > 0 ? go('future', () => aiFuture(DT, v)) : go('afford', () => aiAfford(v, item))) : w === 'when' ? go('when', () => aiWhen(v, item)) : go('plan', () => aiPlan(v)); }
   AI.wait = null; aiResetPh(); aiChips();
+  if(has('pulisci', 'cancella', 'svuota', 'resetta', 'ricomincia', 'elimina') && has('chat', 'cronologia', 'messaggi', 'conversazione', 'da capo')) return aiSay('🧹 Per ricominciare da capo tocca il tasto 🧹 in alto, oppure qui sotto. Prima ti chiedo conferma.<button class="btn sm full" style="margin-top:10px" data-act="ai-clear">🧹 Pulisci la chat</button>');
+  // domande di seguito, che si appoggiano alla risposta di prima: «e venerdì?», «e 50?», «e ieri?», «e in benzina?», «e quando?»
+  if(L && (/^ (?:e|ed|invece|mentre|ma|anche|allora|quindi) /.test(s0) || s0.trim().split(' ').length <= 3)){
+    if(['afford', 'future', 'when'].includes(L.k) && L.v > 0){
+      if(WHEN() && !DT){ const nv = v || L.v, nn = v ? item : item || L.name; return go('when', () => aiWhen(nv, nn), { v: nv, name: nn }); }
+      if(DT && DT.n > 0 && !v) return go('future', () => aiFuture(DT, L.v), { v: L.v, name: L.name });
+      if(DT && DT.n === 0 && !v) return go('afford', () => aiAfford(L.v, L.name), { v: L.v, name: L.name });
+      if(v && !DT && L.k === 'future' && L.DT) return go('future', () => aiFuture(L.DT, v), { DT: L.DT });
+      if(v && !DT && L.k === 'when') return go('when', () => aiWhen(v, item));
+    }
+    if(L.k === 'plan' && v && !DT) return go('plan', () => aiPlan(v));
+    if(L.k === 'spent' || L.k === 'big'){
+      const PR = /(?<![a-z])(?:ieri|oggi|settiman[ae]|mese|anno)(?![a-z])/, cf = aiCatOf(s0), lc = aiCatOf(L.s || '');
+      if(PR.test(s0) || (L.k === 'spent' && cf)){
+        const lp = ((L.s || '').match(/ieri|oggi|settimana scorsa|scorsa settimana|settiman[ae]|mese scorso|scorso mese|quest'anno/) || [''])[0];
+        const q = PR.test(s0) ? s0 + (lc && !cf ? ' ' + lc[0] + ' ' : '') : ' ' + lp + s0;
+        return go(L.k, () => L.k === 'spent' ? aiSpent(q) : aiBig(q), { s: q });
+      }
+    }
+    if(L.k === 'money' && !v && aiMoneyHit(s0)) return go('money', () => aiMoney(s0));
+  }
   if(has('che giorno','che data','quanti ne abbiamo','che giorno è','che giorno e','in che giorno siamo') && !v) return aiDay(DT);
   if(has('stipendio','paghetta') && has('quando','manca','arriva','che giorno')) return aiPayWhen();
-  if(DT && DT.n > 0 && (v || has('posso','permett','compr','prend','spend','andare','uscire','vorrei','voglio','ce la faccio','riesco','ci sto','mi basta','basteranno','avrò','avro','soldi'))) return aiFuture(DT, v);
+  if(WHEN() && (v || has('compr', 'permett', 'prend', 'acquist', 'averl'))) return v ? go('when', () => aiWhen(v, item)) : aiRun('when');
+  if(DT && DT.n > 0 && (v || has('posso','permett','compr','prend','spend','andare','uscire','vorrei','voglio','ce la faccio','riesco','ci sto','mi basta','basteranno','avrò','avro','soldi'))) return go('future', () => aiFuture(DT, v));
   if(has('cosa sai fare','cosa posso chiederti','che domande','aiuto','help','come funzioni')) return aiHelp();
-  if(has('più grand','piu grand','più car','piu car','spesa maggiore')) return aiBig(s0);
+  if(has('più grand','piu grand','più car','piu car','spesa maggiore')) return go('big', () => aiBig(s0));
   if(has('ultime spese','ultima spesa','ultimi acquisti','ultimo acquisto')) return aiLast();
-  if(has('quanto ho speso','ho speso','quanto spendo','spese di oggi','spese della settimana','spese del mese','quanto ho pagato')) return aiSpent(s0);
+  if(has('quanto ho speso','ho speso','quanto spendo','spese di oggi','spese della settimana','spese del mese','quanto ho pagato')) return go('spent', () => aiSpent(s0));
   if(has('abbonament','spese fisse','bollett','pago al mese','pago ogni mese','quanto pago')) return aiSubs();
   if(has('entrate','quanto guadagno','quanto prendo','mi entra','mi entrano','quanto incasso')) return aiIncome();
-  if(!v && has('quanti soldi','quanto ho','saldo','soldi ho','soldi che ho','ho sul conto','ho in banca','ho sulla carta','ho in contanti','quanti contanti','mi rimane','mi rimangono','mi restano','soldi rimasti')) return aiMoney(s0);
+  if(!v && has('quanti soldi','quanto ho','saldo','soldi ho','soldi che ho','ho sul conto','ho in banca','ho sulla carta','ho in contanti','quanti contanti','mi rimane','mi rimangono','mi restano','soldi rimasti')) return go('money', () => aiMoney(s0));
   if(has('chi sei','come ti chiami')) return aiSay('Sono <b>Spiccio</b> 🤖: guardo le spese che segni e ti aiuto con i soldi. Faccio tutto sul telefono, niente internet. Scrivi <i>«cosa sai fare»</i> per vedere le domande che capisco.');
-  if(v && has('posso','permett','compr','prend','costa','spend','vale')) return aiAfford(v);
-  if(has('risparm','mettere da parte','tagliare')) return v ? aiPlan(v) : aiRun('save');
+  if(v && has('posso','permett','compr','prend','costa','spend','vale','conviene')) return go('afford', () => aiAfford(v, item));
+  if(has('risparm','mettere da parte','tagliare')) return v ? go('plan', () => aiPlan(v)) : aiRun('save');
   if(has('pagell','voto')) return aiReport();
   if(has('sfid')) return aiChall();
   if(has('scadenz','rinnov','addebit')) return aiUpcoming();
@@ -272,10 +400,13 @@ function aiText(t){
   if(has('abitud','media','di solito','quante volte')) return aiHabits();
   if(has('troppo','come sto','come va','andando','allarm')) return aiStatus();
   if(has('oggi','giorno','quanto posso','budget')) return aiToday();
-  if(v) return aiAfford(v);
-  if(has('ciao','hey','ehi','salve','bella')) return aiSay('Ciao! 😄 Chiedimi pure, oppure tocca una delle domande qui sotto.');
-  if(has('grazie','grande',' top ','perfetto')) return aiSay('Figurati! 💚 Sono qui quando vuoi.');
-  aiSay('Non ho capito bene 😅 Sono un assistente semplice: tocca una domanda qui sotto, oppure scrivi tipo <i>"posso comprare le cuffie da 89?"</i>');
+  if(v) return go('afford', () => aiAfford(v, item));
+  if(has('ciao','hey','ehi','salve','bella')){ aiCtx(L); return aiSay('Ciao! 😄 Chiedimi pure, oppure tocca una delle domande qui sotto.'); }
+  if(has('grazie','grande',' top ','perfetto')){ aiCtx(L); return aiSay('Figurati! 💚 Sono qui quando vuoi.'); }
+  if(has(' ok ',' okay ',' va bene ',' capito ',' bravo ',' ottimo ')){ aiCtx(L); return aiSay('👍 Se ti serve altro, chiedi pure.'); }
+  const sug = aiSuggest(s0);
+  aiSay(`Non ho capito bene 😅 Sono un assistente semplice: ${sug.length ? 'forse volevi chiedere una di queste 👇' : 'tocca una domanda qui sotto, oppure scrivi tipo <i>"posso comprare le cuffie da 89?"</i>'}`);
+  if(sug.length) aiChips([...sug, ['help', '❓ Cosa posso chiederti']]);
 }
 
 /* ---- le risposte ---- */
@@ -390,14 +521,14 @@ function aiFuture(D, p){
   aiSay(`${stamp}<div class="sm mut">📅 ${Lb}${p > 0 ? ' · spesa di' : ''}</div>${p > 0 ? `<div class="big">${eur(p)}</div>` : ''}<div>${msg}</div>${insTxt}
     <div class="xs mut" style="margin-top:8px">${how === 'dopo' ? `Calcolato così: ${payWord()} di ${eur(baseIncomeIn(ym(pay)))}${other ? ' + le altre entrate' : ''}, meno le spese fisse fino al prossimo stipendio${B.base < 0 ? ' e il rosso di adesso' : ''}.` : how === 'mese' ? 'Calcolato sulle entrate e le spese di quel mese.' : `Calcolato dai soldi che hai, come se fino ad allora spendessi la tua quota di ogni giorno${other ? ', più i soldi che ti arrivano prima' : ''}.`}</div>`);
 }
-function aiAfford(p){
+function aiAfford(p, name){
   if(!(p > 0)) return aiSay('Mi serve un prezzo, tipo <b>120</b> 🙂');
   const B = budgetInfo(), G = goalInfo(), H = habits();
   if(B.how === 'vuoto') return askSoldi();
   const after = B.base - p, perDayAfter = after / B.days, hourly = incType() === 'stip' ? num(S.income) / 174 : 0;
-  let stamp, msg;
-  if(p <= B.left){ stamp = '<span class="stamp ok">✅ SÌ</span>'; msg = 'Rientra già nel budget di oggi. Vai tranquillo!'; }
-  else if(after >= 0 && perDayAfter >= 15){ stamp = '<span class="stamp ok">✅ SÌ</span>'; msg = `Puoi permettertelo. Dopo ti restano <b>${eur(after)}</b> ${B.untilTxt}, cioè <b>${eur(perDayAfter)}</b> al giorno.`; }
+  let stamp, msg, ok = false;
+  if(p <= B.left){ ok = true; stamp = '<span class="stamp ok">✅ SÌ</span>'; msg = 'Rientra già nel budget di oggi. Vai tranquillo!'; }
+  else if(after >= 0 && perDayAfter >= 15){ ok = true; stamp = '<span class="stamp ok">✅ SÌ</span>'; msg = `Puoi permettertelo. Dopo ti restano <b>${eur(after)}</b> ${B.untilTxt}, cioè <b>${eur(perDayAfter)}</b> al giorno.`; }
   else if(after >= 0){ stamp = '<span class="stamp warn">⚠️ SÌ, MA…</span>'; msg = `Ci stai dentro, ma poi restano solo <b>${eur(after)}</b> ${B.untilTxt} (${eur(perDayAfter)} al giorno). Ti serve proprio adesso?`; }
   else { stamp = '<span class="stamp no">❌ MEGLIO DI NO</span>'; msg = `Adesso non ci sta: ti mancherebbero <b>${eur(-after)}</b> ${B.untilTxt}.`; }
   let extra = '';
@@ -408,7 +539,8 @@ function aiAfford(p){
     else if(freeM > 0) extra += `<div style="margin-top:7px">⏳ Mettendo da parte i soldi liberi (${eur(freeM)} al mese) ce la fai in circa <b>${Math.ceil(p / freeM)} mesi</b>.</div>`;
   }
   if(hourly > 0) extra += `<div class="xs mut" style="margin-top:8px">💼 Per pagarlo lavori circa ${hoursTxt(p / hourly)}.</div>`;
-  aiSay(`${stamp}<div class="sm mut">Per una spesa di</div><div class="big">${eur(p)}</div><div>${msg}</div>${extra}`);
+  const when = ok ? '' : `<button class="btn sm full" style="margin-top:10px" data-ai="when" data-v="${Math.round(p * 100) / 100}" data-n="${esc(name || '')}">⏳ Quando posso permettermelo?</button>`;
+  aiSay(`${stamp}<div class="sm mut">${name ? '🛍️ ' + esc(Cap(name)) : 'Per una spesa di'}</div><div class="big">${eur(p)}</div><div>${msg}</div>${extra}${when}`);
 }
 /* ---- domande di tutti i giorni: quanti soldi ho, quanto ho speso, abbonamenti, entrate, ultime spese ---- */
 const Cap = s => s.charAt(0).toUpperCase() + s.slice(1);
@@ -500,7 +632,10 @@ function aiHelp(){
     🔁 <i>Quanto pago di abbonamenti?</i><br>
     💶 <i>Quando arriva lo stipendio?</i> · <i>Quanto mi entra questo mese?</i><br>
     🕒 <i>Ultime spese</i> · <i>Spesa più grande del mese</i><br>
-    🎯 <i>Come va l'obiettivo?</i> · 🚦 <i>Come sto andando?</i></div>`);
+    ⏳ <i>Quando posso comprare un MacBook da 900?</i><br>
+    🎯 <i>Come va l'obiettivo?</i> · 🚦 <i>Come sto andando?</i><br>
+    ↩️ Dopo una risposta: <i>e venerdì?</i> · <i>e 50?</i> · <i>e ieri?</i> · <i>e quando?</i></div>
+    <div class="xs mut" style="margin-top:8px">💬 La chat resta salvata sul telefono. Per ricominciare da capo tocca 🧹 in alto.</div>`);
 }
 function aiPlan(target){
   if(!(target > 0)) return aiSay('Dimmi una cifra, tipo <b>500</b> 🙂');
