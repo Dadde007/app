@@ -1136,7 +1136,7 @@ document.addEventListener('click', e => {
   if(!t) return;
   const D = t.dataset;
   if(D.act !== 'dial') closeDial();
-  if(D.act && (v2Action(D.act, D, t) || splitAction(D.act, D, t) || dueAction(D.act, D, t) || debtAction(D.act, D, t) || attAction(D.act, D, t) || accAction(D.act, D, t) || newsAction(D.act) || recurAction(D.act, D, t))) return;
+  if(D.act && (v2Action(D.act, D, t) || splitAction(D.act, D, t) || dueAction(D.act, D, t) || debtAction(D.act, D, t) || attAction(D.act, D, t) || accAction(D.act, D, t) || newsAction(D.act) || (typeof importAction === 'function' && importAction(D.act, D, t)) || recurAction(D.act, D, t))) return;
   if(D.calc){ calcKey(D.calc); return; }
   if(D.tab){ go(D.tab); return; }
   if(D.edit){ itemForm(D.edit); return; }
