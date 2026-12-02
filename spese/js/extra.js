@@ -269,7 +269,7 @@ document.addEventListener('click', e => {
   const b = e.target.closest('[data-ai]'); if(!b) return;
   aiUser(b.textContent.trim()); AI.wait = null; aiResetPh();
   if(!['save'].includes(b.dataset.ai) || b.dataset.v) aiChips();
-  aiRun(b.dataset.ai, b.dataset.v);
+  aiRun(b.dataset.ai, b.dataset.v, b.dataset.n);
 });
 
 /* ---------- tendine (si aprono e chiudono toccandole) ---------- */
@@ -994,7 +994,7 @@ function v2Action(act, D, t){
       return true; }
     case 'prof-del': { const pp = PROF.list.find(x => x.id === D.id); if(!pp) return true;
       askConfirm({ e: pp.emoji, t: `Eliminare il conto "${esc(pp.name)}"?`, s: 'Spese, entrate e obiettivi di questo conto verranno cancellati da questo telefono. Se vuoi tenerli, prima fai un backup.',
-        yes: () => { try{ localStorage.removeItem(keyOf(pp.id)); }catch(e){} PROF.list = PROF.list.filter(x => x.id !== pp.id); if(PROF.cur === pp.id){ PROF.cur = PROF.list[0].id; S = load(); viewMonth = ym(new Date()); TAB = 'home'; } saveProf(); SET.edit = null; render(); openSettings(); },
+        yes: () => { try{ localStorage.removeItem(keyOf(pp.id)); }catch(e){} chatDel(pp.id); PROF.list = PROF.list.filter(x => x.id !== pp.id); if(PROF.cur === pp.id){ PROF.cur = PROF.list[0].id; S = load(); viewMonth = ym(new Date()); TAB = 'home'; } saveProf(); SET.edit = null; render(); openSettings(); },
         no: () => openSettings() }); return true; }
     case 'welcome-save': {
       const n = $('#w-name'); if(n && n.value.trim()){ curProf().name = n.value.trim(); saveProf(); }
@@ -1008,7 +1008,7 @@ function v2Action(act, D, t){
     case 'cat-go': listCat = D.id; listKind = 'all'; go('list'); return true;
     case 'fixed-new-cat': itemForm(null, D.cat && D.cat !== 'all' ? { cat: D.cat } : null); return true;
     case 'quick-new-cat': quickForm(D.cat && D.cat !== 'all' ? { cat: D.cat } : {}); return true;
-    case 'goal-new': goalForm(null, D.e ? { e: D.e, n: D.n } : null); return true;
+    case 'goal-new': goalForm(null, D.e || D.n || D.t ? { e: D.e, n: D.n, t: D.t } : null); return true;
     case 'goal-edit': goalForm(D.id); return true;
     case 'goal-plan': {
       if(D.from === 'card'){ const g = goalById(D.id); if(!g) return true; PLAN = { id: g.id, name: g.name, emoji: g.emoji || '🎯', target: num(g.target), from: 'card' }; }
