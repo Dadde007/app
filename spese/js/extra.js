@@ -1101,7 +1101,7 @@ function v2Action(act, D, t){
       const name = $('#fu-name').value.trim() || ({ diesel: 'Diesel', gpl: 'GPL', metano: 'Metano' }[type] || 'Benzina');
       const data = { name, amount: A, freq: 'una', cat: 'auto', date, day: +date.slice(8), start: date.slice(0,7), time: $('#fu-time').value || '', cardId: $('#fu-card').value, notes: $('#fu-note').value.trim(), active: true, months: 1, end: '', fuel: { ppl, liters: L, km, type } };
       if(D.place) data.place = D.place;
-      if($('#acct-sw')) data.noAcc = accTogOff() || undefined;
+      if($('#acct-sw')){ data.noAcc = accTogOff() || undefined; data.payDate = pdtRead(date); }
       const old = D.id && S.items.find(x => x.id === D.id);
       if(old) Object.assign(old, data); else S.items.push(Object.assign({ id: uid() }, data));
       save(); closeModal(); listCat = '__fuel'; listKind = 'all'; TAB = 'list'; ANIM = 'u'; render();
