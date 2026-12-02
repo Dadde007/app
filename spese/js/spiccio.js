@@ -58,10 +58,10 @@ function upcomingCharges(n){
   const from = S.autoFrom || todayStr(), yd = dStr(new Date(t.getTime() - DAY));
   if(from <= yd) for(const it of S.items){ if(isExtra(it) || !it.manual || it.active === false) continue; for(const o of fixDates(it, from, yd)) if(!(S.duePaid && S.duePaid[it.id + '|' + o.d])){ const d = new Date(o.d + 'T00:00:00'); out.push({ it, d, i: Math.round((d - t) / DAY), v: o.v }); } }
   for(let i = 0; i <= n; i++){
-    const d = new Date(t.getFullYear(), t.getMonth(), t.getDate() + i), M = ym(d), last = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+    const d = new Date(t.getFullYear(), t.getMonth(), t.getDate() + i), M = ym(d);
     for(const it of S.items){
       if(isExtra(it) || it.active === false) continue;  // anche le settimanali, con la stessa regola del saldo
-      if(Math.min(+it.day || 1, last) !== d.getDate()) continue;
+      if(fixDay(it, M) !== dStr(d)) continue;
       if(i === 0 && !it.manual && dueTime(dStr(d))) continue;  // automatica: già scalata oggi alle 11
       const v = chargeIn(it, M); if(v && !(i === 0 && dueDone(it, d))) out.push({ it, d, i, v });
     }
@@ -198,7 +198,7 @@ function aiClearAsk(){
   askConfirm({ e: '🧹', t: 'Pulire la chat?', s: `Cancello ${n === 1 ? 'il messaggio' : `tutti i ${n} messaggi`} con Spiccio e si ricomincia da capo. Non si torna indietro.`, yesTxt: 'Sì, pulisci', noTxt: 'No, lasciala',
     yes: () => { chatDel(PROF.cur); openAI(); toast('🧹 Chat pulita'); }, no: () => openAI() });
 }
-const AI_CHIPS = [['today','💸 Quanto posso spendere oggi?'],['money','💰 Quanti soldi ho?'],['spent','🧾 Quanto ho speso questo mese?'],['afford','🤔 Posso permettermelo?'],['when','⏳ Quando posso permettermelo?'],['save','🎯 Voglio risparmiare…'],['status','🚦 Come sto andando?'],['habits','🍕 Le mie abitudini'],['chall','🏁 Sfide della settimana'],['report','📝 Pagella del mese'],['news','📅 Buone notizie'],['upcoming','🔔 Scadenze vicine'],['goal','🎯 I miei obiettivi'],['fuel','⛽ Benzina e guida'],['subs','🔁 I miei abbonamenti'],['income','💶 Le mie entrate'],['help','❓ Cosa posso chiederti']];
+const AI_CHIPS = [['today','💸 Quanto posso spendere oggi?'],['money','💰 Quanti soldi ho?'],['spent','🧾 Quanto ho già speso questo mese?'],['month','📆 Quanto spendo in tutto il mese?'],['afford','🤔 Posso permettermelo?'],['when','⏳ Quando posso permettermelo?'],['save','🎯 Voglio risparmiare…'],['status','🚦 Come sto andando?'],['habits','🍕 Le mie abitudini'],['chall','🏁 Sfide della settimana'],['report','📝 Pagella del mese'],['news','📅 Buone notizie'],['upcoming','🔔 Scadenze vicine'],['goal','🎯 I miei obiettivi'],['fuel','⛽ Benzina e guida'],['subs','🔁 I miei abbonamenti'],['income','💶 Le mie entrate'],['help','❓ Cosa posso chiederti']];
 const AI_PH = 'Scrivi una domanda… (es. venerdì posso spendere 30?)';
 function aiScroll(){ const l = $('#ai-log'); if(l) setTimeout(() => l.scrollTo({ top: l.scrollHeight, behavior: 'smooth' }), 30); }
 function aiUser(text){ const l = $('#ai-log'); if(!l) return; l.insertAdjacentHTML('beforeend', `<div class="msg me">${esc(text)}</div>`); aiScroll(); chatPush('me', esc(text)); }
@@ -279,6 +279,7 @@ function aiRun(k, v, n){
     case 'debts': return aiDebts();
     case 'money': aiCtx({ k: 'money' }); return aiMoney('');
     case 'spent': aiCtx({ k: 'spent', s: ' questo mese ' }); return aiSpent('');
+    case 'month': aiCtx({ k: 'month' }); return aiMonth();
     case 'subs': return aiSubs();
     case 'income': return aiIncome();
     case 'help': return aiHelp();
@@ -362,12 +363,13 @@ function aiText(t){
       if(v && !DT && L.k === 'when') return go('when', () => aiWhen(v, item));
     }
     if(L.k === 'plan' && v && !DT) return go('plan', () => aiPlan(v));
-    if(L.k === 'spent' || L.k === 'big'){
+    if(L.k === 'spent' || L.k === 'big' || L.k === 'month'){
       const PR = /(?<![a-z])(?:ieri|oggi|settiman[ae]|mese|anno)(?![a-z])/, cf = aiCatOf(s0), lc = aiCatOf(L.s || '');
-      if(PR.test(s0) || (L.k === 'spent' && cf)){
+      if(PR.test(s0) || (L.k !== 'big' && cf)){
         const lp = ((L.s || '').match(/ieri|oggi|settimana scorsa|scorsa settimana|settiman[ae]|mese scorso|scorso mese|quest'anno/) || [''])[0];
-        const q = PR.test(s0) ? s0 + (lc && !cf ? ' ' + lc[0] + ' ' : '') : ' ' + lp + s0;
-        return go(L.k, () => L.k === 'spent' ? aiSpent(q) : aiBig(q), { s: q });
+        const keep = /^ (?:e|ed|invece|mentre|ma|anche|allora|quindi) /.test(s0) || s0.trim().split(' ').length <= 2;   // «e oggi?» tiene la categoria di prima, «quanto spendo oggi» no
+        const q = PR.test(s0) ? s0 + (lc && !cf && keep ? ' ' + lc[0] + ' ' : '') : ' ' + lp + s0;
+        return go(L.k === 'big' ? 'big' : 'spent', () => L.k === 'big' ? aiBig(q) : aiSpent(q), { s: q });
       }
     }
     if(L.k === 'money' && !v && aiMoneyHit(s0)) return go('money', () => aiMoney(s0));
@@ -379,7 +381,10 @@ function aiText(t){
   if(has('cosa sai fare','cosa posso chiederti','che domande','aiuto','help','come funzioni')) return aiHelp();
   if(has('più grand','piu grand','più car','piu car','spesa maggiore')) return go('big', () => aiBig(s0));
   if(has('ultime spese','ultima spesa','ultimi acquisti','ultimo acquisto')) return aiLast();
-  if(has('quanto ho speso','ho speso','quanto spendo','spese di oggi','spese della settimana','spese del mese','quanto ho pagato')) return go('spent', () => aiSpent(s0));
+  // «quanto spendo questo mese?» = tutto il mese · «quanto ho già speso?» = dall'1 a oggi
+  if(has('spenderò','spendero','devo ancora pagare','devo ancora spendere','ancora da pagare','resta da pagare','restano da pagare','rimane da pagare','rimangono da pagare','in tutto il mese','tutto il mese','totale del mese')
+    || (has('quanto spendo') && !/(?<![a-z])(?:oggi|ieri|settiman|anno|scors)/.test(s0) && !aiCatOf(s0) && !S.cards.some(c => c.name && c.name.length >= 3 && s0.includes(c.name.toLowerCase())))) return go('month', () => aiMonth());
+  if(has('quanto ho speso','ho speso','già speso','gia speso','speso finora','quanto spendo','spese di oggi','spese della settimana','spese del mese','quanto ho pagato')) return go('spent', () => aiSpent(s0));
   if(has('abbonament','spese fisse','bollett','pago al mese','pago ogni mese','quanto pago')) return aiSubs();
   if(has('entrate','quanto guadagno','quanto prendo','mi entra','mi entrano','quanto incasso')) return aiIncome();
   if(!v && has('quanti soldi','quanto ho','saldo','soldi ho','soldi che ho','ho sul conto','ho in banca','ho sulla carta','ho in contanti','quanti contanti','mi rimane','mi rimangono','mi restano','soldi rimasti')) return go('money', () => aiMoney(s0));
@@ -591,9 +596,21 @@ function aiSpent(s){
   const tot = L.reduce((t, x) => t + x.v, 0), byCat = {};
   L.forEach(x => { const k = x.it.cat || 'altro'; byCat[k] = (byCat[k] || 0) + x.v; });
   const cats = Object.entries(byCat).sort((x, y) => y[1] - x[1]).slice(0, 4), top = L.slice().sort((x, y) => y.v - x.v).slice(0, 5);
-  aiSay(`<b>🧾 ${Cap(P.l)}${what}</b><div class="big">${eur(tot)}</div><div class="xs mut">${L.length} ${L.length === 1 ? 'spesa' : 'spese'}, fisse ed extra</div>
+  const isM = P.l === 'questo mese', MS = isM && !cf && !card ? monthSplit(ym(new Date())) : null;
+  aiSay(`<b>🧾 ${isM ? 'Già speso questo mese' : Cap(P.l)}${what}</b><div class="big">${eur(tot)}</div><div class="xs mut">${L.length} ${L.length === 1 ? 'spesa' : 'spese'}, fisse ed extra${isM ? ", dall'1 a oggi" : ''}</div>
     ${!cf && cats.length > 1 ? `<div style="margin-top:8px"><div class="xs mut">Per categoria</div>${cats.map(([k, v]) => ln(cat(k)[1] + ' ' + esc(cat(k)[2]), eur(v))).join('')}</div>` : ''}
-    <div style="margin-top:8px"><div class="xs mut">Le più grandi</div>${top.map(x => ln(`${esc(x.it.name)} <span class="xs mut">${dmy(x.d)}</span>`, eur(x.v))).join('')}</div>`);
+    <div style="margin-top:8px"><div class="xs mut">Le più grandi</div>${top.map(x => ln(`${esc(x.it.name)} <span class="xs mut">${dmy(x.d)}</span>`, eur(x.v))).join('')}</div>
+    ${MS ? `<div class="xs mut" style="margin-top:8px;line-height:1.45">⏳ Fino a fine mese devi ancora pagare <b style="color:var(--txt)">${eur(MS.tNow + MS.tLater)}</b> di spese fisse. In tutto il mese: ${eur(MS.tot)}.</div><button class="btn sm full" style="margin-top:8px" data-ai="month">📆 Vedi tutto il mese</button>` : ''}`);
+}
+// 📆 tutto il mese: già speso, da pagare oggi, ancora da pagare (con le prossime spese)
+function aiMonth(){
+  const t = new Date(), M = ym(t), P = monthSplit(M), td = t.getDate(), last = new Date(t.getFullYear(), t.getMonth() + 1, 0).getDate(), mn = MESI[t.getMonth()].toLowerCase(), T = todayStr();
+  if(!P.tot) return aiSay(`📆 ${Cap(aMe(mn))} non hai ancora spese segnate né spese fisse. 👌`);
+  const nx = P.now.concat(P.later), sh = nx.slice(0, 6);
+  aiSay(`<b>📆 ${Cap(mn)}, tutto il mese</b><div class="big">${eur(P.tot)}</div><div class="xs mut">spese fisse e acquisti segnati, ${daN(1)} ${alN(last)} ${mn}</div>
+    <div style="margin-top:8px">${ln(`✅ Già speso <span class="xs">${td === 1 ? 'oggi' : daN(1) + ' a oggi'}</span>`, eur(P.tPaid), 'color:var(--a1)')}${P.tNow ? ln(`🕑 Da pagare oggi${P.now.some(x => x.late) ? ' (anche in ritardo)' : ''}`, eur(P.tNow), 'color:var(--warn)') : ''}${td < last || P.tLater ? ln(`⏳ Ancora da pagare <span class="xs">${td < last ? daN(td + 1) + ' ' + alN(last) : ''}</span>`, eur(P.tLater)) : ''}</div>
+    ${sh.length ? `<div style="margin-top:8px"><div class="xs mut">Le prossime</div>${sh.map(x => ln(`${cat(x.it.cat)[1]} ${esc(x.it.name)} <span class="xs mut">${x.d === T ? 'oggi' : x.late ? 'dal ' + dmy(x.d) : dmy(x.d)}</span>`, eur(x.v))).join('')}${nx.length > 6 ? `<div class="xs mut">+ altre ${nx.length - 6}</div>` : ''}</div>` : '<div class="xs mut" style="margin-top:8px">Fino a fine mese non hai altre spese fisse da pagare. 👌</div>'}
+    <div class="xs mut" style="margin-top:6px;line-height:1.45">Gli acquisti dei prossimi giorni non li so ancora: si aggiungono quando li segni. Nel Riepilogo tocca una riga sotto «Questo mese spendi» per la lista completa.</div>`);
 }
 function aiSubs(){
   const cur = ym(new Date());
@@ -627,7 +644,8 @@ function aiBig(s){
 function aiHelp(){
   aiSay(`<b>Ecco cosa puoi chiedermi</b> 👇<div class="sm" style="margin-top:6px;line-height:1.7">
     💰 <i>Quanti soldi ho?</i> · <i>Quanto ho su Hype?</i><br>
-    🧾 <i>Quanto ho speso questo mese?</i> · <i>…oggi / questa settimana / in benzina</i><br>
+    🧾 <i>Quanto ho già speso questo mese?</i> · <i>…oggi / questa settimana / in benzina</i><br>
+    📆 <i>Quanto spendo in tutto il mese?</i> · <i>Quanto devo ancora pagare?</i><br>
     🤔 <i>Posso comprare le cuffie da 89?</i> · <i>Venerdì posso spendere 30?</i><br>
     🔁 <i>Quanto pago di abbonamenti?</i><br>
     💶 <i>Quando arriva lo stipendio?</i> · <i>Quanto mi entra questo mese?</i><br>
