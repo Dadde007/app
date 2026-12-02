@@ -275,7 +275,9 @@ document.addEventListener('click', e => {
 /* ---------- tendine (si aprono e chiudono toccandole) ---------- */
 function acc(id, title, sum, body, defOpen){
   const open = UI.open[id] !== undefined ? UI.open[id] : !!defOpen;
-  return `<div class="acc ${open ? 'open' : ''}" data-acc="${id}"><button class="acc-h" data-act="acc" data-id="${id}"><span class="acc-t">${title}</span>${sum ? `<span class="acc-s">${sum}</span>` : ''}<span class="acc-c">⌄</span></button><div class="acc-b"><div class="acc-in"><div class="acc-pad">${body}</div></div></div></div>`;
+  // l'emoji a sinistra e il testo a destra: se il titolo va a capo, la seconda riga resta allineata al testo
+  const tm = String(title).match(/^(\S+)\s+([\s\S]+)$/), tt = tm && /^(?:\p{Extended_Pictographic}|\p{Regional_Indicator})/u.test(tm[1]) ? `<span class="acc-e">${tm[1]}</span><span class="acc-tt">${tm[2]}</span>` : title;
+  return `<div class="acc ${open ? 'open' : ''}" data-acc="${id}"><button class="acc-h" data-act="acc" data-id="${id}"><span class="acc-t">${tt}</span>${sum ? `<span class="acc-s">${sum}</span>` : ''}<span class="acc-c">⌄</span></button><div class="acc-b"><div class="acc-in"><div class="acc-pad">${body}</div></div></div></div>`;
 }
 const homeSec = (id, title, sum, body) => UI.homeHidden.includes(id) ? '' : acc('h-' + id, title, sum, body, false);
 
