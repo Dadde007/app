@@ -214,9 +214,22 @@ function goalMissed(){
   }
   return out;
 }
+// 💶 obiettivo da prendere «appena arriva lo stipendio»: quel giorno te lo ricordo (non nei 20 minuti in cui puoi ancora annullare)
+function goalBuyDue(){ const U = salUndoList().map(u => u.k); return goalList().find(g => g.buyPay && !g.buyDone && g.buyLater !== todayStr() && !U.includes(g.buyPay) && salHits(String(g.buyPay).slice(4)) && goalOne(g).left > 0); }
+function goalBuyShow(g){
+  const x = goalOne(g), B = budgetInfo(), ok = B.how === 'conto' || B.how === 'soldi', after = ok ? B.base - x.left : 0;
+  openModal(`<div style="text-align:center"><div class="cf-ico" style="background:rgba(25,227,161,.13)">${g.emoji || '🎯'}</div>
+    <h3 style="font-size:20px;margin-top:12px">È arrivato ${payWord()}!</h3>
+    <div class="sm mut" style="margin-top:6px;line-height:1.5">Come avevi scelto, adesso puoi prendere «<b style="color:var(--txt)">${esc(g.name)}</b>» (${eur(x.left)}).${ok ? (after >= 0 ? ` Dopo ti restano circa <b style="color:var(--txt)">${eur(after / B.days)}</b> al giorno ${B.untilTxt}.` : ` Attenzione: con le spese fisse in arrivo ti mancherebbero ${eur(-after)}.`) : ''}</div></div>
+    <button class="gopt" data-act="goal-buy" data-id="${g.id}" data-v="ok"><b>✅ L'ho preso / lo prendo</b><span>Segno l'obiettivo come raggiunto. Quando paghi, segna la spesa con ＋.</span></button>
+    <button class="gopt" data-act="goal-buy" data-id="${g.id}" data-v="later"><b>⏳ Più tardi</b><span>Te lo ricordo domani.</span></button>
+    <button class="btn ghost full" style="margin-top:10px" data-act="goal-buy" data-id="${g.id}" data-v="off">Non avvisarmi più</button>`);
+}
 let GOAL_TRY = 0, GOAL_T = 0;
 function goalAsk(){
   clearTimeout(GOAL_T);
+  const gb = goalBuyDue();
+  if(gb){ if(TOUR || document.getElementById('splash') || $('#modal') || RESTORING){ if(GOAL_TRY++ < 60) GOAL_T = setTimeout(goalAsk, 2500); return; } GOAL_TRY = 0; return goalBuyShow(gb); }
   if(S.goalLater === todayStr()) return;
   const L = goalMissed(); if(!L.length) return;
   if(TOUR || document.getElementById('splash') || $('#modal') || RESTORING){ if(GOAL_TRY++ < 60) GOAL_T = setTimeout(goalAsk, 2500); return; }
@@ -378,6 +391,13 @@ function dueAction(act, D, t){
   }
   if(act === 'sal-untick'){ salUndo(D.k); save(); ANIM = ''; render(); document.querySelectorAll('.toast').forEach(x => x.remove()); toast('↩️ Annullato: ' + payWord() + ' torna «in arrivo», come prima', 2600); return true; }
   if(act === 'sal-undo-ask'){ const k = D.k; askConfirm({ e: '↩️', t: `${payName()} non ancora arrivato?`, s: 'Lo tolgo dal conto e torna «in arrivo», come se non l\'avessi mai segnato. Quando arriva davvero lo segni di nuovo con ✓.', yesTxt: 'Sì, toglilo', noTxt: 'No, è arrivato', yes: () => { salUndo(k); save(); ANIM = ''; render(); toast('↩️ Tolto: ' + payWord() + ' torna «in arrivo»', 2600); } }); return true; }
+  if(act === 'goal-buy'){
+    const g = goalById(D.id); if(!g) return true;
+    if(D.v === 'later'){ g.buyLater = todayStr(); save(); closeModal(); return true; }
+    g.buyDone = true;
+    if(D.v === 'ok'){ const x = goalOne(g); if(x.left > 0) (S.deposits = S.deposits || []).push({ id: uid(), goalId: g.id, date: todayStr(), amount: x.left, note: 'Preso!' }); save(); closeModal(); TAB = 'goal'; ANIM = 'u'; render(); celebrate(g.emoji || '🎯', 'Obiettivo raggiunto!', esc(g.name), '', { burst: true, ms: 1900 }); setTimeout(() => toast('Quando paghi, segna la spesa con ＋', 3200), 2100); return true; }
+    save(); closeModal(); return true;
+  }
   if(act === 'goal-fix'){
     const g = goalById(D.id), cur = ym(new Date()); if(!g) return true;
     if(D.v === 'later'){ S.goalLater = todayStr(); save(); closeModal(); return true; }
