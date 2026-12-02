@@ -1,5 +1,5 @@
 // Resto: cache per funzionare anche offline (rete prima, ma dopo 3 secondi senza risposta uso la copia salvata)
-const C = 'resto-v15';
+const C = 'resto-v16';
 const FILES = ['./', './index.html', './style.css', './js/base.js', './js/spiccio.js', './js/extra.js', './js/money.js', './js/photos.js', './js/tour.js', './manifest.json', './resto-180.png', './resto-512.jpg', './resto-word.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(C).then(c => c.addAll(FILES)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== C).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
