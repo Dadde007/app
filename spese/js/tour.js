@@ -2,6 +2,8 @@
 // OGNI nuova versione dell'app: aggiungi qui in cima un elemento con v più alto (senza, la finestra «Resto si è aggiornato» non compare)
 // e aggiorna anche il tutorial (TOUR_T qui sotto): vale sia per il tutorial scelto in ⚙️ sia per il giro proposto al primo avvio
 const NEWS = [
+  { v: 20, items: [
+    ['🤖', 'Importa dalla tua IA', 'Si chiamava «Importa da ChatGPT», ma va bene con qualsiasi IA: ChatGPT, Claude, Gemini, DeepSeek… La trovi in ⚙️ → «🤖 Importa dalla tua IA». C\'è anche il tasto «❓ Come funziona e chi lo può usare»: ti spiega quando serve (l\'IA deve già sapere qualcosa dei tuoi soldi) e quando no.'] ]},
   { v: 19, items: [
     ['🗓️', 'Addebito più avanti', 'Hai comprato oggi ma la banca ti scala i soldi più avanti (per esempio con la carta di credito, il mese dopo)? Quando segni la spesa, sotto «Togli dal conto», accendi «🗓️ Addebito più avanti» e scegli il giorno in cui la banca scala i soldi. La spesa resta nel giorno in cui l\'hai fatta, ma dal conto la tolgo solo quel giorno. Fino ad allora la vedi in «In arrivo».'] ]},
   { v: 18, items: [
@@ -198,7 +200,7 @@ const TOUR_T = [
     { sel: '#app .prof-chip', top: 1, t: 'I conti 👤 (persone)', x: 'Qui passi da una persona all\'altra, es. tu e la nonna: ognuno ha spese, carte e soldi suoi, separati. Sono una cosa diversa dai conti 🏦 della scheda Conto.' },
     { sel: '#app .gear', top: 1, t: 'Impostazioni', x: 'Testo più grande, ordine delle schede, categorie, backup, «📣 Le novità dell\'app» e questo tutorial, se vuoi rivederlo.' },
     { big: '💾', t: 'Fai un backup', x: 'I dati restano solo sul tuo telefono: se cambi telefono o cancelli l\'app, si perdono. Ogni tanto vai in ⚙️ → Backup, tocca «⬇️ Esporta» e tieni il file al sicuro.' },
-    { big: '🤖', t: 'Importa da ChatGPT', x: 'Hai già i tuoi conti su ChatGPT? In ⚙️ → «🤖 Importa da ChatGPT» copi un messaggio già pronto, lo mandi a ChatGPT e incolli qui la sua risposta (o scegli il file che ti dà). Ti mostro un riepilogo e scegli: <b>conto nuovo</b> oppure <b>conto attuale</b>, aggiungendo solo quello che manca o con la spunta «Cancella tutto e ricomincia da zero». Subito dopo puoi ancora annullare.' },
+    { big: '🤖', t: 'Importa dalla tua IA', x: 'Hai già parlato dei tuoi soldi con ChatGPT, Claude, Gemini, DeepSeek o un\'altra IA? In ⚙️ → «🤖 Importa dalla tua IA» copi un messaggio già pronto, lo mandi alla tua IA e incolli qui la sua risposta (o scegli il file che ti dà). Funziona solo se l\'IA sa già qualcosa dei tuoi soldi: il tasto «❓ Come funziona e chi lo può usare» ti spiega tutto. Ti mostro un riepilogo e scegli: <b>conto nuovo</b> oppure <b>conto attuale</b>, aggiungendo solo quello che manca o con la spunta «Cancella tutto e ricomincia da zero». Subito dopo puoi ancora annullare.' },
     { big: '🔄', t: 'Ricevere gli aggiornamenti', x: 'Quando hai finito, chiudi Resto del tutto, anche dalle app aperte in background. Così, se ci saranno aggiornamenti, li riceverai alla prossima apertura e te li mostrerò nella finestra ⚠️ ATTENZIONE.' },
     { sel: '#app .gear', top: 1, t: 'Lo stile dell\'app', x: 'In ⚙️ Impostazioni → «Stile dell\'app» scegli come vuoi Resto: Amichevole, Professionale, Essenziale o Vivace.' },
     { big: '🎂', t: 'Il tuo compleanno', x: 'In ⚙️ Impostazioni scrivi la data del tuo compleanno: quel giorno Spiccio ti fa gli auguri con una sorpresa.' }]},
