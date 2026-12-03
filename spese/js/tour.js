@@ -2,6 +2,9 @@
 // OGNI nuova versione dell'app: aggiungi qui in cima un elemento con v più alto (senza, la finestra «Resto si è aggiornato» non compare)
 // e aggiorna anche il tutorial (TOUR_T qui sotto): vale sia per il tutorial scelto in ⚙️ sia per il giro proposto al primo avvio
 const NEWS = [
+  { v: 21, items: [
+    ['📷', 'Scanner più preciso', 'Quando scansioni uno scontrino o lo screenshot di un pagamento, ora capisco meglio il nome del negozio: riconosco le catene e le app (Conad, McDonald\'s, Amazon, Just Eat…), non scambio più gli articoli, la banca o le scritte dell\'app per il negozio, e se il nome non si legge lascio il campo vuoto invece di mettere parole a caso.'],
+    ['🛵', 'Pagamenti online', 'Il Comando Rapido di Apple Pay copia il pagamento solo quando paghi in negozio, non online. Per Just Eat, Amazon e simili fai lo screenshot della conferma (o del movimento nel Wallet) e scansionalo con ＋ → «📷 Scansiona».'] ]},
   { v: 20, items: [
     ['🤖', 'Importa dalla tua IA', 'Si chiamava «Importa da ChatGPT», ma va bene con qualsiasi IA: ChatGPT, Claude, Gemini, DeepSeek… La trovi in ⚙️ → «🤖 Importa dalla tua IA». C\'è anche il tasto «❓ Come funziona e chi lo può usare»: ti spiega quando serve (l\'IA deve già sapere qualcosa dei tuoi soldi) e quando no.'] ]},
   { v: 19, items: [
@@ -125,7 +128,7 @@ const TOUR_T = [
     { dial: 1, sel: '#dial [data-act="privacy"]', t: 'Nascondi gli importi', x: 'Se qualcuno guarda il telefono, con 🙈 nascondi tutte le cifre. Lo ritocchi e ricompaiono.' }]},
   { id: 'scan', e: '📷', t: 'Foto degli scontrini', d: 'Scontrini, fatture PDF e screenshot', steps: [
     { dial: 1, sel: '#dial [data-act="scan"]', t: 'Scansiona uno scontrino', x: 'Fai una foto allo scontrino, oppure scegli una fattura PDF o lo screenshot di un pagamento (es. Apple Pay).' },
-    { big: '🧾', t: 'Leggo tutto io', x: 'Trovo importo, data, ora, negozio, luogo e carta. Se sullo scontrino c\'è scritto contanti metto «contanti»; se la carta non si capisce metto la tua ⭐ carta predefinita. Se manca l\'ora, «non specificato».' },
+    { big: '🧾', t: 'Leggo tutto io', x: 'Trovo importo, data, ora, negozio, luogo e carta. Funziona anche con lo screenshot di un pagamento online (Just Eat, Amazon, il movimento nel Wallet): è il modo più veloce per segnarli. Se il nome del negozio non si legge, lo lascio vuoto e lo scrivi tu. Se sullo scontrino c\'è scritto contanti metto «contanti»; se la carta non si capisce metto la tua ⭐ carta predefinita. Se manca l\'ora, «non specificato».' },
     { big: '✅', t: 'Controlla e salva', x: 'Prima di salvare dai un\'occhiata: se qualcosa non va lo correggi al volo. La foto resta sul telefono e non la vede nessuno.' }]},
   { id: 'list', e: '🧾', t: 'Spese e filtri', d: 'Trovare, modificare ed eliminare', steps: [
     { tab: 'list', prep: () => { listKind = 'all'; listCat = 'all'; listQ = ''; listFilter = 'all'; }, sel: '#t-kind', t: 'Cosa vuoi vedere', x: 'Tutte le spese insieme, solo gli acquisti (bar, negozi…), solo le fisse (abbonamenti, bollette) o i soldi che hai ricevuto.' },
