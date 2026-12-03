@@ -82,25 +82,67 @@ function parseReceipt(raw){
   let name = '';
   if(isApple){ const a = lines.find(l => /icloud\+?|apple (music|tv|one|arcade)|app store/i.test(l)); name = a ? a.replace(/[^\p{L}\p{N}+ .-]/gu, '').trim().slice(0, 40) : 'Apple'; }
   else {
-    const BR = /esselunga|conad|\bcoop\b|carrefour|\blidl\b|eurospin|\bpam\b|despar|\bpenny\b|todis|\btigre\b|famila|\biper\b|auchan|decathlon|\bikea\b|\bzara\b|primark|\bovs\b|mediaworld|unieuro|euronics|leroy|\bobi\b|mcdonald|burger king|\bkfc\b|autogrill|starbucks|\beni\b|\bq8\b|\bip\b|tamoil|\besso\b|\bagip\b|tigot|acqua ?& ?sapone|sephora|douglas|\bkiko\b|feltrinelli|mondadori|farmacia|tabacchi|\bbar\b|pizzeria|ristorante|trattoria|osteria|pasticceria|gelateria|panificio|\bforno\b|macelleria|supermercato|market|amazon|paypal|ryanair|trenitalia|italo|uber|glovo|deliveroo|just ?eat|netflix|spotify/i;
-    let best = -2;
+    // catene e app conosciute: le cerco in tutto il testo e uso il nome scritto bene
+    const CHAINS = [
+      [/esselunga/i,'Esselunga'],[/\bconad\b/i,'Conad'],[/\bcoop\b/i,'Coop'],[/carrefour/i,'Carrefour'],[/\blidl\b/i,'Lidl'],[/eurospin/i,'Eurospin'],
+      [/\bpam\b/i,'Pam'],[/despar/i,'Despar'],[/\bpenny\b/i,'Penny'],[/\btodis\b/i,'Todis'],[/\btigre\b/i,'Tigre'],[/\bfamila\b/i,'Famila'],[/auchan/i,'Auchan'],
+      [/\bmd\s+(discount|spa|s\.p\.a)/i,'MD'],[/decathlon/i,'Decathlon'],[/\bikea\b/i,'IKEA'],[/\bzara\b/i,'Zara'],[/primark/i,'Primark'],[/\bovs\b/i,'OVS'],
+      [/media ?world/i,'MediaWorld'],[/unieuro/i,'Unieuro'],[/euronics/i,'Euronics'],[/leroy ?merlin/i,'Leroy Merlin'],[/\bobi\b/i,'OBI'],[/mc ?donald/i,"McDonald's"],
+      [/burger ?king/i,'Burger King'],[/\bkfc\b/i,'KFC'],[/old wild west/i,'Old Wild West'],[/roadhouse/i,'Roadhouse'],[/autogrill/i,'Autogrill'],
+      [/starbucks/i,'Starbucks'],[/\beni(station)?\b/i,'Eni'],[/\bq8\b/i,'Q8'],[/tamoil/i,'Tamoil'],[/\besso\b/i,'Esso'],[/\bagip\b/i,'Agip'],[/tigot/i,'Tigotà'],
+      [/acqua ?(&|e) ?sapone/i,'Acqua & Sapone'],[/sephora/i,'Sephora'],[/douglas/i,'Douglas'],[/\bkiko\b/i,'Kiko'],[/feltrinelli/i,'Feltrinelli'],
+      [/mondadori/i,'Mondadori'],[/amazon/i,'Amazon'],[/zalando/i,'Zalando'],[/shein/i,'Shein'],[/temu\b/i,'Temu'],[/ryanair/i,'Ryanair'],[/trenitalia/i,'Trenitalia'],
+      [/\bitalo\b/i,'Italo'],[/\buber\b/i,'Uber'],[/netflix/i,'Netflix'],[/spotify/i,'Spotify'],[/steam\b/i,'Steam'],[/playstation/i,'PlayStation'],
+      [/nintendo/i,'Nintendo']];
+    const APPS = [[/just ?eat/i,'Just Eat'],[/glovo/i,'Glovo'],[/deliveroo/i,'Deliveroo'],[/uber ?eats/i,'Uber Eats'],[/paypal/i,'PayPal'],[/satispay/i,'Satispay']];
+    const GENERIC = /\b(farmacia|parafarmacia|tabacch\w*|bar|caff[eè]\w*|pizzeria|ristorante|trattoria|osteria|pasticceria|gelateria|panificio|forno|macelleria|supermercato|market|minimarket|alimentari|ferramenta|edicola|profumeria|ottica|libreria|pub|bistrot|sushi|kebab|rosticceria|friggitoria|enoteca|norcineria|pescheria|fruttivendolo|lavanderia|parrucchier\w*|barbier\w*|distributore|stazione di servizio)\b/i;
+    // righe da non usare mai come nome: indirizzi, dati fiscali, testi delle app, righe degli articoli
+    const bad = /documento|commerciale|vendita|prestazione|scontrino|fattura|ricevuta|p\.?\s?iva|partita|c\.?\s?f\.?\b|codice|\bcod\b|\brif\b|tel\b|telefono|www\.|http|@|^(via|viale|v\.le|piazza|p\.za|p\.zza|piazzale|corso|c\.so|largo|vicolo|strada|loc\.|localit)\b|cassa|operatore|^\d|euro\b|\beur\b|totale|subtotale|descrizione|matricola|grazie|benvenut|^n\.|\bcap\b|pagament|pagato|pagare|importo|oggi|ieri|domani|transazion|dettagli|indietro|apple pay|google pay|wallet|completat|^ore\b|ordin[eia]|consegn|riepilogo|conferm|ricevut|arriv|traccia|stato\b|approvat|\bil tuo\b|\bla tua\b|\bi tuoi\b|aiuto|chiudi|annulla|fatto\b|mancia|spedizion|articol|prodott|quantit|prezzo|\biva\b|sconto|carta\b|visa|mastercard|maestro|bancomat|contactless|cliente|tessera|punti\b|saldo|orario|aperto|chiuso|\bmenu\b|profilo|account|notifich|cerca\b|inviat|ristorante ha|valuta|recensione|hai (inviato|pagato|ricevuto)|resto\b|contant|coperto\b|moviment|estratto conto|storico|elenco|\blista\b|prenotazion/i;
+    const BANK = /\b(fineco|hype|revolut|n26|postepay|poste ?italiane|bancoposta|intesa|unicredit|bnl|bper|mps|monte dei paschi|credem|mediolanum|widiba|isybank|buddybank|bbva|ing\b|webank|banca|bank|amex|american express|nexi|satispay|carta)\b/i;
+    const VOW = /[aeiouàèéìòùy]/i;
+    const goodWord = w => { const x = w.replace(/[^\p{L}]/gu, ''); if(x.length < 2) return false; if(x.length >= 3 && !VOW.test(x)) return false; if(/[bcdfghjklmnpqrstvwxz]{4,}/i.test(x)) return false; if(/\p{Ll}\p{Lu}/u.test(x.slice(1)) && !/^(mc|de|di|la|le|o)\p{Lu}/iu.test(x)) return false; if(/(.)\1\1/i.test(x)) return false; return true; };
+    const quality = l => { const ws = l.split(/\s+/).filter(w => (w.match(/\p{L}/gu) || []).length >= 2); if(!ws.length) return 0; return ws.filter(goodWord).length / ws.length; };
+    const isItem = l => /\d[.,]\s?\d{2}\b|\b\d+\s?%|^\s*\d+\s?[x×]\s|\s[x×]\s?\d|\d\s?(pz|kg|gr?|ml|cl|l)\b|€/i.test(l);
+    const clean = l => l.replace(/^[^\p{L}\d]+/u, '').trim();
+    const head = lines.slice(0, 15);
+    const findIn = (list, ls) => { for(const l of ls) for(const [re, n] of list) if(re.test(l) && !/www\.|http|@/.test(l)) return n; return ''; };
+    const chain = findIn(CHAINS, lines.slice(0, 25));
+    const app = findIn(APPS, head);
+    // schermate di pagamento (Wallet, banca): il negozio è la riga subito sopra l'importo scritto da solo
+    const amtLine = head.findIndex(l => /^[-−]?\s*[€$]?\s*\d{1,3}(?:[.\s]\d{3})*[.,]\d{2}\s*(?:€|eur)?$/i.test(l.trim()));
+    const aboveAmt = amtLine > 0 ? clean(head[amtLine - 1]) : '';
+    const aboveApp = aboveAmt ? findIn(APPS, [aboveAmt]) : '';
+    let best = -99, bestL = '';
     const allL = (text.match(/\p{L}/gu) || []).length, caps = allL ? (text.match(/\p{Lu}/gu) || []).length / allL > .5 : false;   // scontrino stampato (tutto maiuscolo) o schermata
-    lines.slice(0, 10).forEach((l, i) => {
-      const L = (l.match(/\p{L}/gu) || []).length;
-      if(L < 3 || bad.test(l.replace(/^[^\p{L}\d]+/u, '')) || /^\d{1,2}[:.]\d{2}/.test(l)) return;
+    head.forEach((raw, i) => {
+      const l = clean(raw), L = (l.match(/\p{L}/gu) || []).length;
+      if(L < 3 || L > 45 || bad.test(l) || isItem(l) || /^\d{1,2}[:.]\d{2}/.test(l) || /\d{1,3}\s?%|\b[345]G\b|\bLTE\b/.test(l)) return;
+      if(APPS.some(([re]) => re.test(l)) || BANK.test(l) || S.cards.some(c => { const k = String(c.name || '').toLowerCase().replace(/[^\p{L}\d ]/gu, '').trim(); return k.length >= 3 && l.toLowerCase().includes(k); })) return;   // la banca o la carta non sono il negozio
+      const q = quality(l); if(q < .6) return;
       const words = l.split(/\s+/).filter(Boolean), up = (l.match(/\p{Lu}/gu) || []).length / L;
-      let sc = -i * .3;
-      if(BR.test(l)) sc += 6;
+      let sc = q * 2 - i * .3;
+      if(GENERIC.test(l)) sc += 4;
       if(/\b(s\.?\s?r\.?\s?l|s\.?p\.?a|s\.?n\.?c|s\.?a\.?s)\b/i.test(l)) sc += 5;
-      if(caps) sc += up > .7 ? 3 : up < .3 ? -2 : 0;
+      if(caps) sc += up > .7 ? 2 : up < .3 ? -2 : 0;
+      else if(/^\p{Lu}/u.test(l) && words.length <= 5) sc += 1.5;
+      if(words.length > 6) sc -= 2;
+      if(l === aboveAmt) sc += 3;
+      if(/\d/.test(l)) sc -= 1.5;
       if(words.filter(w => w.replace(/[^\p{L}]/gu, '').length <= 2).length / words.length > .4) sc -= 3;
-      if(/\p{L}\d|\d\p{L}/u.test(l) && !BR.test(l)) sc -= 2;
-      if(L / l.replace(/\s/g, '').length < .6) sc -= 2;
-      if(sc > best){ best = sc; name = l; }
+      if(sc > best){ best = sc; bestL = l; }
     });
+    // ordine di preferenza: catena conosciuta, poi il negozio scritto sullo scontrino o il ristorante dell'app, poi l'app (Just Eat, PayPal…)
+    if(chain) name = chain;
+    else if(aboveApp) name = aboveApp;
+    else if(bestL && (best >= 2 || (!app && best >= 1.2))) name = bestL;
+    else name = app;
   }
-  name = name.replace(/[^\p{L}\p{N}&'’ .+-]/gu, '').replace(/\b(s\.?\s?r\.?\s?l\.?s?|s\.?n\.?c\.?|s\.?a\.?s\.?|s\.?p\.?a\.?|unipersonale)(?=[\s.,]|$)/gi, '').replace(/\s+/g, ' ').replace(/[\s.,-]+$/, '').replace(/^[\s.,-]+/, '').trim();
-  name = String(name).toLowerCase().replace(/(^|[\s'’.-])(\p{L})/gu, (m, a, c) => a + c.toUpperCase()).replace(/icloud/gi, 'iCloud').slice(0, 40);
+  const keep = /^(McDonald's|IKEA|OVS|OBI|KFC|MD|Q8|MediaWorld|PayPal|PlayStation|Uber Eats|Just Eat|Acqua & Sapone|Leroy Merlin|Old Wild West|Burger King|Tigotà)$/.test(name);
+  if(!keep){
+    name = name.replace(/[^\p{L}\p{N}&'’ .+-]/gu, '').replace(/\b(s\.?\s?r\.?\s?l\.?s?|s\.?n\.?c\.?|s\.?a\.?s\.?|s\.?p\.?a\.?|unipersonale)(?=[\s.,]|$)/gi, '').replace(/\s+/g, ' ').replace(/[\s.,-]+$/, '').replace(/^[\s.,-]+/, '').trim();
+    name = name.replace(/^(.{3,}?)\s+di\s+\p{L}+\s+\p{L}+$/iu, (m, a) => /\b(bar|caff[eè]\w*|tabacch\w*|pizzeria|ristorante|trattoria|osteria|pasticceria|gelateria|panificio|forno|macelleria|alimentari|farmacia|edicola|pub)\b/i.test(a) ? a : m);   // «Bar Sport di Rossi Mario» → «Bar Sport»
+    name = String(name).toLowerCase().replace(/(^|[\s.-])(\p{L})/gu, (m, a, c) => a + c.toUpperCase()).replace(/(['’])(\p{L}{3,})/gu, (m, a, w) => a + w[0].toUpperCase() + w.slice(1)).replace(/icloud/gi, 'iCloud').slice(0, 40);
+  }
   // ---- luogo
   let place = '';
   const ai = lines.findIndex(l => /^(via|viale|v\.le|piazza|p\.za|p\.zza|piazzale|corso|c\.so|largo|vicolo|strada|loc\.|localit|contrada|lungotevere)\b/i.test(l.replace(/^[^\p{L}]+/u, '')));
@@ -258,8 +300,8 @@ async function readReceipt(file){
   }
   setTimeout(() => {
     quickForm({ amount: r.amount ? r.amount.toFixed(2).replace('.', ',') : '', date: r.date || todayStr(), time: r.time, name: r.name, place: r.place, cardId: r.cardId, cat: r.cat, scanned: r });
-    const miss = [!r.amount && 'importo', !r.date && 'data'].filter(Boolean);
-    toast(miss.length ? `🧾 Letto! Non ho trovato: ${miss.join(' e ')}. Completa tu e premi Salva` : '🧾 Letto! Controlla e premi Salva', 3200);
+    const miss = [!r.amount && 'importo', !r.date && 'data', !r.name && 'negozio'].filter(Boolean);
+    toast(miss.length ? `🧾 Letto! Non ho trovato: ${miss.length > 1 ? miss.slice(0, -1).join(', ') + ' e ' + miss[miss.length - 1] : miss[0]}. Completa tu e premi Salva` : '🧾 Letto! Controlla e premi Salva', 3200);
   }, 350);
 }
 
