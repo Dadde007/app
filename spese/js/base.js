@@ -268,9 +268,15 @@ function vvFix(){
 }
 if(window.visualViewport){ visualViewport.addEventListener('resize', vvFix); visualViewport.addEventListener('scroll', vvFix); }
 function openModal(html){
+  // finestra aperta dalle impostazioni: con la ✕ si torna lì (ricordo la pagina da cui venivi)
+  // (anche se le impostazioni sono appena state chiuse dal codice per aprire questa finestra)
+  const pm = document.getElementById('modal'), recent = !pm && SET_LEFT && Date.now() - SET_LEFT.t < 1500 ? SET_LEFT.p : null;
+  const fromSet = /id="set-body"/.test(html) ? null : !pm ? recent : pm.querySelector('#set-body') ? (typeof SET !== 'undefined' && SET.page || '') : pm.dataset.fromSet;
+  SET_LEFT = null;
   document.querySelectorAll('.modal-bg').forEach(m => m.remove());
   const bg = document.createElement('div'); bg.className = 'modal-bg'; bg.id = 'modal';
-  bg.innerHTML = `<div class="modal" role="dialog" aria-modal="true"><div class="modal-top"><i class="grab"></i><button class="msave" hidden aria-label="Salva">✓ Salva</button><button class="mclose" data-act="close-modal" aria-label="Chiudi">✕</button></div>${html}</div>`;
+  bg.innerHTML = `<div class="modal" role="dialog" aria-modal="true"><div class="modal-top"><i class="grab"></i><button class="msave" hidden aria-label="Salva">✓ Salva</button><button class="mclose" data-act="modal-x" aria-label="Chiudi">✕</button></div>${html}</div>`;
+  if(fromSet != null) bg.dataset.fromSet = fromSet;
   bg.addEventListener('click', e => { if(e.target === bg) dismissModal(); });
   // trascina giù la barra in alto per chiudere
   const top = bg.querySelector('.modal-top'), md = bg.querySelector('.modal'); let y0 = null, dy = 0;
@@ -289,7 +295,21 @@ document.addEventListener('click', e => {
   const b = e.target.closest('.msave'); if(!b) return;
   const t = saveBtnOf(b.closest('.modal')); if(t) t.click();
 });
-function closeModal(){ document.querySelectorAll('.modal-bg').forEach(m => m.remove()); syncLock(); }
+// la ✕ in alto: in una pagina delle impostazioni torna al menu delle impostazioni,
+// in una finestra aperta dalle impostazioni torna alle impostazioni; altrimenti chiude
+function modalX(){
+  const m = $('#modal'); if(!m) return;
+  if(m.querySelector('#set-body') && typeof SET !== 'undefined' && SET.page){ setPage(''); return; }
+  const back = m.dataset.fromSet;
+  if(back != null && !m.dataset.cf){ dismissModal(); setTimeout(() => { if(!$('#modal')) openSettings(back); }, 240); return; }
+  dismissModal();
+}
+var SET_LEFT = null;   // impostazioni (o una finestra aperta da lì) chiuse dal codice per aprirne un'altra subito dopo
+function closeModal(){
+  const m = document.getElementById('modal');
+  if(m) SET_LEFT = m.querySelector('#set-body') ? { p: typeof SET !== 'undefined' && SET.page || '', t: Date.now() } : m.dataset.fromSet != null && !m.dataset.cf ? { p: m.dataset.fromSet, t: Date.now() } : null;
+  document.querySelectorAll('.modal-bg').forEach(m => m.remove()); syncLock();
+}
 function dismissModal(){
   // chiusura con animazione (quando la chiudi tu)
   const m = $('#modal'); if(!m) return;
@@ -1194,7 +1214,9 @@ document.addEventListener('click', e => {
     case 'ai': openAI(); break;
     case 'ai-close': dismissModal(); break;
     case 'ai-clear': aiClearAsk(); break;
+    case 'ai-menu': aiMenu(); break;
     case 'close-modal': dismissModal(); break;
+    case 'modal-x': modalX(); break;
     case 'go-month': viewMonth = D.m; ANIM = 'u'; render(); window.scrollTo({ top: 0, behavior: 'smooth' }); break;
     case 'privacy': S.privacy = !S.privacy; save(); document.body.classList.remove('privfx'); void document.body.offsetWidth; document.body.classList.add('privfx'); setTimeout(() => render(), 180); setTimeout(() => document.body.classList.remove('privfx'), 600); toast(S.privacy ? '🙈 Importi nascosti' : '👁️ Importi visibili', 1600); break;
     case 'why-year': whyYear(); break;
