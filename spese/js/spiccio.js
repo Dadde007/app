@@ -340,7 +340,7 @@ function openAI(){
 // il saluto: la prima volta (o dopo aver pulito la chat) mi presento; gli altri giorni «rieccoci» e il budget di oggi
 function aiHello(back){
   const h = new Date().getHours(), td = new Date();
-  aiSay(`${h < 12 ? 'Buongiorno' : h < 18 ? 'Ciao' : 'Buonasera'} ${esc(curProf().name)}! 👋 ${back ? 'Rieccoci.' : 'Sono <b>Spiccio</b>: guardo le spese che segni e ti aiuto a gestire i soldi.'}${isBday() ? '<div style="margin-top:6px">🎂 <b>Tanti auguri!</b> Oggi è il tuo compleanno 🥳</div>' : ''}<div class="xs mut" style="margin-top:4px">📅 Oggi è ${WDL[td.getDay()]} ${td.getDate()} ${MESI[td.getMonth()].toLowerCase()}.${back ? '' : ' Puoi chiedermi anche per i prossimi giorni, tipo <i>«venerdì posso spendere 30?»</i>. La chat resta salvata sul telefono: per ricominciare da capo tocca 🧹 in alto.'}</div>`, 550);
+  aiSay(`${h < 12 ? 'Buongiorno' : h < 18 ? 'Ciao' : 'Buonasera'} ${esc(curProf().name)}! 👋 ${back ? 'Rieccoci.' : 'Sono <b>Spiccio</b>: guardo le spese che segni e ti aiuto a gestire i soldi.'}${isBday() ? '<div style="margin-top:6px">🎂 <b>Tanti auguri!</b> Oggi è il tuo compleanno 🥳</div>' : ''}${typeof isNewYearDay === 'function' && isNewYearDay() ? `<div style="margin-top:6px">🎆 <b>Buon ${td.getFullYear()}!</b> Che sia un anno pieno di soddisfazioni (e di risparmi 😉)</div>` : ''}<div class="xs mut" style="margin-top:4px">📅 Oggi è ${WDL[td.getDay()]} ${td.getDate()} ${MESI[td.getMonth()].toLowerCase()}.${back ? '' : ' Puoi chiedermi anche per i prossimi giorni, tipo <i>«venerdì posso spendere 30?»</i>. La chat resta salvata sul telefono: per ricominciare da capo tocca 🧹 in alto.'}</div>`, 550);
   aiToday();
 }
 function aiRun(k, v, n){
