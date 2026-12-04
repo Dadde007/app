@@ -4,10 +4,12 @@ const dueKey = (it, d) => it.id + '|' + dStr(d);
 const dueDone = (it, d) => !!(S.duePaid && S.duePaid[dueKey(it, d)]);
 /* ---------- ⚡ movimenti automatici: scattano il giorno stabilito alle 11, poi quando apri l'app ti chiedo se sono giusti ---------- */
 const AUTO_H = 11;
-const dueTime = d => { const t = todayStr(); return d < t || (d === t && new Date().getHours() >= AUTO_H); };
+// a che ora scatta una spesa fissa automatica (la sceglie l'utente; se non la sceglie, alle 11:00)
+const autoAt = it => /^([01]\d|2[0-3]):[0-5]\d$/.test(it && it.autoAt || '') ? it.autoAt : pad(AUTO_H) + ':00';
+const dueTime = (d, at) => { const t = todayStr(); if(d !== t) return d < t; const [h, m] = (at || pad(AUTO_H) + ':00').split(':').map(Number), n = new Date(); return n.getHours() * 60 + n.getMinutes() >= h * 60 + m; };
 const autoNo = k => !!(S.autoAns && S.autoAns[k] === 'no');
 // una spesa fissa scende dal conto in automatico (dal giorno dell'addebito alle 11, se non hai detto «No») oppure solo quando la spunti
-function fixHits(it, d){ const k = it.id + '|' + d, paid = !!(S.duePaid && S.duePaid[k]); return it.manual ? paid : (paid || dueTime(d)) && !autoNo(k); }
+function fixHits(it, d){ const k = it.id + '|' + d, paid = !!(S.duePaid && S.duePaid[k]); return it.manual ? paid : (paid || dueTime(d, autoAt(it))) && !autoNo(k); }
 // i giorni di addebito di una voce fissa tra due date (comprese)
 function fixDates(it, from, to){
   const out = [];
@@ -21,7 +23,7 @@ const AUTO_SRC = [() => {  // spese fisse automatiche già scattate e non ancora
   const out = [], from = S.autoFrom || todayStr(), to = todayStr();
   for(const it of S.items){
     if(isExtra(it) || it.manual || it.active === false) continue;
-    for(const o of fixDates(it, from, to)){ const k = it.id + '|' + o.d; if(dueTime(o.d) && !(S.autoAns && S.autoAns[k]) && !(S.duePaid && S.duePaid[k])) out.push({ k, d: o.d, v: -o.v, name: it.name, e: cat(it.cat)[1], acc: accKeyOf(it) || 'bank' }); }
+    for(const o of fixDates(it, from, to)){ const k = it.id + '|' + o.d; if(dueTime(o.d, autoAt(it)) && !(S.autoAns && S.autoAns[k]) && !(S.duePaid && S.duePaid[k])) out.push({ k, d: o.d, v: -o.v, name: it.name, e: cat(it.cat)[1], acc: accKeyOf(it) || 'bank' }); }
   }
   return out;
 }];
