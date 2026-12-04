@@ -86,24 +86,25 @@ function budgetInfo(){
   const inToday = it => { if(!fromC) return true; const r = refOf(it); if(!r || r.date < today) return true; return !!(r.date === today && r.at && createdAt(it) > r.at); };
   const spentToday = S.items.filter(it => isExtra(it) && it.active !== false && it.date === today && myAmt(it) < BIG && !it.debt && !(it.noAcc && fromC) && !(fromC && it.payDate && payD(it) > today) && inToday(it)).reduce((s,it) => s + myAmt(it), 0);
   if(ns && !MN) return { base: 0, days: 30, untilTxt: '', how: 'vuoto', up: 0, spentToday, perDay: 0, left: 0 };
-  let base, days, untilTxt, how, up = 0;
+  let base, days, untilTxt, how, up = 0, zeroTxt;   // zeroTxt: cosa succede se spendi tutta la quota ogni giorno
   if(useConto){
     days = Math.max(1, Math.round((pay - t) / DAY));
     up = upcomingCharges(days - 1).filter(u => u.i >= 1 || !fixHits(u.it, dStr(u.d))).reduce((s,u) => s + u.v, 0);  // metto da parte anche quelle di oggi non ancora scalate
     base = est - up; how = 'conto'; untilTxt = `fino al${incType() === 'pag' ? 'la paghetta' : 'lo stipendio'} ${delD(pay)}`;
+    zeroTxt = `il giorno dell${incType() === 'pag' ? 'a paghetta' : 'o stipendio'} (${dLabel(pay)}) arrivi a 0 € sul conto, senza andare in negativo`;
   } else if(useSoldi){
     // niente stipendio: i soldi che hai, tolte le fisse dei prossimi 30 giorni, divisi per 30 giorni
     days = 30;
     up = upcomingCharges(29).filter(u => u.i >= 1 || !fixHits(u.it, dStr(u.d))).reduce((s,u) => s + u.v, 0);
-    base = est - up; how = 'soldi'; untilTxt = 'per farli durare un mese';
+    base = est - up; how = 'soldi'; untilTxt = 'per farli durare un mese'; zeroTxt = 'tra 30 giorni arrivi a 0 €, senza andare in negativo';
   } else {
     const last = new Date(t.getFullYear(), t.getMonth() + 1, 0);
     days = last.getDate() - t.getDate() + 1;
-    base = incomeIn(cur) - fixedIn(cur) - extraIn(cur) - goalInfo().perMonth; how = 'mese'; untilTxt = `fino ${alD(last)}`;
+    base = incomeIn(cur) - fixedIn(cur) - extraIn(cur) - goalInfo().perMonth; how = 'mese'; untilTxt = `fino ${alD(last)}`; zeroTxt = `a fine mese (${dLabel(last)}) hai usato tutto quello che ti entra, senza andare in negativo`;
   }
   const debt = debtTot(); base -= debt;   // i soldi da ridare a qualcuno non sono soldi tuoi
   const perDay = (base + spentToday) / days;   // la quota di oggi, prima di quello che hai già speso oggi
-  return { base, days, untilTxt, how, up, spentToday, perDay, left: perDay - spentToday, debt };
+  return { base, days, untilTxt, how, up, spentToday, perDay, left: perDay - spentToday, debt, zeroTxt };
 }
 const mood = B => B.how === 'vuoto' ? 'ok' : B.base < 0 ? 'bad' : (B.left < 0 || B.perDay < 5) ? 'warn' : 'ok';
 function habits(){
@@ -131,7 +132,7 @@ function aiBanner(){
     <span class="mut" style="font-size:24px">›</span></button>`;
   const txt = m === 'bad' ? 'Stai spendendo troppo' : m === 'warn' ? (B.left < 0 ? 'Oggi hai già sforato' : 'Budget stretto') : 'Va bene così';
   return `<button class="ai-banner ${m}" data-act="ai"><div class="orb sm"><div class="eyes"><i></i><i></i></div></div>
-    <div class="grow"><div class="xs mut">🤖 Spiccio · ${txt}</div><b style="font-size:17px">${B.left < 0 ? `Oggi hai sforato di <span style="color:var(--red)">${eur(-B.left)}</span>` : `Oggi puoi spendere <span style="color:var(--a1)">${eur(B.left)}</span>`}</b><div class="xs mut">${eur(Math.max(0, B.perDay))} al giorno ${B.untilTxt}</div></div>
+    <div class="grow"><div class="xs mut">🤖 Spiccio · ${txt}</div><b style="font-size:17px">${B.left < 0 ? `Oggi hai sforato di <span style="color:var(--red)">${eur(-B.left)}</span>` : `Oggi puoi spendere <span style="color:var(--a1)">${eur(B.left)}</span>`}</b><div class="xs mut" style="line-height:1.4;margin-top:2px">${B.base < 0 ? `Sei sotto di ${eur(-B.base)} ${B.untilTxt}: per qualche giorno spendi solo l'indispensabile.` : `Hai <b style="color:var(--txt)">${eur(B.perDay)} al giorno</b>: se li spendi tutti ogni giorno, ${B.zeroTxt}.${B.spentToday ? ` Oggi ne hai già spesi ${eur(B.spentToday)}.` : ''}`}</div></div>
     <span class="mut" style="font-size:24px">›</span></button>`;
 }
 const whenTxt = (i, d) => i < 0 ? `<span class="pill off">da pagare dal ${d.getDate()}</span>` : i === 0 ? '<span class="pill soon">oggi</span>' : i === 1 ? '<span class="pill soon">domani</span>' : `tra ${i} giorni · ${WD[d.getDay()]} ${d.getDate()}`;
@@ -512,8 +513,8 @@ function aiToday(){
   const tip = m === 'bad' && B.how === 'soldi' ? `Le spese fisse dei prossimi 30 giorni superano i soldi che hai di <b>${eur(-B.base)}</b>. Per qualche giorno spendi solo l'indispensabile.`
     : m === 'bad' ? `Sei sotto di <b>${eur(-B.base)}</b> ${B.untilTxt}${B.how === 'mese' && G.perMonth ? ', contando anche i soldi per gli obiettivi' : ''}. Per qualche giorno spendi solo l'indispensabile.`
     : B.left < 0 ? `Oggi hai superato la quota di <b>${eur(-B.left)}</b>. Niente drammi: domani la quota sarà un po' più bassa.`
-    : m === 'warn' ? `Il budget è stretto: meglio evitare spese non necessarie ${B.untilTxt}.`
-    : 'Stai andando bene. Quello che non spendi oggi te lo ritrovi domani. 😉';
+    : m === 'warn' ? `Il budget è stretto: meglio evitare spese non necessarie ${B.untilTxt}. Se ogni giorno spendi ${eur(B.perDay)}, ${B.zeroTxt}.`
+    : `Stai andando bene. Se ogni giorno spendi ${eur(B.perDay)}, ${B.zeroTxt}. Quello che non spendi oggi te lo ritrovi domani. 😉`;
   aiSay(`${stamp}<div class="sm mut">${B.left < 0 ? 'Oggi hai sforato di' : 'Oggi puoi spendere ancora'}</div><div class="big" data-cnt="${Math.abs(B.left)}" style="${B.left < 0 ? 'background:none;color:var(--red)' : ''}">${eur(Math.abs(B.left))}</div>
     ${ln('Al giorno ' + B.untilTxt, eur(Math.max(0, B.perDay)))}
     ${B.spentToday ? ln('Oggi hai già speso', eur(B.spentToday)) : ''}
