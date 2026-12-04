@@ -2,6 +2,9 @@
 // OGNI nuova versione dell'app: aggiungi qui in cima un elemento con v più alto (senza, la finestra «Resto si è aggiornato» non compare)
 // e aggiorna anche il tutorial (TOUR_T qui sotto): vale sia per il tutorial scelto in ⚙️ sia per il giro proposto al primo avvio
 const NEWS = [
+  { v: 25, items: [
+    ['📊', 'Il riepilogo del tuo anno', 'A Capodanno, dopo gli auguri, Spiccio ti chiede se vuoi rivedere com\'è andato il tuo anno. Si apre una pagina alla volta, come le «storie» (tocca per andare avanti): entrate e uscite, mese per mese con il più caro e il più tranquillo, le categorie, i posti dove vai più spesso, le spese fisse, i tuoi obiettivi, qualche curiosità e un consiglio per l\'anno nuovo. Conta solo i mesi in cui hai segnato le spese.'],
+    ['⚙️', 'Rivedilo quando vuoi', 'In ⚙️ → «📊 Il riepilogo del tuo anno» lo riapri quando ti va, anche per l\'anno in corso (fino a oggi). Con i numeri che salgono, la musichetta e i coriandoli alla fine.'] ]},
   { v: 24, items: [
     ['🎆', 'Auguri di buon anno', 'A Capodanno Spiccio ti fa gli auguri: conto alla rovescia, fuochi d\'artificio con i suoni, quello che hai fatto nell\'anno appena finito, una battuta e un consiglio sui soldi (ogni anno diversi). Se l\'1 gennaio non apri l\'app, te li fa nei giorni dopo.'],
     ['🎂', 'Compleanno con i suoni', 'La sorpresa del compleanno ora ha anche la canzoncina «Tanti auguri», le trombette e i botti dei coriandoli. In ⚙️ → «Compleanno e Capodanno» puoi spegnere i suoni e provare le due sorprese con «👀 Prova».'] ]},
@@ -213,7 +216,7 @@ const TOUR_T = [
     { big: '🤖', t: 'Importa dalla tua IA', x: 'Hai già parlato dei tuoi soldi con ChatGPT, Claude, Gemini, DeepSeek o un\'altra IA? In ⚙️ → «🤖 Importa dalla tua IA» copi un messaggio già pronto, lo mandi alla tua IA e incolli qui la sua risposta (o scegli il file che ti dà). Funziona solo se l\'IA sa già qualcosa dei tuoi soldi: il tasto «❓ Come funziona e chi lo può usare» ti spiega tutto. Ti mostro un riepilogo e scegli: <b>conto nuovo</b> oppure <b>conto attuale</b>, aggiungendo solo quello che manca o con la spunta «Cancella tutto e ricomincia da zero». Subito dopo puoi ancora annullare.' },
     { big: '🔄', t: 'Ricevere gli aggiornamenti', x: 'Quando hai finito, chiudi Resto del tutto, anche dalle app aperte in background. Così, se ci saranno aggiornamenti, li riceverai alla prossima apertura e te li mostrerò nella finestra ⚠️ ATTENZIONE.' },
     { sel: '#app .gear', top: 1, t: 'Lo stile dell\'app', x: 'In ⚙️ Impostazioni → «Stile dell\'app» scegli come vuoi Resto: Amichevole, Professionale, Essenziale o Vivace.' },
-    { big: '🎂', t: 'Compleanno e Capodanno', x: 'In ⚙️ Impostazioni scrivi la data del tuo compleanno: quel giorno Spiccio ti fa gli auguri con una sorpresa, con canzoncina e trombette. A Capodanno ti fa gli auguri di buon anno con i fuochi d\'artificio, una battuta e un consiglio sui soldi. I suoni li spegni in ⚙️ → Compleanno e Capodanno.' }]},
+    { big: '🎂', t: 'Compleanno e Capodanno', x: 'In ⚙️ Impostazioni scrivi la data del tuo compleanno: quel giorno Spiccio ti fa gli auguri con una sorpresa, con canzoncina e trombette. A Capodanno ti fa gli auguri di buon anno con i fuochi d\'artificio, una battuta e un consiglio sui soldi, e poi ti propone il riepilogo del tuo anno (lo rivedi quando vuoi in ⚙️ → «📊 Il riepilogo del tuo anno»). I suoni li spegni in ⚙️ → Compleanno e Capodanno.' }]},
 ];
 const TP_SEL = new Set(TOUR_T.map(tp => tp.id));
 let TOUR = null;
