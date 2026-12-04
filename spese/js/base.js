@@ -238,8 +238,8 @@ function fixLine(it, M){
   const tr = moneyTracked() && !!accKeyOf(it);
   if(d <= T && fixHits(it, d)) return `<span class="xs" style="color:var(--a1)">✅ pagata il ${dMon(d)}${!moneyTracked() ? '' : !accKeyOf(it) ? ' · non tolta dal conto (interruttore spento)' : balIncl(it, d) ? ' · già dentro il saldo che hai scritto' : ' · tolta dal conto'}</span>`;
   if(d < T) return `<span class="xs" style="color:var(--warn)">⚠️ da pagare dal ${dMon(d)} · ${it.manual ? 'quando la paghi tocca ✓ in «In arrivo»' : 'avevi detto che non è scesa'}</span>`;
-  if(d === T) return `<span class="xs" style="color:var(--warn)">🕑 oggi · ${it.manual ? 'quando la paghi tocca ✓ in «In arrivo»' : tr ? 'alle ore 11:00 la tolgo dal conto' : 'alle ore 11:00 la segno come pagata'}</span>`;
-  return `<span class="xs mut">⏳ ${it.manual ? 'da pagare il ' + dMon(d) + ' (con la spunta)' : tr ? 'la tolgo dal conto il ' + dMon(d) + ' alle ore 11:00' : 'da pagare il ' + dMon(d)}</span>`;
+  if(d === T) return `<span class="xs" style="color:var(--warn)">🕑 oggi · ${it.manual ? 'quando la paghi tocca ✓ in «In arrivo»' : tr ? `alle ore ${autoAt(it)} la tolgo dal conto` : `alle ore ${autoAt(it)} la segno come pagata`}</span>`;
+  return `<span class="xs mut">⏳ ${it.manual ? 'da pagare il ' + dMon(d) + ' (con la spunta)' : tr ? 'la tolgo dal conto il ' + dMon(d) + ' alle ore ' + autoAt(it) : 'da pagare il ' + dMon(d)}</span>`;
 }
 // 📒 nella spesa fissa: mese per mese, quando è scesa (o scenderà) e quanto
 function payHist(it){
@@ -429,6 +429,12 @@ function vCards(){
 }
 
 /* ---------- form ---------- */
+const autoSub = (on, at) => on ? `Il giorno dell'addebito, alle <b>${at}</b>, la tolgo da sola dal conto. Quando apri l'app ti chiedo se è giusto.` : 'La tolgo solo quando metti la spunta ✓ in «In arrivo». Comodo per gli abbonamenti che potresti disdire.';
+document.addEventListener('change', e => {   // interruttore e orario di «Scala in automatico»
+  if(e.target.id !== 'f-auto' && e.target.id !== 'f-at') return;
+  const on = $('#f-auto').checked, at = /^\d{2}:\d{2}$/.test($('#f-at').value) ? $('#f-at').value : '11:00';
+  $('#f-at-box').hidden = !on; $('#f-auto-sub').innerHTML = autoSub(on, at);
+});
 function itemForm(id, preset){
   if(id){ const f0 = S.items.find(x => x.id === id); if(f0 && f0.fuel) return fuelForm(id); }
   const it = id ? S.items.find(x => x.id === id) : Object.assign({ name:'', amount:'', freq:'mensile', cat:'streaming', cardId: defCardId(), day:'', start: ym(new Date()), months: 12, end:'', notes:'', active:true }, preset && preset.cat ? { cat: preset.cat, freq: preset.cat === 'bollette' ? 'bimestrale' : 'mensile' } : {}, preset && preset.it || {});
@@ -439,8 +445,11 @@ function itemForm(id, preset){
     <label>Nome</label><input id="f-name" value="${esc(it.name)}" placeholder="${it.cat === 'bollette' ? 'Es. Luce Enel, Gas, Acqua' : 'Es. Netflix, Iliad, rata iPhone'}">
     <div class="inline">
       <div><label>Importo (€)</label><input id="f-amount" inputmode="decimal" value="${esc(it.amount)}" placeholder="9,99"></div>
-      <div id="w-day" style="${it.freq === 'una' ? 'display:none' : ''}"><label>Giorno addebito</label><input id="f-day" inputmode="numeric" value="${esc(it.day)}" placeholder="1-31 (vuoto = il giorno 1)"></div>
-      <div id="w-auto" style="${it.freq === 'una' ? 'display:none' : ''}"><label class="row between" style="color:var(--txt);margin-top:14px;gap:12px"><span>⚡ Scala in automatico<small class="xs mut" style="display:block;font-weight:400;margin-top:2px;line-height:1.35">Il giorno dell'addebito, alle ore 11:00, la tolgo da sola dal conto e quando apri l'app ti chiedo se è giusto. Spento: la tolgo solo quando metti la spunta in «In arrivo» (comodo per gli abbonamenti che potresti disdire).</small></span><input type="checkbox" id="f-auto" ${it.manual ? '' : 'checked'} style="width:24px;height:24px;flex-shrink:0;-webkit-appearance:checkbox;appearance:auto;accent-color:var(--a1)"></label></div>
+      <div id="w-day" style="${it.freq === 'una' ? 'display:none' : ''}"><label>Giorno addebito</label><input id="f-day" inputmode="numeric" value="${esc(it.day)}" placeholder="1-31 (vuoto = 1)"></div>
+    </div>
+    <div id="w-auto" class="auto-card" style="${it.freq === 'una' ? 'display:none' : ''}">
+      <label class="auto-head"><span class="auto-ico">⚡</span><span class="grow"><b>Scala in automatico</b><span class="xs mut auto-sub" id="f-auto-sub">${autoSub(!it.manual, autoAt(it))}</span></span><input type="checkbox" id="f-auto" class="swc" ${it.manual ? '' : 'checked'}></label>
+      <div id="f-at-box" class="auto-time" ${it.manual ? 'hidden' : ''}><span class="grow"><b class="sm">🕑 A che ora</b><span class="xs mut" style="display:block;margin-top:2px">Se non lo cambi, alle 11:00</span></span><input id="f-at" type="time" value="${autoAt(it)}"></div>
     </div>
     <div id="w-una" style="${it.freq === 'una' ? '' : 'display:none'}">
       <div class="inline"><div><label>Data</label><input id="f-date" type="date" value="${esc(it.date || (it.start + '-' + pad(it.day || 1)))}"></div><div><label>Ora</label><input id="f-time" type="time" value="${esc(it.time || '')}"></div></div>
@@ -1232,7 +1241,7 @@ document.addEventListener('click', e => {
       const data = { name, amount, freq: $('#f-freq').value, cat: $('#f-cat').value, cardId: $('#f-card').value, day, start: $('#f-start').value || ym(new Date()), months: Math.max(1, parseInt($('#f-months').value) || 1), end: $('#f-end').value || '', notes: $('#f-notes').value.trim() };
       if(data.freq === 'una'){ const dt = $('#f-date').value || todayStr(); Object.assign(data, { date: dt, start: dt.slice(0,7), day: Number(dt.slice(8,10)), time: $('#f-time').value || '', place: $('#f-place').value.trim() }); }
       if($('#acct-sw')){ data.noAcc = accTogOff() || undefined; data.payDate = data.freq === 'una' ? pdtRead(data.date) : undefined; }
-      if(data.freq !== 'una' && $('#f-auto')) data.manual = !$('#f-auto').checked || undefined;
+      if(data.freq !== 'una' && $('#f-auto')){ data.manual = !$('#f-auto').checked || undefined; const at = ($('#f-at') || {}).value || ''; data.autoAt = /^([01]\d|2[0-3]):[0-5]\d$/.test(at) && at !== '11:00' ? at : undefined; }
       let ovMsg = '';
       if(D.id){ const it0 = S.items.find(x => x.id === D.id), ob = $('#ov-box');   // «Salva» in fondo salva anche il mese diverso o le rate insieme scritte nel riquadro
         if(it0 && ob && ob.style.display !== 'none' && data.freq === it0.freq){ const tmp = Object.assign(clone(it0), data); ovMsg = tmp.freq === 'rata' ? preSave(tmp, false, true) : ovSave(tmp, true); if(ovMsg === null) break; if(ovMsg) for(const k of ['ovr', 'ovd', 'pre']){ if(tmp[k]) data[k] = tmp[k]; else delete it0[k]; } } }
