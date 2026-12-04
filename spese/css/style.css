@@ -484,6 +484,28 @@ body.cdragging{-webkit-user-select:none;user-select:none}
 @keyframes bdBob{50%{translate:0 -8px}}
 @keyframes bdPop{from{transform:scale(0)}to{transform:scale(1)}}
 .bday h3{font-size:25px;margin-top:6px;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.ny{text-align:center;position:relative;overflow:hidden;padding-top:4px;min-height:420px}
+.ny-sky{position:absolute;inset:0;pointer-events:none;z-index:0}
+.fw{position:absolute;width:0;height:0;opacity:0;animation:fwShow 2.6s ease-out infinite}
+.fw b{position:absolute;left:-3px;top:-3px;width:6px;height:6px;border-radius:50%;background:var(--c);box-shadow:0 0 8px var(--c);transform:rotate(var(--a)) translateY(0);animation:inherit;animation-name:fwOut}
+@keyframes fwShow{0%{opacity:0}5%{opacity:1}70%{opacity:1}100%{opacity:0}}
+@keyframes fwOut{0%{transform:rotate(var(--a)) translateY(0) scale(1)}70%{transform:rotate(var(--a)) translateY(-58px) scale(.9)}100%{transform:rotate(var(--a)) translateY(-66px) scale(.2)}}
+.ny-count{position:relative;z-index:1;height:96px;margin-top:6px}
+.ny-count span,.ny-year{position:absolute;left:0;right:0;top:0;font-size:78px;font-weight:900;line-height:96px;opacity:0}
+.ny-count span{color:var(--txt);animation:nyNum .8s ease-out both}
+.ny-count span:nth-child(2){animation-delay:.8s}.ny-count span:nth-child(3){animation-delay:1.6s}
+@keyframes nyNum{0%{opacity:0;transform:scale(2.2)}25%{opacity:1;transform:scale(1)}80%{opacity:1;transform:scale(.9)}100%{opacity:0;transform:scale(.6)}}
+.ny-year{background:linear-gradient(135deg,#ffc94d,#19e3a1,#0bb5ff);-webkit-background-clip:text;background-clip:text;color:transparent;animation:nyYear .9s cubic-bezier(.2,1.6,.4,1) both 2.4s,nyGlow 2.4s ease-in-out infinite 3.3s;filter:drop-shadow(0 0 18px rgba(255,201,77,.35))}
+@keyframes nyYear{from{opacity:0;transform:scale(.2) rotate(-8deg)}to{opacity:1;transform:scale(1) rotate(0)}}
+@keyframes nyGlow{50%{transform:scale(1.06)}}
+.ny-body{position:relative;z-index:1;animation:nyIn .6s ease-out both 2.9s}
+@keyframes nyIn{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+.ny .bd-orb{width:76px;height:76px;margin-top:2px}.ny .bd-orb .orb{width:76px;height:76px}
+.ny h3{font-size:25px;margin-top:8px}
+.ny-recap{font-size:13.5px;line-height:1.5;margin-top:8px;color:var(--mut)}.ny-recap b{color:var(--txt)}
+.ny-box{display:flex;gap:10px;text-align:left;background:var(--card2);border:1px solid var(--line);border-radius:14px;padding:11px 13px;margin-top:10px;font-size:13.5px;line-height:1.45}
+.ny-box>span{font-size:22px;line-height:1.1}
+@media (prefers-reduced-motion:reduce){.fw,.fw b,.ny-count span{animation:none}.ny-year,.ny-body{animation-delay:0s}}
 .ibtn{position:relative;width:18px;height:18px;border-radius:50%;border:1px solid var(--line);background:var(--card2);color:var(--mut);font:italic 700 11px/1 Georgia,serif;display:inline-grid;place-items:center;padding:0;flex:none;vertical-align:-3px}
 .ibtn::after{content:"";position:absolute;inset:-11px}
 .mini{position:relative}.mini>.ibtn{position:absolute;top:10px;right:10px}.mini:has(>.ibtn) b{padding-right:20px}
