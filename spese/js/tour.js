@@ -2,6 +2,8 @@
 // OGNI nuova versione dell'app: aggiungi qui in cima un elemento con v più alto (senza, la finestra «Resto si è aggiornato» non compare)
 // e aggiorna anche il tutorial (TOUR_T qui sotto): vale sia per il tutorial scelto in ⚙️ sia per il giro proposto al primo avvio
 const NEWS = [
+  { v: 23, items: [
+    ['🤖', 'Cosa vuol dire «al giorno»', 'Nel riquadro di Spiccio ora è spiegato chiaro: la cifra <b>al giorno</b> è quanto puoi spendere ogni giorno per non andare in negativo fino al prossimo stipendio. Se la spendi tutta ogni giorno, il giorno dello stipendio arrivi a 0 € sul conto. Le spese fisse in arrivo sono già tolte, e se oggi hai già speso qualcosa te lo scrivo.'] ]},
   { v: 22, items: [
     ['⚡', 'Scegli a che ora scala', 'Nelle spese fisse il riquadro «⚡ Scala in automatico» è più chiaro e ora puoi scegliere <b>a che ora</b> la tolgo dal conto il giorno dell\'addebito (es. alle 7:00, quando la banca la scala davvero). Se non cambi niente resta alle 11:00.'] ]},
   { v: 21, items: [
@@ -108,7 +110,7 @@ const firstRow = sel => [...document.querySelectorAll(sel)].find(el => !el.close
 const TOUR_T = [
   { id: 'home', e: '📊', t: 'Il riepilogo', d: 'Quanto entra, quanto esce, quanto ti resta', steps: [
     { tab: 'home', sel: '#t-month', t: 'Il mese', x: 'Qui vedi il mese che stai guardando. Con ‹ e › vai avanti e indietro.' },
-    { tab: 'home', sel: '#app .ai-banner', t: 'Quanto puoi spendere oggi', x: 'Spiccio fa i conti per te e ti dice quanto puoi spendere oggi senza andare in rosso. Toccalo per fargli una domanda.' },
+    { tab: 'home', sel: '#app .ai-banner', t: 'Quanto puoi spendere oggi', x: 'Spiccio fa i conti per te: prende i soldi che hai, toglie le spese fisse in arrivo e divide il resto per i giorni che mancano allo stipendio. Sotto vedi la quota <b>al giorno</b>: se ogni giorno spendi proprio quella cifra, il giorno dello stipendio arrivi a 0 € sul conto, senza andare in negativo. In grande vedi quanto ti resta oggi, tolto quello che hai già speso. Toccalo per fargli una domanda.' },
     { tab: 'home', sel: '#t-up', t: 'In arrivo', x: 'Le spese dei prossimi giorni (abbonamenti, bollette, rate) e i soldi che ti arrivano, così non ti prendono di sorpresa. Quella di oggi l\'hai già pagata? Tocca la spunta ✓ a destra e sparisce.' },
     { tab: 'home', sel: '#t-up .up-dd', t: '7 o 14 giorni', x: 'Quando vuoi, tocca qui: si apre una tendina e scegli se vedere i prossimi <b>7</b> o <b>14</b> giorni. Me lo ricordo per le prossime volte.' },
     { tab: 'home', sel: '#t-money', t: 'Entrate e uscite', x: 'Quanto entra, quanto esce e quanto ti resta questo mese. Sotto vedi quanto entra al mese e all\'anno, con i numeri precisi: solo stipendio e, se hai un bonus, con il bonus. Con ✏️ cambi le entrate.' },
