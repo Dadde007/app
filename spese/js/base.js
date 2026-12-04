@@ -251,7 +251,7 @@ function payHist(it){
 }
 
 /* ---------- UI helpers ---------- */
-function toast(msg, ms = 2400){ const t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status'); t.innerHTML = msg; document.body.appendChild(t); setTimeout(() => t.remove(), ms); }
+function toast(msg, ms = 2400){ if(/^\s*⚠️/.test(msg)) typeof sfx === 'function' && sfx('err'); const t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status'); t.innerHTML = msg; document.body.appendChild(t); setTimeout(() => t.remove(), ms); }
 /* con una finestra aperta (o il menu ＋, o una foto) la pagina dietro resta ferma: il dito non la fa scorrere */
 let LOCK_Y = null;
 function syncLock(){
@@ -270,7 +270,7 @@ if(window.visualViewport){ visualViewport.addEventListener('resize', vvFix); vis
 function openModal(html){
   document.querySelectorAll('.modal-bg').forEach(m => m.remove());
   const bg = document.createElement('div'); bg.className = 'modal-bg'; bg.id = 'modal';
-  bg.innerHTML = `<div class="modal" role="dialog" aria-modal="true"><div class="modal-top"><i class="grab"></i><button class="mclose" data-act="close-modal" aria-label="Chiudi">✕</button></div>${html}</div>`;
+  bg.innerHTML = `<div class="modal" role="dialog" aria-modal="true"><div class="modal-top"><i class="grab"></i><button class="msave" hidden aria-label="Salva">✓ Salva</button><button class="mclose" data-act="close-modal" aria-label="Chiudi">✕</button></div>${html}</div>`;
   bg.addEventListener('click', e => { if(e.target === bg) dismissModal(); });
   // trascina giù la barra in alto per chiudere
   const top = bg.querySelector('.modal-top'), md = bg.querySelector('.modal'); let y0 = null, dy = 0;
@@ -279,7 +279,16 @@ function openModal(html){
   top.addEventListener('touchend', () => { if(y0 === null) return; y0 = null; md.style.transition = 'transform .25s ease'; if(dy > 90) dismissModal(); else md.style.transform = ''; });
   document.body.appendChild(bg);
   syncLock(); vvFix();
+  // ✓ Salva in alto, accanto alla ✕: c'è quando la finestra ha un tasto «Salva» in fondo (così non serve scorrere giù)
+  const ms = bg.querySelector('.msave'); let mq = 0;
+  const msUpd = () => { mq = 0; ms.hidden = !saveBtnOf(md); };
+  msUpd(); new MutationObserver(() => { if(!mq) mq = requestAnimationFrame(msUpd); }).observe(md, { childList: true, subtree: true });
 }
+const saveBtnOf = md => [...md.querySelectorAll('.btn.pri.full[data-act$="-save"]')].find(b => b.offsetParent !== null && !b.disabled);
+document.addEventListener('click', e => {
+  const b = e.target.closest('.msave'); if(!b) return;
+  const t = saveBtnOf(b.closest('.modal')); if(t) t.click();
+});
 function closeModal(){ document.querySelectorAll('.modal-bg').forEach(m => m.remove()); syncLock(); }
 function dismissModal(){
   // chiusura con animazione (quando la chiudi tu)
@@ -362,7 +371,7 @@ function vHome(){
     <div style="text-align:center"><div class="mut xs">RIEPILOGO${M === cur ? ' · ' + WDL[new Date().getDay()].toUpperCase() + (isBday() ? ' · 🎂' : '') + (typeof isNewYearDay === 'function' && isNewYearDay() ? ' · 🎆' : '') : ''}</div><h3 style="font-size:18px">${M === cur ? new Date().getDate() + ' ' : ''}${mLabel(M)}</h3></div>
     <button aria-label="Mese dopo" class="btn sm" data-act="m-next">›</button>
   </div>
-  ${M === cur ? (UI.dial.ai ? aiBanner() : '') + debtsHome() + upcomingCard() : ''}
+  ${M === cur ? (typeof yrHomeCard === 'function' ? yrHomeCard() : '') + (UI.dial.ai ? aiBanner() : '') + debtsHome() + upcomingCard() : ''}
   ${moneyCard(M)}
   <div class="card hero">
     <div class="mut sm">${M === cur ? 'Questo mese spendi' : 'In questo mese spendi'} ${ib('spendi', M)}</div>
@@ -1077,6 +1086,7 @@ function countUp(){
   });
 }
 function burst(n, emojis){
+  if(UI.fxOff) return;   // ⚙️ → Suoni ed effetti: effetti spenti
   if(typeof noEmoji === 'function' && noEmoji()) return;   // stili Professionale ed Essenziale: niente coriandoli
   if(typeof curStyle === 'function' && curStyle() === 'fun') n = Math.round(n * 1.6);
   let c = document.getElementById('fx');
@@ -1103,6 +1113,8 @@ function burst(n, emojis){
 }
 function celebrate(emoji, title, sub, value, opts){
   opts = opts || {};
+  // il suono giusto: obiettivo raggiunto, soldi in arrivo, festa o semplice «fatto»
+  if(typeof sfx === 'function') sfx(opts.snd || (/raggiunt/i.test(title) ? 'goal' : /^\+/.test(String(value)) || /💶|💰|🎁|🤝|📥|🏦|💵/.test(emoji) ? 'money' : opts.big || opts.burst ? 'party' : 'ok'));
   const old = document.querySelector('.cele'); if(old) old.remove();
   const el = document.createElement('div'); el.className = 'cele';
   el.innerHTML = `<div class="cele-card">
@@ -1215,7 +1227,7 @@ document.addEventListener('click', e => {
       const amount = num($('#d-amount').value); if(badAmt(amount)) break;
       const goalId = ($('#d-goal') || {}).value || (goalList()[0] || {}).id;
       (S.deposits = S.deposits || []).push({ id: uid(), goalId, date: $('#d-date').value || todayStr(), amount, note: $('#d-note').value.trim() });
-      save(); closeModal(); TAB = 'goal'; ANIM = 'u'; render(); { const g = goalById(goalId), x = g ? goalOne(g) : { pct: 0 }; celebrate('💰', 'Messi da parte!', `${g ? (g.emoji || '🎯') + ' ' + esc(g.name) : 'Obiettivo'} · sei ${alN(Math.round(x.pct))}%`, '+' + eur(amount), { big: true, emojis: ['💰', g ? g.emoji || '🎯' : '🎯', '✨'], ms: 2200 }); } break; }
+      save(); closeModal(); TAB = 'goal'; ANIM = 'u'; render(); { const g = goalById(goalId), x = g ? goalOne(g) : { pct: 0 }; celebrate('💰', 'Messi da parte!', `${g ? (g.emoji || '🎯') + ' ' + esc(g.name) : 'Obiettivo'} · sei ${alN(Math.round(x.pct))}%`, '+' + eur(amount), { big: true, emojis: ['💰', g ? g.emoji || '🎯' : '🎯', '✨'], ms: 2200, snd: x.pct >= 100 ? 'goal' : 'money' }); } break; }
     case 'dep-del': askConfirm({ t: 'Eliminare questo versamento?', yes: () => { S.deposits = S.deposits.filter(d => d.id !== D.id); save(); render(); } }); break;
     case 'income-edit': incomeForm(D.m); break;
     case 'income-save': {
