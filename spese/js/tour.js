@@ -2,6 +2,8 @@
 // OGNI nuova versione dell'app: aggiungi qui in cima un elemento con v più alto (senza, la finestra «Resto si è aggiornato» non compare)
 // e aggiorna anche il tutorial (TOUR_T qui sotto): vale sia per il tutorial scelto in ⚙️ sia per il giro proposto al primo avvio
 const NEWS = [
+  { v: 22, items: [
+    ['⚡', 'Scegli a che ora scala', 'Nelle spese fisse il riquadro «⚡ Scala in automatico» è più chiaro e ora puoi scegliere <b>a che ora</b> la tolgo dal conto il giorno dell\'addebito (es. alle 7:00, quando la banca la scala davvero). Se non cambi niente resta alle 11:00.'] ]},
   { v: 21, items: [
     ['📷', 'Scanner più preciso', 'Quando scansioni uno scontrino o lo screenshot di un pagamento, ora capisco meglio il nome del negozio: riconosco le catene e le app (Conad, McDonald\'s, Amazon, Just Eat…), non scambio più gli articoli, la banca o le scritte dell\'app per il negozio, e se il nome non si legge lascio il campo vuoto invece di mettere parole a caso.'],
     ['🛵', 'Pagamenti online', 'Il Comando Rapido di Apple Pay copia il pagamento solo quando paghi in negozio, non online. Per Just Eat, Amazon e simili fai lo screenshot della conferma (o del movimento nel Wallet) e scansionalo con ＋ → «📷 Scansiona».'] ]},
@@ -143,7 +145,7 @@ const TOUR_T = [
     { tab: 'list', prep: () => { listKind = 'fixed'; listGroup = 'date'; }, sel: '#t-sort', t: 'Mettile in ordine', x: 'Con «Data» scegli tu l\'ordine: le più recenti, le meno recenti o per giorno del mese, dal 1 al 31.' },
     { tab: 'list', sel: () => firstRow('#lst .item[data-edit]'), t: 'Giorno e inizio', x: 'Sotto ogni voce vedi il giorno dell\'addebito e da quando la paghi. Se parte più avanti c\'è scritto «⏳ inizia…».' },
     { dial: 1, sel: '#dial [data-act="new"]', t: 'Aggiungerne una', x: 'Dal ＋ scegli «Aggiungi altro». Per le bollette c\'è già pronto «ogni 2 mesi».' },
-    { big: '⚡', t: 'Automatica o con la spunta', x: 'Dentro ogni spesa fissa scegli «⚡ Scala in automatico».<br><b>Acceso</b>: il giorno dell\'addebito, alle ore 11:00, la tolgo da sola dal conto; quando apri l\'app ti chiedo «È giusto?» e se dici «No» non la conto.<br><b>Spento</b>: la tolgo solo quando metti la spunta ✓ in «In arrivo». Comodo per gli abbonamenti che potresti disdire.' },
+    { big: '⚡', t: 'Automatica o con la spunta', x: 'Dentro ogni spesa fissa scegli «⚡ Scala in automatico».<br><b>Acceso</b>: il giorno dell\'addebito, all\'orario che scegli (se non lo cambi alle 11:00), la tolgo da sola dal conto; quando apri l\'app ti chiedo «È giusto?» e se dici «No» non la conto.<br><b>Spento</b>: la tolgo solo quando metti la spunta ✓ in «In arrivo». Comodo per gli abbonamenti che potresti disdire.' },
     { big: '📒', t: 'I pagamenti di ogni spesa fissa', x: 'Apri una spesa fissa: in «📒 Pagamenti» vedi mese per mese quando è scesa dal conto (o quando scenderà) e quanto.' },
     { big: '📅', t: 'Un mese diverso dal solito', x: 'Un mese ti è costata di più o l\'hai pagata un altro giorno? Apri la spesa fissa → «📅 Un mese diverso dal solito»: scrivi mese, importo e, se vuoi, il giorno. Vale solo per quel mese, poi torna normale. Basta il tasto «Salva» in fondo.' },
     { big: '💳', t: 'Più rate insieme', x: 'Apri una rata → «💳 Pagare più rate insieme» e scrivi quante ne paghi quel mese (es. 2 rate). La rata finisce prima e i mesi che restano si aggiornano da soli.' }]},
