@@ -209,6 +209,17 @@ canvas#fx{position:fixed;inset:0;pointer-events:none;z-index:89}
 .csplit b{display:block;font-size:15px;color:var(--txt);margin-top:2px}
 .ai-in{display:flex;gap:8px}.ai-in input{border-radius:999px;padding:11px 16px}
 .ai-in button{width:46px;height:46px;flex-shrink:0;border-radius:50%;background:var(--grad);color:#04211a;font-size:21px;font-weight:900}
+/* 📋 menu a tendina con tutti i comandi rapidi di Spiccio */
+.ai-in .ai-menu-btn{background:var(--card2);border:1px solid var(--line);color:var(--txt);font-size:20px;font-weight:700;transition:transform .15s,color .2s,border-color .2s}
+.ai-in .ai-menu-btn.on{color:var(--a1);border-color:var(--a1)}
+.ai-in .ai-menu-btn:active{transform:scale(.9)}
+.ai-menu{max-height:min(48vh,420px);overflow-y:auto;-webkit-overflow-scrolling:touch;background:var(--card2);border:1px solid var(--line);border-radius:18px;padding:10px 10px 8px;margin-bottom:10px;animation:msgIn .25s both}
+.ai-menu[hidden]{display:none}
+.ai-menu-h{display:flex;flex-direction:column;gap:2px;padding:2px 2px 4px}
+.ai-menu-g{margin-top:8px}
+.ai-menu-g>.xs{font-weight:800;padding:0 2px 2px}
+.ai-menu-g button{display:block;width:100%;text-align:left;padding:10px 12px;margin-top:6px;border-radius:12px;background:var(--card);border:1px solid var(--line);font-size:14px;font-weight:700;color:var(--txt)}
+.ai-menu-g button:active{transform:scale(.97);background:var(--line)}
 .rep{width:126px;height:126px;position:relative;margin:10px auto 6px}
 .rep svg{position:absolute;inset:0}
 .rbg{fill:none;stroke:var(--line);stroke-width:8}
