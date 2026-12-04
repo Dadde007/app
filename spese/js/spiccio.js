@@ -296,7 +296,7 @@ function aiSay(html, ms, nosave){
     setTimeout(() => {
       const o2 = $('#ai-orb'); if(o2) o2.classList.remove('think');
       if(!ty.isConnected) return res();
-      const b = document.createElement('div'); b.className = 'msg bot'; b.innerHTML = html; ty.replaceWith(b); if(!nosave) chatPush('bot', html);
+      const b = document.createElement('div'); b.className = 'msg bot'; b.innerHTML = html; ty.replaceWith(b); if(!nosave) chatPush('bot', html); typeof sfx === 'function' && sfx('msg');
       b.querySelectorAll('[data-cnt]').forEach(el => { const to = Number(el.dataset.cnt) || 0, t0 = performance.now(); const st = t => { const k = Math.min(1, (t - t0) / 800), e = 1 - Math.pow(1 - k, 3); el.textContent = eur(to * e); if(k < 1) requestAnimationFrame(st); }; requestAnimationFrame(st); });
       b.querySelectorAll('[data-cntn]').forEach(el => { const to = Number(el.dataset.cntn) || 0, t0 = performance.now(); const st = t => { const k = Math.min(1, (t - t0) / 1100), e = 1 - Math.pow(1 - k, 3); el.textContent = Math.round(to * e); if(k < 1) requestAnimationFrame(st); }; requestAnimationFrame(st); });
       aiScroll(); res();
