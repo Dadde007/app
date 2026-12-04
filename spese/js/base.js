@@ -255,7 +255,7 @@ function toast(msg, ms = 2400){ const t = document.createElement('div'); t.class
 /* con una finestra aperta (o il menu ＋, o una foto) la pagina dietro resta ferma: il dito non la fa scorrere */
 let LOCK_Y = null;
 function syncLock(){
-  const on = !!document.querySelector('.modal-bg:not(.out), #attv, .dial.open'), b = document.body.style;
+  const on = !!document.querySelector('.modal-bg:not(.out), #attv, #yr:not(.out), .dial.open'), b = document.body.style;
   if(on && LOCK_Y === null){ LOCK_Y = window.scrollY; b.position = 'fixed'; b.top = -LOCK_Y + 'px'; b.left = '0'; b.right = '0'; }
   else if(!on && LOCK_Y !== null){ const y = LOCK_Y; LOCK_Y = null; b.position = b.top = b.left = b.right = ''; window.scrollTo(0, y); }
 }
