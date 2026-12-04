@@ -288,7 +288,7 @@ async function readReceipt(file){
     const md = RC_MODE; RC_MODE = '';
     setTimeout(() => md === 'fuel' ? fuelForm(null, {}) : quickForm({}), 1600); return;
   }
-  prog(1, 'Fatto!');
+  prog(1, 'Fatto!'); typeof sfx === 'function' && sfx('scan');
   const r = parseReceipt(text), fu = parseFuel(text, r), wantFuel = RC_MODE === 'fuel'; RC_MODE = '';
   if(wantFuel || fu.isFuel){
     setTimeout(() => {
@@ -770,7 +770,7 @@ function deleteItem(id){
       const row = document.querySelector(`#app .item[data-edit="${id}"]`);
       const done = () => {
         const i = S.items.findIndex(x => x.id === id); if(i < 0) return;
-        LAST_DEL = { it: S.items[i], i }; S.items.splice(i, 1); save(); render();
+        LAST_DEL = { it: S.items[i], i }; S.items.splice(i, 1); save(); render(); typeof sfx === 'function' && sfx('del');
         toast(`🗑️ Eliminata «${esc(it.name)}» <button class="undo" data-act="undo-del">Annulla</button>`, 5000);
       };
       if(row){ row.style.height = row.offsetHeight + 'px'; requestAnimationFrame(() => row.classList.add('gone')); setTimeout(done, 330); } else done();
@@ -788,7 +788,7 @@ function deleteMoney(kind, id){
       const row = document.querySelector(`#app .item[data-swdel="${kind}:${id}"]`);
       const done = () => {
         const i = (S[L] || []).findIndex(y => y.id === id); if(i < 0) return;
-        LAST_MDEL = { L, x: S[L][i], i }; S[L].splice(i, 1); save(); render();
+        LAST_MDEL = { L, x: S[L][i], i }; S[L].splice(i, 1); save(); render(); typeof sfx === 'function' && sfx('del');
         toast(`🗑️ Eliminato «${esc(nm)}» <button class="undo" data-act="undo-mdel">Annulla</button>`, 5000);
       };
       if(row){ row.style.height = row.offsetHeight + 'px'; requestAnimationFrame(() => row.classList.add('gone')); setTimeout(done, 330); } else done();
@@ -967,6 +967,19 @@ const DIAL_ALL = [['scan','📷 Scansiona scontrino'],['new','📥 Aggiungi altr
 const PROF_EMOJI = ['😎','🙂','👩','👨','👵','👴','👧','👦','🧑','💼','🏠','🐶'];
 const CAT_EMO = ['🍔','☕','🛒','💡','🔥','💧','🏠','📱','🚗','⛽','🚌','📺','💻','🎮','👕','🏋️','💊','🛡️','💳','🎁','✈️','🐶','👶','🎓','💇','🍺','🚬','📦'];
 const swBtn = (on, act, id) => `<button class="sw ${on ? 'on' : ''}" data-act="${act}" data-id="${id}" aria-label="Attiva o disattiva"><i></i></button>`;
+// le impostazioni sono divise in pagine: tocchi una riga con › e si apre, con «‹ Impostazioni» torni indietro
+const SET_PAGES = [
+  ['prof', '👤', 'Conti', () => PROF.list.length > 1 ? `${PROF.list.length} conti · in uso: ${esc(curProf().name)}` : 'Il tuo conto e quelli dei familiari'],
+  ['feste', '🎉', 'Compleanno e Capodanno', () => S.bday ? (d => `Compleanno il ${d.getDate()} ${MESI[d.getMonth()].toLowerCase()} · riepilogo dell\'anno`)(new Date(S.bday + 'T12:00:00')) : 'Scrivi il tuo compleanno · riepilogo dell\'anno'],
+  ['look', '🎨', 'Aspetto', () => `Stile «${(STYLES.find(s => s[0] === curStyle()) || [])[2] || ''}» · testo ${UI.big ? 'grande' : 'normale'}`],
+  ['fx', '🔊', 'Suoni ed effetti', () => `Suoni ${UI.sndOff ? 'spenti' : 'accesi'} · effetti ${UI.fxOff ? 'spenti' : 'accesi'}`],
+  ['screens', '🧭', 'Schermate e menu', () => 'Barra in basso, sezioni del Riepilogo, menu ＋'],
+  ['cats', '🏷️', 'Categorie', () => `${CATS.length - UI.catHidden.length} in uso · nomi, icone e ordine`],
+  ['imp', '🤖', 'Importa dalla tua IA', () => 'ChatGPT, Claude, Gemini…'],
+  ['backup', '💾', 'Backup', () => 'Salva o ripristina tutti i dati'],
+  ['help', '❓', 'Come funziona', () => 'Le cose principali in breve'],
+];
+const SET_GROUPS = [['Tu', ['prof', 'feste']], ['L\'app', ['look', 'fx', 'screens', 'cats']], ['I tuoi dati', ['imp', 'backup']], ['Aiuto', ['help']]];
 function settingsBody(){
   const p = curProf(), E = SET.edit;
   const profEditor = pp => `<div class="set-edit"><label style="margin-top:0">Nome del conto</label><input id="pe-name" value="${esc(pp ? pp.name : '')}" placeholder="Es. Mamma, Nonna Rita" maxlength="20">
@@ -977,56 +990,78 @@ function settingsBody(){
     <label>Icona</label><div class="emo" id="ce-emo">${CAT_EMO.map(e => `<button type="button" class="${(c ? c[1] : '📦') === e ? 'on' : ''}" data-emo="${e}">${e}</button>`).join('')}</div>
     <div class="row" style="gap:8px;margin-top:12px"><button class="btn sm grow" data-act="set-cancel">Annulla</button><button class="btn pri sm grow" data-act="cat-save" data-id="${c ? c[0] : ''}">Salva</button></div>
     ${c && UI.customCats.some(x => x[0] === c[0]) ? `<button class="btn ghost danger sm full" style="margin-top:6px" data-act="cat-del" data-id="${c[0]}">Elimina categoria</button>` : ''}</div>`;
-  return `
-  <div class="set-sec tour-cta"><div class="row" style="gap:12px;align-items:center"><img src="img/resto-180.png" class="set-logo" alt=""><span class="grow"><b>🎓 Tutorial guidato</b><div class="xs mut" style="line-height:1.4;margin-top:2px">Ti mostro come funziona l'app, passo per passo. Scegli tu cosa vedere e salti il resto.</div></span></div><button class="btn pri full sm" style="margin-top:10px" data-act="tour-pick">▶️ Avvia il tutorial</button><button class="btn ghost full sm" style="margin-top:6px" data-act="news-open">📣 Le novità dell'app</button></div>
+  const PG = {
+    prof: () => `
   <div class="set-sec" id="set-prof"><div class="set-t">👤 Conti</div>
     <div class="xs mut" style="margin-bottom:6px">Ogni conto ha spese, entrate e obiettivi separati. Comodo per seguire anche i soldi di un familiare.</div>
     ${PROF.list.map(pp => E && E.t === 'prof' && E.id === pp.id ? profEditor(pp) : `<div class="set-row"><span class="set-e">${pp.emoji}</span><span class="grow"><b>${esc(pp.name)}</b>${pp.id === p.id ? ' <span class="pill paid">in uso</span>' : ''}</span>${pp.id !== p.id ? `<button class="btn sm" data-act="prof-use" data-id="${pp.id}">Apri</button>` : ''}<button aria-label="Modifica conto" class="btn sm arr" data-act="prof-edit" data-id="${pp.id}">✏️</button></div>`).join('')}
     ${E && E.t === 'prof' && E.id === 'new' ? profEditor(null) : `<button class="btn full sm" style="margin-top:8px" data-act="prof-new">＋ Nuovo conto</button>`}
-  </div>
+  </div>`,
+    look: () => `
   <div class="set-sec" id="set-style"><div class="set-t">🎨 Stile dell'app</div><div class="xs mut" style="margin-bottom:8px;line-height:1.4">Cambia scritte, emoji, colori e animazioni di tutta l'app. Puoi cambiarlo quando vuoi.</div>
     <div class="stgrid">${STYLES.map(([k, e, n, d]) => `<button class="stopt ${curStyle() === k ? 'on' : ''}" data-act="style-set" data-id="${k}"><span class="ste">${e}</span><b>${n}${k === 'friendly' ? ' <small>predefinito</small>' : ''}</b><span class="xs">${d}</span></button>`).join('')}</div></div>
+  <div class="set-sec"><div class="set-row" style="border:0;padding:2px 0"><span class="set-e">🔠</span><span class="grow"><b>Testo più grande</b><div class="xs mut">Scritte e pulsanti più grandi, più facili da leggere</div></span>${swBtn(UI.big, 'big', '1')}</div></div>`,
+    fx: () => `
+  <div class="set-sec"><div class="xs mut" style="margin-bottom:4px;line-height:1.4">Sono due interruttori separati: puoi tenere i suoni e togliere gli effetti, o il contrario.</div>
+    <div class="set-row"><span class="set-e">🔊</span><span class="grow"><b>Suoni</b><div class="xs mut" style="line-height:1.4">Un piccolo suono quando salvi, elimini, ricevi soldi, metti da parte, raggiungi un obiettivo, scansioni uno scontrino o Spiccio ti risponde. Anche la musica delle sorprese. Con il tasto silenzioso dell\'iPhone attivo non si sentono.</div></span>${swBtn(!UI.sndOff, 'fest-snd', '1')}</div>
+    <div class="set-row" style="border:0"><span class="set-e">✨</span><span class="grow"><b>Effetti</b><div class="xs mut" style="line-height:1.4">Coriandoli, fuochi d\'artificio e animazioni. Se li spegni, tutto compare subito, senza movimenti.</div></span>${swBtn(!UI.fxOff, 'fest-fx', '1')}</div></div>`,
+    feste: () => `
   <div class="set-sec" id="set-bday"><div class="set-t">🎂 Compleanno e Capodanno</div><div class="xs mut" style="margin-bottom:8px;line-height:1.4">Il giorno del tuo compleanno Spiccio ti fa gli auguri con una sorpresa (vale per il conto «${esc(p.name)}»). A Capodanno ti fa gli auguri di buon anno, con una battuta e un consiglio sui soldi. Resta solo sul telefono.</div>
     <div class="row" style="gap:8px"><input id="bday-in" type="date" value="${esc(S.bday || '')}" style="margin:0" class="grow"><button class="btn sm" id="bday-del" data-act="bday-del" style="${S.bday ? '' : 'display:none'}">Togli</button></div>
     <div class="xs mut" id="bday-msg" style="margin-top:6px">${S.bday ? (d => `🎂 Il ${d.getDate()} ${MESI[d.getMonth()].toLowerCase()} Spiccio ti fa gli auguri`)(new Date(S.bday + 'T12:00:00')) : ''}</div>
-    <div class="set-row" style="border:0;padding:12px 0 2px"><span class="set-e">🔊</span><span class="grow"><b>Suoni nelle sorprese</b><div class="xs mut">Canzoncina, trombette e fuochi d'artificio. Con il tasto silenzioso attivo non si sentono.</div></span>${swBtn(!UI.festMute, 'fest-snd', '1')}</div>
-    <div class="row" style="gap:8px;margin-top:8px"><button class="btn sm grow" data-act="fest-try" data-id="bday">👀 Prova compleanno</button><button class="btn sm grow" data-act="fest-try" data-id="ny">👀 Prova Capodanno</button></div></div>
-  <div class="set-sec" id="set-yr"><div class="set-t">📊 Il riepilogo del tuo anno</div><div class="xs mut" style="margin-bottom:8px;line-height:1.4">Come le «storie»: quanto ti è entrato e quanto hai speso, mese per mese, le categorie, i posti dove vai più spesso, le spese fisse, i tuoi obiettivi e qualche curiosità. Spiccio te lo propone a Capodanno, dopo gli auguri. Conta solo i mesi in cui hai segnato le spese.</div>
-    ${(typeof yrYears === 'function' ? yrYears() : []).map(y => `<button class="btn sm full" style="margin-top:6px" data-act="yr-open" data-id="${y}">📊 Rivedi il tuo ${y}${y === new Date().getFullYear() ? ' (fino a oggi)' : ''}</button>`).join('') || '<div class="sm mut">Si sblocca quando hai segnato le spese di almeno un mese 🙂</div>'}</div>
-  <div class="set-sec"><div class="set-row" style="border:0;padding:2px 0"><span class="set-e">🔠</span><span class="grow"><b>Testo più grande</b><div class="xs mut">Scritte e pulsanti più grandi, più facili da leggere</div></span>${swBtn(UI.big, 'big', '1')}</div></div>
+    <div class="xs mut" style="margin-top:8px;line-height:1.4">🤫 Le sorprese arrivano solo nei giorni giusti: il giorno del compleanno e il 1° gennaio a mezzanotte.</div></div>
+  <div class="set-sec" id="set-yr"><div class="set-t">📊 Il riepilogo del tuo anno</div><div class="xs mut" style="margin-bottom:8px;line-height:1.4">Come le «storie»: quanto ti è entrato e quanto hai speso, mese per mese, le categorie, i posti dove vai più spesso, le spese fisse, i tuoi obiettivi e qualche curiosità. Spiccio te lo propone a Capodanno, dopo gli auguri, e lo puoi rivedere fino al 4 gennaio. Conta solo i mesi in cui hai segnato le spese.</div>
+    ${(() => { const y = typeof yrWin === 'function' ? yrWin() : 0; return y && yrOk(y) ? `<button class="btn pri sm full" data-act="yr-open" data-id="${y}">📊 Rivedi il tuo ${y}</button><div class="xs mut" style="margin-top:6px">${yrLastDay() ? '⏳ Oggi è l\'ultimo giorno: fino alle 23:59.' : 'Quante volte vuoi, fino al 4 gennaio alle 23:59.'}</div>` : '<div class="sm mut">🔒 Si sblocca a Capodanno: dal 1° al 4 gennaio puoi rivedere com\'è andato l\'anno appena finito.</div>'; })()}</div>`,
+    screens: () => `
   <div class="set-sec"><div class="set-t">🧭 Barra in basso</div><div class="xs mut" style="margin-bottom:6px">Sposta le schede con le frecce, oppure tieni premuta una scheda nella barra in basso e trascinala a destra o a sinistra. Spegni quelle che non usi.</div>
     ${UI.navOrder.map((k, i) => `<div class="set-row ${k !== 'home' && UI.navHidden.includes(k) ? 'off' : ''}"><span class="set-e">${NAV_ALL[k][0]}</span><span class="grow"><b>${NAV_ALL[k][1]}</b></span><button aria-label="Sposta su" class="btn sm arr" data-act="nav-mv" data-id="${k}" data-d="-1" ${i === 0 ? 'disabled' : ''}>↑</button><button aria-label="Sposta giù" class="btn sm arr" data-act="nav-mv" data-id="${k}" data-d="1" ${i === UI.navOrder.length - 1 ? 'disabled' : ''}>↓</button>${k === 'home' ? '<span style="width:50px"></span>' : swBtn(!UI.navHidden.includes(k), 'nav-toggle', k)}</div>`).join('')}
     ${UI.navOrder.join() !== NAV_DEF.join() ? '<button class="btn sm full" style="margin-top:8px" data-act="nav-reset">↩️ Rimetti l\'ordine di partenza</button>' : ''}
-  </div>
-  <div class="set-sec" id="set-cats"><div class="set-t">🏷️ Categorie</div><div class="xs mut" style="margin-bottom:6px">Cambia nome e icona, mettile nell'ordine che vuoi, spegni quelle che non ti servono o creane di nuove.</div>
-    ${CATS.map((c, i) => E && E.t === 'cat' && E.id === c[0] ? catEditor(c) : `<div class="set-row ${UI.catHidden.includes(c[0]) ? 'off' : ''}"><span class="set-e">${c[1]}</span><span class="grow"><b class="sm">${esc(c[2])}</b></span>${c[0] === 'altro' ? '' : `<button aria-label="Sposta su" class="btn sm arr" data-act="cat-mv" data-id="${c[0]}" data-d="-1" ${i === 0 ? 'disabled' : ''}>↑</button><button class="btn sm arr" data-act="cat-mv" data-id="${c[0]}" data-d="1" ${i >= CATS.length - 2 ? 'disabled' : ''}>↓</button>`}<button aria-label="Modifica categoria" class="btn sm arr" data-act="cat-edit" data-id="${c[0]}">✏️</button>${c[0] === 'altro' ? '<span style="width:50px"></span>' : swBtn(!UI.catHidden.includes(c[0]), 'cat-toggle', c[0])}</div>`).join('')}
-    ${E && E.t === 'cat' && E.id === 'new' ? catEditor(null) : `<button class="btn full sm" style="margin-top:8px" data-act="cat-new">＋ Nuova categoria</button>`}
   </div>
   <div class="set-sec"><div class="set-t">📊 Riepilogo</div><div class="xs mut" style="margin-bottom:6px">Le sezioni in basso si aprono a tendina. Qui scegli quali mostrare.</div>
     <div class="xs" style="margin:2px 0 8px;line-height:1.45">✋ <b>Vuoi un altro ordine?</b> In ogni scheda tieni premuta una sezione e trascinala più su o più giù.</div>
     ${UI.cardOrder && Object.values(UI.cardOrder).some(x => x && x.length) ? '<button class="btn sm full" style="margin-bottom:8px" data-act="corder-reset">↩️ Rimetti l\'ordine di partenza</button>' : ''}
     ${HOME_SECS.map(([k, l]) => `<div class="set-row ${UI.homeHidden.includes(k) ? 'off' : ''}"><span class="grow"><b class="sm">${l}</b></span>${swBtn(!UI.homeHidden.includes(k), 'home-toggle', k)}</div>`).join('')}</div>
   <div class="set-sec"><div class="set-t">➕ Menu del pulsante ＋</div><div class="xs mut" style="margin-bottom:6px">"Spesa veloce" c'è sempre. Spegnendo Spiccio sparisce anche dal Riepilogo.</div>
-    ${DIAL_ALL.map(([k, l]) => `<div class="set-row ${UI.dial[k] ? '' : 'off'}"><span class="grow"><b class="sm">${l}</b></span>${swBtn(!!UI.dial[k], 'dial-toggle', k)}</div>`).join('')}</div>
+    ${DIAL_ALL.map(([k, l]) => `<div class="set-row ${UI.dial[k] ? '' : 'off'}"><span class="grow"><b class="sm">${l}</b></span>${swBtn(!!UI.dial[k], 'dial-toggle', k)}</div>`).join('')}</div>`,
+    cats: () => `
+  <div class="set-sec" id="set-cats"><div class="set-t">🏷️ Categorie</div><div class="xs mut" style="margin-bottom:6px">Cambia nome e icona, mettile nell'ordine che vuoi, spegni quelle che non ti servono o creane di nuove.</div>
+    ${CATS.map((c, i) => E && E.t === 'cat' && E.id === c[0] ? catEditor(c) : `<div class="set-row ${UI.catHidden.includes(c[0]) ? 'off' : ''}"><span class="set-e">${c[1]}</span><span class="grow"><b class="sm">${esc(c[2])}</b></span>${c[0] === 'altro' ? '' : `<button aria-label="Sposta su" class="btn sm arr" data-act="cat-mv" data-id="${c[0]}" data-d="-1" ${i === 0 ? 'disabled' : ''}>↑</button><button class="btn sm arr" data-act="cat-mv" data-id="${c[0]}" data-d="1" ${i >= CATS.length - 2 ? 'disabled' : ''}>↓</button>`}<button aria-label="Modifica categoria" class="btn sm arr" data-act="cat-edit" data-id="${c[0]}">✏️</button>${c[0] === 'altro' ? '<span style="width:50px"></span>' : swBtn(!UI.catHidden.includes(c[0]), 'cat-toggle', c[0])}</div>`).join('')}
+    ${E && E.t === 'cat' && E.id === 'new' ? catEditor(null) : `<button class="btn full sm" style="margin-top:8px" data-act="cat-new">＋ Nuova categoria</button>`}
+  </div>`,
+    imp: () => `
   <div class="set-sec" id="set-imp"><div class="set-t">🤖 Importa dalla tua IA</div><div class="xs mut" style="margin-bottom:8px;line-height:1.4">Hai già parlato dei tuoi soldi con ChatGPT, Claude, Gemini, DeepSeek o un\'altra IA? Copi un messaggio, lo mandi alla tua IA e incolli qui la risposta: saldo, entrate, spese fisse, rate e spese si compilano da sole.</div>
     <button class="btn sm full" data-act="imp-open">🤖 Importa dalla tua IA</button>
-    <button class="btn ghost sm full" style="margin-top:6px" data-act="imp-open" data-help="1">❓ Come funziona e chi lo può usare</button></div>
+    <button class="btn ghost sm full" style="margin-top:6px" data-act="imp-open" data-help="1">❓ Come funziona e chi lo può usare</button></div>`,
+    backup: () => `
   <div class="set-sec"><div class="set-t">💾 Backup</div><div class="xs mut" style="margin-bottom:8px;line-height:1.4">Salva in un file tutti i conti, le impostazioni e le foto delle spese (es. su File o iCloud). Serve se cambi telefono o reinstalli l'app: i dati restano solo su questo telefono.</div>
-    <div class="row" style="gap:8px"><button class="btn sm grow" data-act="export">⬇️ Salva backup</button><button class="btn sm grow" data-act="set-import">⬆️ Ripristina</button></div></div>
+    <div class="row" style="gap:8px"><button class="btn sm grow" data-act="export">⬇️ Salva backup</button><button class="btn sm grow" data-act="set-import">⬆️ Ripristina</button></div></div>`,
+    help: () => `
   <div class="set-sec"><div class="set-t">❓ Come funziona</div><div class="sm" style="line-height:1.55">
     • <b>＋</b> in basso a destra: segni una spesa, scansioni uno scontrino, aggiungi abbonamenti e bollette.<br>
     • <b>Riepilogo</b>: quanto entra, quanto esce e quanto puoi spendere oggi.<br>
     • <b>Spese</b>: tutte le spese, con i filtri per categoria. Scorri una spesa verso sinistra per eliminarla.<br>
     • <b>Obiettivi</b>: metti da parte i soldi per le cose che vuoi.<br>
     • Scorri col dito a destra e a sinistra per cambiare scheda.<br>
-    • Vuoi il giro completo? Tocca <b>Avvia il tutorial</b> qui in alto.</div></div>
+    • Vuoi il giro completo? Tocca <b>Avvia il tutorial</b> qui in alto.</div></div>`
+  };
+  const pg = SET_PAGES.find(x => x[0] === SET.page);
+  if(pg) return `<div class="set-head"><button class="set-back" data-act="set-page" data-id="">‹ Impostazioni</button></div><h3 class="set-ptitle"><span>${pg[1]}</span> ${pg[2]}</h3>${PG[pg[0]]()}`;
+  return `<h3 style="font-size:22px">⚙️ Impostazioni</h3>
+  <div class="set-sec tour-cta"><div class="row" style="gap:12px;align-items:center"><img src="img/resto-180.png" class="set-logo" alt=""><span class="grow"><b>🎓 Tutorial guidato</b><div class="xs mut" style="line-height:1.4;margin-top:2px">Ti mostro come funziona l'app, passo per passo. Scegli tu cosa vedere e salti il resto.</div></span></div><button class="btn pri full sm" style="margin-top:10px" data-act="tour-pick">▶️ Avvia il tutorial</button><button class="btn ghost full sm" style="margin-top:6px" data-act="news-open">📣 Le novità dell'app</button></div>
+  ${SET_GROUPS.map(([g, ks]) => `<div class="set-gt">${g}</div><div class="set-menu">${ks.map(k => { const x = SET_PAGES.find(y => y[0] === k); return `<button class="set-go" data-act="set-page" data-id="${k}"><span class="set-e">${x[1]}</span><span class="grow"><b>${x[2]}</b><small>${x[3]()}</small></span><span class="set-chev">›</span></button>`; }).join('')}</div>`).join('')}
   <div class="about"><img src="img/resto-word.png" alt="Resto"><div class="sm" style="margin-top:6px">Sai quanto puoi spendere.</div><div class="xs mut" style="margin-top:4px">Con Spiccio 🤖, il tuo assistente · i dati restano sul telefono</div></div>`;
 }
-function openSettings(sec){
-  openModal(`<h3 style="font-size:22px">⚙️ Impostazioni</h3><div id="set-body" style="margin-top:12px">${settingsBody()}</div>`);
-  if(sec) setTimeout(() => { const el = document.getElementById(sec); if(el) el.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, 350);
+function openSettings(page){
+  SET.page = ({ 'set-cats': 'cats' })[page] || page || '';
+  openModal(`<div id="set-body">${settingsBody()}</div>`);
 }
 function refreshSettings(){ const b = $('#set-body'); if(!b) return; const m = b.closest('.modal'), st = m.scrollTop; b.innerHTML = settingsBody(); m.scrollTop = st; }
+// cambio pagina delle impostazioni, con l'animazione da destra (avanti) o da sinistra (indietro)
+function setPage(k){
+  const b = $('#set-body'); SET.page = k; SET.edit = null; if(!b) return openSettings(k);
+  const m = b.closest('.modal'); b.innerHTML = settingsBody(); m.scrollTop = 0;
+  b.classList.remove('set-in-r', 'set-in-l'); void b.offsetWidth; b.classList.add(k ? 'set-in-r' : 'set-in-l');
+}
 function pickImport(){
   let inp = document.getElementById('imp-file2');
   if(!inp){ inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'application/json,.json'; inp.id = 'imp-file2'; inp.style.display = 'none'; inp.addEventListener('change', e => { importData(e); inp.value = ''; }); document.body.appendChild(inp); }
@@ -1037,6 +1072,7 @@ function v2Action(act, D, t){
   switch(act){
     case 'acc': { const el = t.closest('.acc'); const open = !el.classList.contains('open'); el.classList.toggle('open', open); UI.open[D.id] = open; saveUI(); return true; }
     case 'settings': SET.edit = null; openSettings(); return true;
+    case 'set-page': setPage(D.id || ''); return true;
     case 'cat-settings': SET.edit = null; openSettings('set-cats'); return true;
     case 'set-cancel': SET.edit = null; refreshSettings(); return true;
     case 'style-set': { UI.style = D.id; saveUI(); applyStyle(); refreshSettings(); ANIM = ''; render(); const st = STYLES.find(s => s[0] === D.id); toast(`${st ? st[1] : ''} Stile «${st ? st[2] : ''}» attivo`, 1800); if(D.id === 'fun') burst(80); return true; }
@@ -1062,7 +1098,7 @@ function v2Action(act, D, t){
     case 'dial-toggle': UI.dial[D.id] = UI.dial[D.id] ? 0 : 1; saveUI(); render(); refreshSettings(); return true;
     case 'prof-menu': profMenu(); return true;
     case 'prof-use': if(D.id === PROF.cur) dismissModal(); else switchProf(D.id); return true;
-    case 'prof-add': SET.edit = { t: 'prof', id: 'new' }; openSettings(); { const n = $('#pe-name'); if(n) n.focus(); } return true;
+    case 'prof-add': openSettings('prof'); SET.edit = { t: 'prof', id: 'new' }; refreshSettings(); { const n = $('#pe-name'); if(n) n.focus(); } return true;
     case 'prof-new': SET.edit = { t: 'prof', id: 'new' }; refreshSettings(); { const n = $('#pe-name'); if(n) n.focus(); } return true;
     case 'prof-edit': SET.edit = { t: 'prof', id: D.id }; refreshSettings(); return true;
     case 'prof-save': {
@@ -1074,7 +1110,7 @@ function v2Action(act, D, t){
     case 'prof-del': { const pp = PROF.list.find(x => x.id === D.id); if(!pp) return true;
       askConfirm({ e: pp.emoji, t: `Eliminare il conto "${esc(pp.name)}"?`, s: 'Spese, entrate e obiettivi di questo conto verranno cancellati da questo telefono. Se vuoi tenerli, prima fai un backup.',
         yes: () => { try{ localStorage.removeItem(keyOf(pp.id)); }catch(e){} chatDel(pp.id); PROF.list = PROF.list.filter(x => x.id !== pp.id); if(PROF.cur === pp.id){ PROF.cur = PROF.list[0].id; S = load(); viewMonth = ym(new Date()); TAB = 'home'; } saveProf(); SET.edit = null; render(); openSettings(); },
-        no: () => openSettings() }); return true; }
+        no: () => { const e = SET.edit; openSettings('prof'); SET.edit = e; refreshSettings(); } }); return true; }
     case 'welcome-save': {
       const n = $('#w-name'); if(n && n.value.trim()){ curProf().name = n.value.trim(); saveProf(); }
       const wtb = $('#w-t .on'), wty = wtb ? wtb.dataset.id : '', wday = v => { const x = parseInt(v); return x >= 1 && x <= 31 ? x : ''; };
@@ -1174,8 +1210,8 @@ function v2Action(act, D, t){
     case 'tour-go': { const ids = TOUR_T.filter(tp => TP_SEL.has(tp.id)).map(tp => tp.id); if(!ids.length){ toast('Scegli almeno un argomento 🙂'); return true; } tourStart(ids); return true; }
     case 'tp-toggle': { if(TP_SEL.has(D.id)) TP_SEL.delete(D.id); else TP_SEL.add(D.id); t.classList.toggle('on', TP_SEL.has(D.id)); const g = $('#tp-go'); if(g) g.textContent = tpLabel(); return true; }
     case 'tp-all': { TOUR_T.forEach(tp => { if(D.id === '1') TP_SEL.add(tp.id); else TP_SEL.delete(tp.id); }); document.querySelectorAll('[data-act="tp-toggle"]').forEach(x => x.classList.toggle('on', TP_SEL.has(x.dataset.id))); const g = $('#tp-go'); if(g) g.textContent = tpLabel(); return true; }
-    case 'undo-mdel': if(LAST_MDEL){ const u = LAST_MDEL; LAST_MDEL = null; (S[u.L] = S[u.L] || []).splice(Math.min(u.i, S[u.L].length), 0, u.x); save(); render(); document.querySelectorAll('.toast').forEach(x => x.remove()); toast('↩️ Ripristinato', 1500); } return true;
-    case 'undo-del': if(LAST_DEL){ S.items.splice(Math.min(LAST_DEL.i, S.items.length), 0, LAST_DEL.it); LAST_DEL = null; save(); render(); document.querySelectorAll('.toast').forEach(x => x.remove()); toast('↩️ Ripristinata', 1500); } return true;
+    case 'undo-mdel': if(LAST_MDEL){ typeof sfx === 'function' && sfx('undo'); const u = LAST_MDEL; LAST_MDEL = null; (S[u.L] = S[u.L] || []).splice(Math.min(u.i, S[u.L].length), 0, u.x); save(); render(); document.querySelectorAll('.toast').forEach(x => x.remove()); toast('↩️ Ripristinato', 1500); } return true;
+    case 'undo-del': if(LAST_DEL){ typeof sfx === 'function' && sfx('undo'); S.items.splice(Math.min(LAST_DEL.i, S.items.length), 0, LAST_DEL.it); LAST_DEL = null; save(); render(); document.querySelectorAll('.toast').forEach(x => x.remove()); toast('↩️ Ripristinata', 1500); } return true;
   }
   return false;
 }
