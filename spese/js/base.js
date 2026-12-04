@@ -1215,6 +1215,8 @@ document.addEventListener('click', e => {
     case 'ai-close': dismissModal(); break;
     case 'ai-clear': aiClearAsk(); break;
     case 'ai-menu': aiMenu(); break;
+    case 'ai-pick-day': aiPick(t, 'day'); break;
+    case 'ai-pick-range': aiPick(t, 'range'); break;
     case 'close-modal': dismissModal(); break;
     case 'modal-x': modalX(); break;
     case 'go-month': viewMonth = D.m; ANIM = 'u'; render(); window.scrollTo({ top: 0, behavior: 'smooth' }); break;
