@@ -396,10 +396,10 @@ function dueAction(act, D, t){
     t.classList.add('on'); t.textContent = '✓'; const row = t.closest('.uprow');
     setTimeout(() => { if(row){ row.style.height = row.offsetHeight + 'px'; void row.offsetWidth; row.classList.add('gone'); } }, 380);
     setTimeout(() => { ANIM = ''; render(); }, 720);
-    salMark(D.k); save();
+    salMark(D.k); save(); typeof sfx === 'function' && sfx('money'); burst(50, ['💶', '✨', '💚']);
     toast(`💶 ${payName()} aggiunto al conto. Ti sei sbagliato? Hai 20 minuti per annullare (anche da «In arrivo») <button class="undo" data-act="sal-untick" data-k="${esc(D.k)}">Annulla</button>`, 6000); return true;
   }
-  if(act === 'sal-untick'){ salUndo(D.k); save(); ANIM = ''; render(); document.querySelectorAll('.toast').forEach(x => x.remove()); toast('↩️ Annullato: ' + payWord() + ' torna «in arrivo», come prima', 2600); return true; }
+  if(act === 'sal-untick'){ typeof sfx === 'function' && sfx('undo'); salUndo(D.k); save(); ANIM = ''; render(); document.querySelectorAll('.toast').forEach(x => x.remove()); toast('↩️ Annullato: ' + payWord() + ' torna «in arrivo», come prima', 2600); return true; }
   if(act === 'sal-undo-ask'){ const k = D.k; askConfirm({ e: '↩️', t: `${payName()} non ancora arrivato?`, s: 'Lo tolgo dal conto e torna «in arrivo», come se non l\'avessi mai segnato. Quando arriva davvero lo segni di nuovo con ✓.', yesTxt: 'Sì, toglilo', noTxt: 'No, è arrivato', yes: () => { salUndo(k); save(); ANIM = ''; render(); toast('↩️ Tolto: ' + payWord() + ' torna «in arrivo»', 2600); } }); return true; }
   if(act === 'goal-buy'){
     const g = goalById(D.id); if(!g) return true;
@@ -430,7 +430,7 @@ function dueAction(act, D, t){
     S.duePaid = S.duePaid || {};
     const lim = dStr(new Date(Date.now() - 400 * DAY));
     for(const k of Object.keys(S.duePaid)) if(String(k.split('|')[1]) < lim) delete S.duePaid[k];
-    const k = D.d ? it.id + '|' + D.d : dueKey(it, new Date()); S.duePaid[k] = Date.now(); DUE_UNDO = k; save();
+    const k = D.d ? it.id + '|' + D.d : dueKey(it, new Date()); S.duePaid[k] = Date.now(); DUE_UNDO = k; save(); typeof sfx === 'function' && sfx(it.type === 'in' ? 'money' : 'tick');
     t.classList.add('on'); t.textContent = '✓';
     const row = t.closest('.uprow');
     setTimeout(() => { if(row){ row.style.height = row.offsetHeight + 'px'; void row.offsetWidth; row.classList.add('gone'); } }, 380);
@@ -439,6 +439,7 @@ function dueAction(act, D, t){
     return true;
   }
   if(act === 'due-undo'){
+    typeof sfx === 'function' && sfx('undo');
     if(DUE_UNDO && S.duePaid){ delete S.duePaid[DUE_UNDO]; DUE_UNDO = null; save(); render(); }
     document.querySelectorAll('.toast').forEach(x => x.remove()); toast('↩️ Rimesso tra quelli da pagare', 1600);
     return true;
