@@ -1,5 +1,5 @@
 /* =========================================================
-   🎉 Feste: suoni delle sorprese (compleanno e Capodanno) e auguri di buon anno
+   🎉 Feste: suoni delle sorprese (compleanno e Capodanno), auguri di buon anno e riepilogo dell'anno
    I suoni sono creati dal telefono (Web Audio): nessun file da scaricare.
    ========================================================= */
 
@@ -83,7 +83,30 @@ function festSound(kind){
       [2.3, 2.75, 3.3, 3.9, 4.6, 5.4].forEach(d => firework(out, t + d - .7));
       [N.C5, N.E5, N.G5, N.C6].forEach((n, i) => bell(out, NOTE(n), t + 2.45 + i * .09, .4, .14));   // brindisi ✨
       melody(out, SONG_NY, t + 3.4, .42, .17);
-    } else if(kind === 'thanks'){ pop(out, t, .5); pop(out, t + .12, .4); bell(out, NOTE(N.C6), t + .05, .2, .12); bell(out, NOTE(N.G5), t + .17, .3, .1); }
+    } else if(kind === 'yr'){ yrMusic(out, t, 0); }
+    else if(kind === 'thanks'){ pop(out, t, .5); pop(out, t + .12, .4); bell(out, NOTE(N.C6), t + .05, .2, .12); bell(out, NOTE(N.G5), t + .17, .3, .1); }
+  }catch(e){}
+}
+// musichetta leggera del riepilogo dell'anno: carillon su quattro accordi, la preparo un giro alla volta (al massimo 8 giri, circa un minuto e mezzo)
+const YR_CH = [['C4', ['C5', 'E5', 'G5', 'C6', 'G5', 'E5', 'G5', 'E5']], ['A4', ['A4', 'C5', 'E5', 'A5', 'E5', 'C5', 'E5', 'C5']], ['F4', ['F4', 'A4', 'C5', 'F5', 'C5', 'A4', 'C5', 'A4']], ['G4', ['G4', 'B4', 'D5', 'G5', 'D5', 'B4', 'D5', 'B4']]];
+function yrMusic(out, t, k){
+  if(out !== SND_OUT || k >= 8) return;
+  const st = .3;
+  YR_CH.forEach(([root, arp], c) => {
+    const t0 = t + c * st * 8;
+    bell(out, NOTE(N[root]) / 2, t0, st * 7, .07);
+    arp.forEach((n, j) => bell(out, NOTE(N[n]), t0 + j * st, st * 1.4, j % 4 === 0 ? .075 : .05));
+  });
+  const len = st * 8 * YR_CH.length;
+  setTimeout(() => yrMusic(out, t + len, k + 1), Math.max(0, (t + len - SND.currentTime - 1.5) * 1000));
+}
+// il «tic» quando passi alla pagina dopo, e la festa sull'ultima
+function yrTick(fin){
+  if(!sndOn() || !SND || !SND_OUT) return;
+  try{
+    const out = SND_OUT, t = SND.currentTime + .02;
+    if(fin){ [N.C5, N.E5, N.G5, N.C6].forEach((n, i) => bell(out, NOTE(n), t + .25 + i * .08, .6, .11)); [.25, .4, .55, 1.5, 1.62].forEach(d => pop(out, t + d, .35)); }
+    else { bell(out, NOTE(N.G5), t, .06, .06); bell(out, NOTE(N.C6), t + .06, .1, .07); noise(out, t, .05, .08, 'highpass', 4000, 1); }
   }catch(e){}
 }
 // quando la finestra della sorpresa si chiude, il suono si spegne
@@ -126,7 +149,7 @@ function nyShow(preview){
       ${nyRecap(Y - 1)}
       <div class="ny-box"><span>😂</span><div>${NY_JOKES[Y % NY_JOKES.length]}</div></div>
       <div class="ny-box"><span>💡</span><div><b>Il consiglio di Spiccio per il ${Y}:</b> ${NY_TIPS[(Y + 3) % NY_TIPS.length]}</div></div>
-      <button class="btn pri full" style="margin-top:16px" data-act="fest-ok">Buon anno anche a te, Spiccio! 🎆</button>
+      <button class="btn pri full" style="margin-top:16px" data-act="fest-ok" data-id="${Y - 1}">Buon anno anche a te, Spiccio! 🎆</button>
       ${sndOn() ? '<button class="btn ghost full sm" style="margin-top:6px" data-act="fest-replay" data-id="ny">🔊 Risenti i fuochi</button>' : ''}
     </div></div>`);
   festSound('ny');
@@ -146,10 +169,179 @@ function nyAsk(){
 whenUnlocked(nyAsk, 2000);
 document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'visible') NY_T = setTimeout(nyAsk, 2300); });
 
+/* ---------- 📊 Il tuo anno: il riepilogo a pagine, come le storie (dopo gli auguri o da ⚙️) ---------- */
+// solo i mesi in cui usavi l'app: da quando hai iniziato (S.since) fino a dicembre, o fino a oggi se l'anno non è finito
+function yrData(y){
+  const cur = ym(new Date()), since = S.since || cur;
+  let a = `${y}-01`, b = `${y}-12`;
+  if(ymIdx(since) > ymIdx(a)) a = since;
+  if(ymIdx(cur) < ymIdx(b)) b = cur;
+  if(ymIdx(a) > ymIdx(b)) return null;
+  const ms = []; for(let m = a; ymIdx(m) <= ymIdx(b); m = addM(m, 1)) ms.push(m);
+  const mon = ms.map(m => { const f = fixedIn(m), e = extraIn(m); return { m, i: incomeIn(m), f, e, o: f + e }; });
+  const sum = k => mon.reduce((s, x) => s + x[k], 0);
+  const ex = ms.flatMap(extrasOf);
+  const cats = {};
+  for(const it of S.items) for(const m of ms){ const v = chargeIn(it, m); if(v > 0){ const c = cat(it.cat)[0]; cats[c] = (cats[c] || 0) + v; } }
+  const sh = {};
+  for(const it of ex){ const k = String(it.name || '').trim().toLowerCase(); if(!k) continue; const o = sh[k] = sh[k] || { n: 0, v: 0, name: String(it.name).trim(), cat: it.cat }; o.n++; o.v += myAmt(it); }
+  const fixed = S.items.filter(it => !isExtra(it)).map(it => ({ it, v: ms.reduce((s, m) => s + chargeIn(it, m), 0) })).filter(x => x.v > 0).sort((p, q) => q.v - p.v);
+  const inMs = d => ms.includes(String(d || '').slice(0, 7));
+  const deps = (S.deposits || []).filter(d => inMs(d.date));
+  const days = {}, wd = [0, 0, 0, 0, 0, 0, 0];
+  for(const it of ex){ const d = String(it.date || ''); if(d.length < 10) continue; days[d] = (days[d] || 0) + myAmt(it); wd[new Date(d + 'T12:00:00').getDay()]++; }
+  const rec = Object.entries(days).sort((p, q) => q[1] - p[1])[0];
+  return { y, ms, mon, full: ms.length === 12, now: y === new Date().getFullYear(),
+    tin: sum('i'), tout: sum('o'), tf: sum('f'), te: sum('e'), ex, nEx: ex.length,
+    cats: Object.entries(cats).map(([c, v]) => ({ c: cat(c), v })).sort((p, q) => q.v - p.v),
+    shops: Object.values(sh).sort((p, q) => q.n - p.n || q.v - p.v), fixed,
+    saved: deps.reduce((s, d) => s + num(d.amount), 0), nDep: deps.length,
+    goals: goalList().map(g => Object.assign(goalOne(g), { yv: deps.filter(d => (d.goalId || 'g1') === g.id).reduce((s, d) => s + num(d.amount), 0) })),
+    big: ex.slice().sort((p, q) => myAmt(q) - myAmt(p))[0], rec, wd };
+}
+// il tasto compare solo con almeno un mese di dati veri
+const yrOk = y => { const D = yrData(y); return !!D && (D.ms.length >= 2 || D.nEx >= 10) && (D.nEx > 0 || D.tf > 0); };
+const yrYears = () => { const t = new Date().getFullYear(), s = +String(S.since || ym(new Date())).slice(0, 4), L = []; for(let y = t; y >= Math.max(2000, s); y--) if(yrOk(y)) L.push(y); return L; };
+const mNome = m => MESI[ymParse(m).m - 1].toLowerCase();
+function yrRange(D){
+  const a = D.ms[0], b = D.ms[D.ms.length - 1], fin = D.now ? ' (fino a oggi)' : '';
+  return a === b ? `Solo ${mNome(a)} ${D.y}${fin}` : `Da ${mNome(a)} a ${mNome(b)} ${D.y}${fin}`;
+}
+const yc = (v, n) => `<span data-yc="${v}"${n ? ' data-n="1"' : ''}>${n ? Math.round(v) : eur(v)}</span>`;
+const yrDay = d => { const x = new Date(d + 'T12:00:00'); return `${WDL[x.getDay()]} ${x.getDate()} ${MESI[x.getMonth()].toLowerCase()}`; };
+function yrPages(D){
+  const P = [], Y = D.y, nm = curProf().name === 'Io' ? '' : ', ' + esc(curProf().name), avgM = D.tout / D.ms.length, rest = D.tin - D.tout;
+  // 1. inizio
+  P.push({ bg: '#0f2a22', html: `<div class="yr-orb"><div class="orb"><div class="eyes"><i></i><i></i></div></div></div>
+    <div class="yr-k">${yrRange(D)}</div>
+    <div class="yr-t">Ecco com'è andato<br>il tuo <span class="grad-txt">${Y}</span>${nm}! 📊</div>
+    <div class="yr-s" style="margin-top:12px">${D.nEx ? `Hai segnato <b>${yc(D.nEx, 1)} ${D.nEx === 1 ? 'spesa' : 'spese'}</b> in <b>${D.ms.length} ${D.ms.length === 1 ? 'mese' : 'mesi'}</b>.` : `Hai tenuto d'occhio i tuoi soldi per <b>${D.ms.length} ${D.ms.length === 1 ? 'mese' : 'mesi'}</b>.`} Vediamo dove sono andati i tuoi soldi 👀</div>` });
+  // 2. entrate e uscite
+  P.push({ bg: '#0b2620', html: `<div class="yr-e">💶</div><div class="yr-k">Entrate e uscite</div>
+    ${D.tin > 0 ? `<div class="yr-3">
+      <div class="yr-card"><span class="e">📥</span><span class="grow">Ti sono entrati</span><b style="color:var(--a1)">${yc(D.tin)}</b></div>
+      <div class="yr-card"><span class="e">📤</span><span class="grow">Hai speso</span><b style="color:var(--red)">${yc(D.tout)}</b></div>
+      <div class="yr-card hl"><span class="e">${rest >= 0 ? '🏆' : '😬'}</span><span class="grow">${rest >= 0 ? 'Ti sono rimasti' : 'Hai chiuso sotto di'}</span><b style="color:${rest >= 0 ? 'var(--a1)' : 'var(--red)'}">${yc(Math.abs(rest))}</b></div></div>
+      <div class="yr-s" style="margin-top:14px">${rest >= 0 ? `Hai speso il <b>${Math.round(D.tout / D.tin * 100)}%</b> di quello che ti è entrato. ${D.tout / D.tin < .8 ? 'Ottimo lavoro! 💚' : 'Il conto ha tenuto: bene così.'}` : 'Hai speso più di quello che ti è entrato: l\'anno prossimo lo sistemiamo insieme 💪'}</div>`
+    : `<div class="yr-big" style="color:var(--red)">${yc(D.tout)}</div><div class="yr-s">è quanto hai speso in tutto: spese fisse <b>${eur(D.tf)}</b> e spese extra <b>${eur(D.te)}</b>.</div>`}
+    <div class="yr-s xs-t">In media <b>${eur(avgM)}</b> al mese.</div>` });
+  // 3. mese per mese
+  if(D.ms.length >= 2 && D.tout > 0){
+    const full = D.now && D.mon.length > 2 ? D.mon.slice(0, -1) : D.mon;   // il mese in corso non è finito: non può essere «il più tranquillo»
+    const mx = D.mon.reduce((p, q) => q.o > p.o ? q : p), mn = full.reduce((p, q) => q.o < p.o ? q : p), top = Math.max(1, mx.o);
+    P.push({ bg: '#161c1a', html: `<div class="yr-e">📅</div><div class="yr-k">Mese per mese</div>
+      <div class="yr-ch">${D.mon.map((x, k) => `<div class="yr-col ${x === mx ? 'hi' : x === mn ? 'lo' : ''}"><i style="height:${Math.max(4, x.o / top * 150)}px;animation-delay:${.35 + k * .07}s"></i><span>${MESI[ymParse(x.m).m - 1].slice(0, D.ms.length > 8 ? 1 : 3)}</span></div>`).join('')}</div>
+      <div class="yr-3">
+        <div class="yr-card"><span class="e">🔥</span><span class="grow">Il mese più caro<small>${MESI[ymParse(mx.m).m - 1]}</small></span><b style="color:var(--red)">${eur(mx.o)}</b></div>
+        <div class="yr-card"><span class="e">😌</span><span class="grow">Il più tranquillo<small>${MESI[ymParse(mn.m).m - 1]}</small></span><b style="color:var(--a1)">${eur(mn.o)}</b></div></div>` });
+  }
+  // 4. categorie
+  if(D.cats.length){
+    const c0 = D.cats[0], tot = D.cats.reduce((s, x) => s + x.v, 0) || 1;
+    P.push({ bg: '#2a0f16', html: `<div class="yr-e">${c0.c[1]}</div><div class="yr-k">Dove sono andati i soldi</div>
+      <div class="yr-t" style="font-size:22px">Al primo posto:<br>${esc(catShort(c0.c))}</div>
+      <div class="yr-cats">${D.cats.slice(0, 4).map((x, k) => `<div class="yr-cat"><span class="e">${x.c[1]}</span><span class="grow">${k + 1}. ${esc(catShort(x.c))}</span><b>${eur(x.v)}</b><div class="bar"><i style="width:${Math.max(3, x.v / tot * 100)}%;animation-delay:${.4 + k * .12}s"></i></div><small>${Math.round(x.v / tot * 100)}% di tutto</small></div>`).join('')}</div>` });
+  }
+  // 5. negozi preferiti
+  if(D.shops.length && D.shops[0].n >= 2){
+    const bySum = D.shops.slice().sort((p, q) => q.v - p.v)[0], med = ['🥇', '🥈', '🥉'];
+    P.push({ bg: '#0f2a22', html: `<div class="yr-e">🏪</div><div class="yr-k">I tuoi posti preferiti</div>
+      <div class="yr-3">${D.shops.slice(0, 3).filter(x => x.n >= 2).map((x, k) => `<div class="yr-card"><span class="e">${med[k]}</span><span class="grow"><b class="nm">${esc(x.name)}</b><small>${x.n} volte</small></span><b>${eur(x.v)}</b></div>`).join('')}</div>
+      <div class="yr-s" style="margin-top:14px">${bySum.name.toLowerCase() === D.shops[0].name.toLowerCase() ? `<b>${esc(D.shops[0].name)}</b> è il posto dove vai più spesso: ormai ti conoscono per nome? 😄` : `Dove hai speso di più in tutto: <b>${esc(bySum.name)}</b>, con <b>${eur(bySum.v)}</b>.`}</div>` });
+  }
+  // 6. spese fisse e abbonamenti
+  if(D.fixed.length){
+    P.push({ bg: '#161c1a', html: `<div class="yr-e">🔁</div><div class="yr-k">Spese fisse e abbonamenti</div>
+      <div class="yr-big">${yc(D.tf)}</div><div class="yr-s">per <b>${D.fixed.length} ${D.fixed.length === 1 ? 'spesa fissa' : 'spese fisse'}</b>, circa <b>${eur(D.tf / D.ms.length)}</b> al mese.</div>
+      <div class="yr-3">${D.fixed.slice(0, 3).map(x => `<div class="yr-card"><span class="e">${cat(x.it.cat)[1]}</span><span class="grow"><b class="nm">${esc(x.it.name)}</b></span><b>${eur(x.v)}</b></div>`).join('')}</div>
+      ${D.fixed.length > 1 ? `<div class="yr-s xs-t">Un abbonamento che non usi più? Questo è il momento giusto per disdirlo ✂️</div>` : ''}` });
+  }
+  // 7. obiettivi
+  if(D.saved > 0 || D.goals.length){
+    P.push({ bg: '#0b2620', html: `<div class="yr-e">🐷</div><div class="yr-k">I tuoi obiettivi</div>
+      ${D.saved > 0 ? `<div class="yr-s">Quest'anno hai messo da parte</div><div class="yr-big" style="color:var(--a1)">${yc(D.saved)}</div>` : `<div class="yr-s">Quest'anno non hai ancora messo da parte niente: nessun problema, si comincia quando vuoi.</div>`}
+      <div class="yr-3">${D.goals.slice(0, 3).map((x, k) => `<div class="yr-card col"><div class="row" style="width:100%"><span class="e">${esc(x.g.emoji || '🎯')}</span><span class="grow"><b class="nm">${esc(x.g.name)}</b><small>${x.left <= 0 ? '🏁 Raggiunto!' : `${eur(x.saved)} su ${eur(num(x.g.target))}`}${x.yv > 0 ? ` · +${eur(x.yv)} quest'anno` : ''}</small></span><b>${Math.round(x.pct)}%</b></div><div class="bar"><i style="width:${Math.max(2, x.pct)}%;animation-delay:${.5 + k * .15}s"></i></div></div>`).join('')}</div>` });
+  }
+  // 8. curiosità
+  if(D.nEx >= 3){
+    const w = D.wd.indexOf(Math.max(...D.wd)), L = [];
+    if(D.big) L.push(['💸', 'La spesa più grande', `${esc(D.big.name)} · ${dMon(D.big.date || D.big.start + '-01')}`, eur(myAmt(D.big))]);
+    if(D.rec) L.push(['📆', 'Il giorno in cui hai speso di più', yrDay(D.rec[0]), eur(D.rec[1])]);
+    L.push(['🗓️', 'Il giorno della settimana in cui compri di più', (w ? 'il ' : 'la ') + WDL[w], `${D.wd[w]} spese`]);
+    L.push(['🧾', 'Una spesa in media', `su ${D.nEx} spese segnate`, eur(D.te / Math.max(1, D.nEx))]);
+    P.push({ bg: '#2a0f16', html: `<div class="yr-e">🏆</div><div class="yr-k">Qualche curiosità</div>
+      <div class="yr-3">${L.map(([e, t, s, v]) => `<div class="yr-card"><span class="e">${e}</span><span class="grow">${t}<small>${s}</small></span><b>${v}</b></div>`).join('')}</div>` });
+  }
+  // 9. la frase di Spiccio e il consiglio per l'anno nuovo
+  const ex0 = D.cats.find(x => D.ex.some(it => cat(it.cat)[0] === x.c[0])), exCat = ex0 ? D.ex.filter(it => cat(it.cat)[0] === ex0.c[0]).reduce((s, it) => s + myAmt(it), 0) : 0;
+  const perY = exCat / D.ms.length * 12 * .1;
+  const msg = D.tin > 0 ? (rest >= 0 ? (D.saved > 0 ? `Che anno! Hai chiuso con <b>${eur(rest)}</b> in più e ne hai messi da parte <b>${eur(D.saved)}</b>. Sono fiero di te 💚` : `Hai chiuso in positivo: ti sono rimasti <b>${eur(rest)}</b>. Ottimo lavoro! 💚`) : `Hai chiuso sotto di <b>${eur(-rest)}</b>. Niente drammi: il ${Y + 1} lo sistemiamo insieme 💪`)
+    : `Hai segnato ${D.nEx} spese: ora sai esattamente dove vanno i tuoi soldi. È già metà del lavoro! 💚`;
+  const tip = perY >= 20 ? `Se nel ${Y + 1} spendi il 10% in meno in <b>${esc(catShort(ex0.c))}</b>, metti da parte circa <b>${eur(perY)}</b> senza quasi accorgertene.` : NY_TIPS[(Y + 1) % NY_TIPS.length];
+  P.push({ bg: '#0f2a22', fin: true, html: `<div class="yr-orb"><div class="orb"><div class="eyes"><i></i><i></i></div></div><span class="bd-hat">🎉</span></div>
+    <div class="yr-t" style="font-size:24px">${D.now ? 'Per ora, il tuo' : 'Questo è stato il tuo'} ${Y}!</div>
+    <div class="yr-s" style="margin-top:10px">${msg}</div>
+    <div class="ny-box" style="margin-top:16px"><span>💡</span><div><b>Il consiglio di Spiccio per il ${Y + 1}:</b> ${tip}</div></div>
+    <button class="btn pri full" style="margin-top:20px" data-act="yr-close">Grazie Spiccio! 🎉</button>
+    <button class="btn ghost full sm" style="margin-top:6px" data-act="yr-again">🔁 Rivedi dall'inizio</button>` });
+  return P;
+}
+let YR = null;
+function yrOpen(y){
+  const D = yrData(y); if(!D) return toast('Per quest\'anno non ci sono ancora abbastanza dati');
+  closeModal(); const old = $('#yr'); if(old) old.remove();
+  YR = { P: yrPages(D), i: 0, y };
+  const el = document.createElement('div'); el.id = 'yr'; el.className = 'yr fest-on'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true');
+  el.innerHTML = `<div class="yr-bg"></div><div class="yr-bar">${YR.P.map(() => '<i><b></b></i>').join('')}</div>
+    <div class="yr-top"><span class="xs mut">📊 Il tuo ${y} con Resto</span><button class="yr-x" data-act="yr-close" aria-label="Chiudi">✕</button></div>
+    <div class="yr-pg"></div><div class="yr-hint">Tocca per andare avanti ›</div>`;
+  el.addEventListener('click', e => {
+    if(e.target.closest('button')) return;   // i tasti li gestisce il click qui sotto
+    yrGo(YR.i + (e.clientX < innerWidth * .3 ? -1 : 1));
+  });
+  document.body.appendChild(el);
+  festSound('yr'); yrGo(0);
+}
+function yrGo(i){
+  const el = $('#yr'); if(!el || !YR) return;
+  if(i < 0) i = 0;
+  if(i >= YR.P.length) return;   // sull'ultima pagina si chiude con il tasto
+  const back = i < YR.i; YR.i = i;
+  const p = YR.P[i], pg = el.querySelector('.yr-pg');
+  el.querySelector('.yr-bg').style.background = `radial-gradient(120% 80% at 50% 18%, ${p.bg} 0%, #070a09 70%)`;
+  el.querySelectorAll('.yr-bar i').forEach((b, k) => { b.className = k < i ? 'done' : k === i ? 'on' : ''; });
+  pg.className = 'yr-pg'; pg.innerHTML = p.html; pg.scrollTop = 0; void pg.offsetWidth; pg.classList.add('in');
+  el.querySelector('.yr-hint').style.visibility = p.fin ? 'hidden' : '';
+  if(i > 0 && !back) yrTick(p.fin);
+  yrCount(pg);
+  if(p.fin){ setTimeout(() => burst(130, ['🎉', '💚', '✨', '🎆']), 250); setTimeout(() => burst(80, ['🎊', '💶', '🐷']), 1500); }
+}
+function yrCount(root){
+  root.querySelectorAll('[data-yc]').forEach(el => {
+    if(S.privacy) return;
+    const to = Number(el.dataset.yc) || 0, n = !!el.dataset.n, t0 = performance.now() + 350, d = 1000;
+    const f = v => n ? String(Math.round(v)) : eur(v);
+    el.textContent = f(0);
+    const step = t => { const k = Math.max(0, Math.min(1, (t - t0) / d)), e = 1 - Math.pow(1 - k, 3); el.textContent = f(to * e); if(k < 1 && el.isConnected) requestAnimationFrame(step); else el.textContent = f(to); };
+    requestAnimationFrame(step);
+  });
+}
+function yrClose(){ const el = $('#yr'); YR = null; if(!el) return; el.classList.add('out'); sndStop(); setTimeout(() => el.remove(), 260); }
+// la domanda dopo gli auguri di buon anno
+function yrAsk(y){
+  openModal(`<div class="yr-ask fest-on"><div class="bd-orb"><div class="orb"><div class="eyes"><i></i><i></i></div></div><span class="bd-hat">📊</span></div>
+    <h3>Vuoi rivedere com'è andato il tuo ${y}?</h3>
+    <div class="sm mut" style="line-height:1.5;margin-top:6px">Ti faccio vedere quanto hai speso, il mese più caro, le categorie, i posti dove vai più spesso e i tuoi obiettivi. Una pagina alla volta 😉</div>
+    <button class="btn pri full" style="margin-top:18px" data-act="yr-open" data-id="${y}">📊 Sì, fammi vedere</button>
+    <button class="btn ghost full sm" style="margin-top:6px" data-act="close-modal">No, grazie</button></div>`);
+}
+
 document.addEventListener('click', e => {
+  const y = e.target.closest('[data-act^="yr-"]');
+  if(y){ const a = y.dataset.act; if(a === 'yr-open'){ sndUnlock(); yrOpen(+y.dataset.id); } else if(a === 'yr-close') yrClose(); else if(a === 'yr-again'){ festSound('yr'); yrGo(0); } return; }
   const b = e.target.closest('[data-act^="fest-"]'); if(!b) return;
   const a = b.dataset.act;
-  if(a === 'fest-ok'){ sndStop(); closeModal(); setTimeout(() => festSound('thanks'), 40); burst(50, ['💚', '🎉', '✨']); }
+  if(a === 'fest-ok'){ sndStop(); const y = +b.dataset.id; if(y && yrOk(y)) yrAsk(y); else closeModal(); setTimeout(() => festSound('thanks'), 40); burst(50, ['💚', '🎉', '✨']); }
   else if(a === 'fest-replay'){ sndUnlock(); festSound(b.dataset.id); if(b.dataset.id === 'ny') setTimeout(() => burst(110, ['🎆', '✨', '🥂']), 2400); else burst(90, ['🎉', '🎂', '🎈']); }
   else if(a === 'fest-try'){ sndUnlock(); if(b.dataset.id === 'ny') nyShow(true); else bdayShow(); }
   else if(a === 'fest-snd'){ UI.festMute = !UI.festMute; if(!UI.festMute){ delete UI.festMute; sndUnlock(); setTimeout(() => festSound('thanks'), 60); } else sndStop(); saveUI(); refreshSettings(); }
