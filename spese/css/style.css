@@ -220,6 +220,11 @@ canvas#fx{position:fixed;inset:0;pointer-events:none;z-index:89}
 .ai-menu-g>.xs{font-weight:800;padding:0 2px 2px}
 .ai-menu-g button{display:block;width:100%;text-align:left;padding:10px 12px;margin-top:6px;border-radius:12px;background:var(--card);border:1px solid var(--line);font-size:14px;font-weight:700;color:var(--txt)}
 .ai-menu-g button:active{transform:scale(.97);background:var(--line)}
+/* 📅 calendario dentro la chat di Spiccio (giorno preciso o periodo) */
+.ai-pick{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;margin-top:10px}
+.ai-pick label{flex:1 1 120px;margin:0;font-size:12px;font-weight:700}
+.ai-pick input{margin-top:4px;padding:9px 10px;font-size:15px;min-height:42px;background:var(--card)}
+.ai-pick .btn{flex:1 1 100%;min-height:42px}
 .rep{width:126px;height:126px;position:relative;margin:10px auto 6px}
 .rep svg{position:absolute;inset:0}
 .rbg{fill:none;stroke:var(--line);stroke-width:8}
