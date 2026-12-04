@@ -308,7 +308,11 @@ async function readReceipt(file){
 /* ---- da quando usi l'app (serve per medie e grafico) ---- */
 if(!S.since){ S.since = [ym(new Date()), ...S.items.filter(isExtra).map(it => String(it.date || it.start).slice(0,7))].sort()[0]; save(); }
 document.addEventListener('click', e => {
+  // 📋 dal menu dei comandi: mando la domanda come se l'avessi scritta
+  const q = e.target.closest('[data-aq]');
+  if(q){ aiMenu(false); aiUser(q.textContent.trim()); AI.wait = null; aiResetPh(); aiChips(); return aiText(q.dataset.aq); }
   const b = e.target.closest('[data-ai]'); if(!b) return;
+  aiMenu(false);
   aiUser(b.textContent.trim()); AI.wait = null; aiResetPh();
   if(!['save'].includes(b.dataset.ai) || b.dataset.v) aiChips();
   aiRun(b.dataset.ai, b.dataset.v, b.dataset.n);
