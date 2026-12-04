@@ -821,13 +821,18 @@ function bdayAsk(){
   if(!isBday() || S.bdayShown === new Date().getFullYear()) return;
   if(TOUR || document.getElementById('splash') || $('#modal') || RESTORING){ if(BDAY_TRY++ < 60) BDAY_T = setTimeout(bdayAsk, 2500); return; }
   BDAY_TRY = 0; S.bdayShown = new Date().getFullYear(); save();
+  bdayShow();
+}
+function bdayShow(){   // la sorpresa (anche come anteprima dalle impostazioni)
   const y = +String(S.bday).slice(0, 4), age = y > 1900 ? new Date().getFullYear() - y : 0, nm = curProf().name === 'Io' ? '' : ', ' + esc(curProf().name);
-  openModal(`<div class="bday"><div class="bd-balloons">${['🎈','🎉','🎈','🎊','🎈','🥳','🎈'].map((e, i) => `<span style="left:${4 + i * 14}%;animation-delay:${(i * .45) % 2.4}s;font-size:${26 + (i % 3) * 6}px">${e}</span>`).join('')}</div>
+  openModal(`<div class="bday fest-on"><div class="bd-balloons">${['🎈','🎉','🎈','🎊','🎈','🥳','🎈'].map((e, i) => `<span style="left:${4 + i * 14}%;animation-delay:${(i * .45) % 2.4}s;font-size:${26 + (i % 3) * 6}px">${e}</span>`).join('')}</div>
     <div class="bd-orb"><div class="orb"><div class="eyes"><i></i><i></i></div></div><span class="bd-hat">🎉</span></div>
     <div class="bd-cake">🎂</div>
     <h3>Tanti auguri${nm}!</h3>
     <div class="sm" style="line-height:1.55;margin-top:6px">Oggi è il tuo compleanno${age > 0 && age < 120 ? ` e compi <b>${age} anni</b>` : ''}! 🥳<br><span class="mut">Da parte mia, Spiccio: che sia una giornata bellissima. Oggi uno sfizio te lo sei meritato 😉</span></div>
-    <button class="btn pri full" style="margin-top:18px" data-act="bday-ok">Grazie Spiccio! 💚</button></div>`);
+    <button class="btn pri full" style="margin-top:18px" data-act="fest-ok">Grazie Spiccio! 💚</button>
+    ${typeof sndOn === 'function' && sndOn() ? '<button class="btn ghost full sm" style="margin-top:6px" data-act="fest-replay" data-id="bday">🔊 Risenti la canzoncina</button>' : ''}</div>`);
+  if(typeof festSound === 'function') festSound('bday');
   burst(120, ['🎉', '🎂', '🎈', '🥳']); setTimeout(() => burst(90, ['🎈', '🎊', '💚']), 1400); setTimeout(() => burst(70, ['🎉', '🎂']), 2900);
   if(navigator.vibrate) try{ navigator.vibrate([30, 60, 30]); }catch(e){}
 }
@@ -853,7 +858,7 @@ const noEmoji = () => curStyle() === 'pro' || curStyle() === 'calm';
 const EMO_RX = /(?:\p{Extended_Pictographic}|\p{Regional_Indicator}{2}|[#*0-9]️⃣)(?:️|‍(?:\p{Extended_Pictographic}|[♀♂])️?|[\u{1F3FB}-\u{1F3FF}])*️?/gu;
 // frasi più asciutte nello stile Professionale
 const PRO_MAP = [[/Vai tranquillo!?/g, 'Puoi procedere.'], [/Niente drammi: /g, ''], [/Figurati!?/g, 'Prego.'], [/Sono qui quando vuoi\.?/g, 'Sono a disposizione.'], [/Grande!/g, 'Ottimo.'], [/\bCiao\b/g, 'Salve'], [/!(?=\s|$)/g, '.'], [/\.\.(?!\.)/g, '.']];
-const STYLE_SKIP = '.ico,.e,.set-e,.emo,.ie,.ste,input,textarea,script,style,.cf-ico,.orb,.bday,.cele-ring,.keep-emo,#splash';
+const STYLE_SKIP = '.ico,.e,.set-e,.emo,.ie,.ste,input,textarea,script,style,.cf-ico,.orb,.bday,.ny,.cele-ring,.keep-emo,#splash';
 function styleText(t){
   const p = t.parentElement; if(!p || p.closest(STYLE_SKIP)) return;
   const o = t.data; let s = o.replace(EMO_RX, '');
@@ -981,9 +986,11 @@ function settingsBody(){
   </div>
   <div class="set-sec" id="set-style"><div class="set-t">🎨 Stile dell'app</div><div class="xs mut" style="margin-bottom:8px;line-height:1.4">Cambia scritte, emoji, colori e animazioni di tutta l'app. Puoi cambiarlo quando vuoi.</div>
     <div class="stgrid">${STYLES.map(([k, e, n, d]) => `<button class="stopt ${curStyle() === k ? 'on' : ''}" data-act="style-set" data-id="${k}"><span class="ste">${e}</span><b>${n}${k === 'friendly' ? ' <small>predefinito</small>' : ''}</b><span class="xs">${d}</span></button>`).join('')}</div></div>
-  <div class="set-sec" id="set-bday"><div class="set-t">🎂 Il tuo compleanno</div><div class="xs mut" style="margin-bottom:8px;line-height:1.4">Quel giorno Spiccio ti fa gli auguri con una sorpresa. Vale per il conto «${esc(p.name)}». Resta solo sul telefono.</div>
+  <div class="set-sec" id="set-bday"><div class="set-t">🎂 Compleanno e Capodanno</div><div class="xs mut" style="margin-bottom:8px;line-height:1.4">Il giorno del tuo compleanno Spiccio ti fa gli auguri con una sorpresa (vale per il conto «${esc(p.name)}»). A Capodanno ti fa gli auguri di buon anno, con una battuta e un consiglio sui soldi. Resta solo sul telefono.</div>
     <div class="row" style="gap:8px"><input id="bday-in" type="date" value="${esc(S.bday || '')}" style="margin:0" class="grow"><button class="btn sm" id="bday-del" data-act="bday-del" style="${S.bday ? '' : 'display:none'}">Togli</button></div>
-    <div class="xs mut" id="bday-msg" style="margin-top:6px">${S.bday ? (d => `🎂 Il ${d.getDate()} ${MESI[d.getMonth()].toLowerCase()} Spiccio ti fa gli auguri`)(new Date(S.bday + 'T12:00:00')) : ''}</div></div>
+    <div class="xs mut" id="bday-msg" style="margin-top:6px">${S.bday ? (d => `🎂 Il ${d.getDate()} ${MESI[d.getMonth()].toLowerCase()} Spiccio ti fa gli auguri`)(new Date(S.bday + 'T12:00:00')) : ''}</div>
+    <div class="set-row" style="border:0;padding:12px 0 2px"><span class="set-e">🔊</span><span class="grow"><b>Suoni nelle sorprese</b><div class="xs mut">Canzoncina, trombette e fuochi d'artificio. Con il tasto silenzioso attivo non si sentono.</div></span>${swBtn(!UI.festMute, 'fest-snd', '1')}</div>
+    <div class="row" style="gap:8px;margin-top:8px"><button class="btn sm grow" data-act="fest-try" data-id="bday">👀 Prova compleanno</button><button class="btn sm grow" data-act="fest-try" data-id="ny">👀 Prova Capodanno</button></div></div>
   <div class="set-sec"><div class="set-row" style="border:0;padding:2px 0"><span class="set-e">🔠</span><span class="grow"><b>Testo più grande</b><div class="xs mut">Scritte e pulsanti più grandi, più facili da leggere</div></span>${swBtn(UI.big, 'big', '1')}</div></div>
   <div class="set-sec"><div class="set-t">🧭 Barra in basso</div><div class="xs mut" style="margin-bottom:6px">Sposta le schede con le frecce, oppure tieni premuta una scheda nella barra in basso e trascinala a destra o a sinistra. Spegni quelle che non usi.</div>
     ${UI.navOrder.map((k, i) => `<div class="set-row ${k !== 'home' && UI.navHidden.includes(k) ? 'off' : ''}"><span class="set-e">${NAV_ALL[k][0]}</span><span class="grow"><b>${NAV_ALL[k][1]}</b></span><button aria-label="Sposta su" class="btn sm arr" data-act="nav-mv" data-id="${k}" data-d="-1" ${i === 0 ? 'disabled' : ''}>↑</button><button aria-label="Sposta giù" class="btn sm arr" data-act="nav-mv" data-id="${k}" data-d="1" ${i === UI.navOrder.length - 1 ? 'disabled' : ''}>↓</button>${k === 'home' ? '<span style="width:50px"></span>' : swBtn(!UI.navHidden.includes(k), 'nav-toggle', k)}</div>`).join('')}
