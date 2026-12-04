@@ -359,7 +359,7 @@ function vHome(){
   return `
   <div class="row between" id="t-month" style="margin-bottom:12px">
     <button aria-label="Mese prima" class="btn sm" data-act="m-prev">‹</button>
-    <div style="text-align:center"><div class="mut xs">RIEPILOGO${M === cur ? ' · ' + WDL[new Date().getDay()].toUpperCase() + (isBday() ? ' · 🎂' : '') : ''}</div><h3 style="font-size:18px">${M === cur ? new Date().getDate() + ' ' : ''}${mLabel(M)}</h3></div>
+    <div style="text-align:center"><div class="mut xs">RIEPILOGO${M === cur ? ' · ' + WDL[new Date().getDay()].toUpperCase() + (isBday() ? ' · 🎂' : '') + (typeof isNewYearDay === 'function' && isNewYearDay() ? ' · 🎆' : '') : ''}</div><h3 style="font-size:18px">${M === cur ? new Date().getDate() + ' ' : ''}${mLabel(M)}</h3></div>
     <button aria-label="Mese dopo" class="btn sm" data-act="m-next">›</button>
   </div>
   ${M === cur ? (UI.dial.ai ? aiBanner() : '') + debtsHome() + upcomingCard() : ''}
