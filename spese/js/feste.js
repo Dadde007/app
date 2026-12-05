@@ -282,6 +282,22 @@ function yrLastAsk(){
     <button class="btn ghost full sm" style="margin-top:6px" data-act="close-modal">Va bene, grazie</button></div>`);
 }
 whenUnlocked(yrLastAsk, 3500);
+// dal 29 al 31 dicembre, una volta sola: Spiccio spiega come vedere il riepilogo dell'anno, così non te lo scordi
+let YS_TRY = 0, YS_T = 0;
+function yrSoonAsk(){
+  clearTimeout(YS_T);
+  const t = new Date(), y = t.getFullYear();
+  if(!(t.getMonth() === 11 && t.getDate() >= 29) || UI.yrSoon === y || FRESH || document.visibilityState !== 'visible') return;
+  if(TOUR || document.getElementById('splash') || $('#modal') || $('#yr') || RESTORING){ if(YS_TRY++ < 60) YS_T = setTimeout(yrSoonAsk, 2500); return; }
+  if(!yrOk(y)) return;   // pochi dati: il riepilogo non ci sarà, quindi non lo annuncio
+  YS_TRY = 0; UI.yrSoon = y; saveUI();
+  openModal(`<div class="yr-ask"><div class="bd-orb"><div class="orb"><div class="eyes"><i></i><i></i></div></div><span class="bd-hat">📊</span></div>
+    <h3>Sta arrivando il riepilogo del tuo ${y}!</h3>
+    <div class="sm mut" style="line-height:1.5;margin-top:6px">A mezzanotte del <b style="color:var(--txt)">1° gennaio</b> ti faccio gli auguri e subito dopo ti chiedo se vuoi vedere com'è andato il tuo anno.<br><br>Se lo salti, nessun problema: <b style="color:var(--txt)">dal 1° al 4 gennaio</b> lo trovi in cima al <b style="color:var(--txt)">Riepilogo</b> o in ⚙️ → «🎉 Compleanno e Capodanno». Dal 5 gennaio non c'è più.</div>
+    <button class="btn pri full" style="margin-top:18px" data-act="close-modal">Ok, ci vediamo a Capodanno 🎆</button></div>`);
+}
+whenUnlocked(yrSoonAsk, 3000);
+document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'visible') YS_T = setTimeout(yrSoonAsk, 4500); });
 const mNome = m => MESI[ymParse(m).m - 1].toLowerCase();
 function yrRange(D){
   const a = D.ms[0], b = D.ms[D.ms.length - 1], fin = D.now ? ' (fino a oggi)' : '';
