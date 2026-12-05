@@ -2,6 +2,9 @@
 // OGNI nuova versione dell'app: aggiungi qui in cima un elemento con v più alto (senza, la finestra «Resto si è aggiornato» non compare)
 // e aggiorna anche il tutorial (TOUR_T qui sotto): vale sia per il tutorial scelto in ⚙️ sia per il giro proposto al primo avvio
 const NEWS = [
+  { v: 30, items: [
+    ['🎂', 'Compleanno, e a fine anno anche Capodanno', 'In ⚙️ la voce ora si chiama <b>«🎂 Compleanno»</b> e dentro c\'è solo la data del tuo compleanno. <b>Dal 29 dicembre al 4 gennaio</b> diventa «🎉 Compleanno e Capodanno» e compare il riquadro «📊 Il riepilogo del tuo anno»: dal 29 al 31 è bloccato, <b>dal 1° al 4 gennaio</b> lo apri quante volte vuoi. Dal 5 gennaio sparisce di nuovo fino al Capodanno dopo.'],
+    ['📊', 'Un promemoria per il riepilogo', 'Tra il 29 e il 31 dicembre Spiccio ti manda un messaggio (una volta sola) che ti spiega quando e dove vedere il riepilogo del tuo anno, così non te lo scordi.'] ]},
   { v: 29, items: [
     ['🎂', 'Il riquadro del compleanno', 'In ⚙️ → «🎉 Compleanno e Capodanno» il riquadro dove scrivi la data ora si chiama <b>«🎂 Il tuo compleanno»</b>: lì segni solo quando sei nato. Gli auguri di buon anno a Capodanno arrivano da soli, senza segnare niente.'] ]},
   { v: 28, items: [
@@ -234,7 +237,7 @@ const TOUR_T = [
     { big: '🤖', t: 'Importa dalla tua IA', x: 'Hai già parlato dei tuoi soldi con ChatGPT, Claude, Gemini, DeepSeek o un\'altra IA? In ⚙️ → «🤖 Importa dalla tua IA» copi un messaggio già pronto, lo mandi alla tua IA e incolli qui la sua risposta (o scegli il file che ti dà). Funziona solo se l\'IA sa già qualcosa dei tuoi soldi: il tasto «❓ Come funziona e chi lo può usare» ti spiega tutto. Ti mostro un riepilogo e scegli: <b>conto nuovo</b> oppure <b>conto attuale</b>, aggiungendo solo quello che manca o con la spunta «Cancella tutto e ricomincia da zero». Subito dopo puoi ancora annullare.' },
     { big: '🔄', t: 'Ricevere gli aggiornamenti', x: 'Quando hai finito, chiudi Resto del tutto, anche dalle app aperte in background. Così, se ci saranno aggiornamenti, li riceverai alla prossima apertura e te li mostrerò nella finestra ⚠️ ATTENZIONE.' },
     { sel: '#app .gear', top: 1, t: 'Lo stile dell\'app', x: 'In ⚙️ Impostazioni → «🎨 Aspetto» scegli come vuoi Resto: Amichevole, Professionale, Essenziale o Vivace.' },
-    { big: '🎂', t: 'Compleanno e Capodanno', x: 'In ⚙️ Impostazioni → «🎉 Compleanno e Capodanno», nel riquadro «🎂 Il tuo compleanno», scrivi la data del tuo compleanno: quel giorno Spiccio ti fa gli auguri con una sorpresa, con canzoncina e trombette. A Capodanno non devi segnare niente: ti fa gli auguri di buon anno con i fuochi d\'artificio, una battuta e un consiglio sui soldi, a mezzanotte del 1° gennaio, e poi ti propone il riepilogo del tuo anno: lo rivedi quante volte vuoi fino al 4 gennaio, dal Riepilogo o da ⚙️. I suoni li spegni in ⚙️ → «🔊 Suoni ed effetti».' }]},
+    { big: '🎂', t: 'Compleanno e Capodanno', x: 'In ⚙️ Impostazioni → «🎂 Compleanno» scrivi la data del tuo compleanno: quel giorno Spiccio ti fa gli auguri con una sorpresa, con canzoncina e trombette. Per Capodanno non devi segnare niente: gli auguri di buon anno, con i fuochi d\'artificio, una battuta e un consiglio sui soldi, arrivano a mezzanotte del 1° gennaio. Subito dopo ti propongo il <b>riepilogo del tuo anno</b>, che si può vedere <b>solo dal 1° al 4 gennaio</b> (in cima al Riepilogo o in ⚙️). Dal 29 dicembre la voce delle impostazioni diventa «🎉 Compleanno e Capodanno», con il riquadro del riepilogo, e ti mando un messaggio per ricordartelo; dal 5 gennaio torna solo «🎂 Compleanno». I suoni li spegni in ⚙️ → «🔊 Suoni ed effetti».' }]},
 ];
 const TP_SEL = new Set(TOUR_T.map(tp => tp.id));
 let TOUR = null;
