@@ -2,8 +2,9 @@
 // OGNI nuova versione dell'app: aggiungi qui in cima un elemento con v più alto (senza, la finestra «Resto si è aggiornato» non compare)
 // e aggiorna anche il tutorial (TOUR_T qui sotto): vale sia per il tutorial scelto in ⚙️ sia per il giro proposto al primo avvio
 const NEWS = [
+  { v: 34, items: [
+    ['🫴', 'Soldi ridati: contano su oggi', 'Quando spunti «Li ho ridati» (per esempio i soldi da ridare a un amico), oltre a toglierli dalla banca o dai contanti ora Spiccio li conta come spesa di oggi: li vedi in «Oggi ne hai già spesi» e la cifra che puoi spendere oggi scende. Finché non li ridai restano messi da parte (divisi sui giorni fino allo stipendio); quando li ridai quella parte torna libera nei giorni dopo.'] ]},
   { v: 33, items: [
-    ['🫴', 'Soldi ridati: perché Spiccio non li toglie di nuovo', 'Quando segni «Devo dei soldi», Spiccio li toglie subito da quello che puoi spendere. Quando li ridai li tolgo dalla banca (o dai contanti) e li vedi tra le spese, ma non li tolgo una seconda volta dalla cifra di oggi: sarebbe contarli due volte. Ora sotto «Oggi ne hai già spesi» Spiccio te lo scrive, per esempio «I 10,00 € ridati a Greta non li conto qui».'],
     ['🗓️', 'Addebito più avanti: conta su oggi', 'Una spesa fatta oggi con «Addebito più avanti» (la banca la scala tra qualche giorno) ora conta subito in «Oggi ne hai già spesi», come le altre. Prima veniva divisa su tutti i giorni fino allo stipendio.'] ]},
   { v: 32, items: [
     ['🔔', 'In arrivo fino a fine mese', 'Nel Riepilogo, in «In arrivo», tocca la tendina sotto il titolo: oltre a «Prossimi 7 giorni» e «Prossimi 14 giorni» c\'è <b>«Fino a fine dicembre»</b> (il nome cambia col mese). Ti mostra quello che devi pagare e quello che ti arriva da oggi all\'ultimo giorno del mese, non i prossimi 30 giorni. Ho anche sistemato il titolo del riquadro, che prima andava a capo storto.'] ]},
@@ -216,7 +217,7 @@ const TOUR_T = [
   { id: 'debt', e: '🫴', t: 'Soldi da ridare', d: 'Il promemoria per i soldi che devi', steps: [
     { dial: 1, sel: '#dial [data-act="debt-new"]', t: 'Devo dei soldi', x: 'Qualcuno ha pagato per te o ti ha prestato dei soldi? Scegli «Devo dei soldi»: scrivi a chi, quanto, per cosa ed entro quando.' },
     { big: '🔔', t: 'Te lo ricordo io', x: 'Nel Riepilogo trovi «Devi dare» e ogni volta che apri Resto ti ricordo cosa c\'è da ridare. Il giorno della scadenza va in cima, in giallo. Con l\'app ufficiale arriveranno anche le notifiche sul telefono.' },
-    { big: '✅', t: 'Spunta quando li ridai', x: 'Tocca il cerchio e scegli contanti o carta: li segno come spesa di oggi e li tolgo dai contanti o dalla banca. Finché non li ridai, li tolgo già da quello che puoi spendere: per questo, quando li ridai, la cifra di Spiccio non scende di nuovo e non li conto in «oggi ne hai già spesi» (Spiccio te lo scrive sotto).' }]},
+    { big: '✅', t: 'Spunta quando li ridai', x: 'Tocca il cerchio e scegli contanti o carta: li segno come spesa di oggi e li tolgo dai contanti o dalla banca. Finché non li ridai li tengo da parte (li divido sui giorni fino allo stipendio); il giorno che li ridai contano come spesa di quel giorno e li vedi in «oggi ne hai già spesi».' }]},
   { id: 'fuel', e: '⛽', t: 'Benzina', d: 'Rifornimenti, consumi e come guidi', steps: [
     { tab: 'list', sel: '#app .chip.fuelchip', t: 'La benzina', x: 'In Spese tocca ⛽ Benzina: segni ogni rifornimento con prezzo al litro, litri, quanto hai speso e i km.' },
     { big: '🛣️', t: 'Che guidatore sei?', x: 'Con i km di ogni pieno calcolo quanti km fai con un litro. Dopo un paio di mesi ti dico se guidi in modo risparmioso o più aggressivo.' },
