@@ -86,10 +86,9 @@ function budgetInfo(){
   const inToday = it => { if(!fromC) return true; const r = refOf(it); if(!r || r.date < today) return true; return !!(r.date === today && r.at && createdAt(it) > r.at); };
   const late = it => fromC && it.payDate && payD(it) > today;   // «Addebito più avanti»: la banca la scala in un giorno futuro
   const todays = S.items.filter(it => isExtra(it) && it.active !== false && it.date === today && myAmt(it) < BIG && !(it.noAcc && fromC));
-  let spentToday = todays.filter(it => !it.debt && !late(it) && inToday(it)).reduce((s,it) => s + myAmt(it), 0);
-  // soldi ridati oggi a qualcuno: non li conto nella spesa di oggi, erano già tolti da quando li hai segnati tra i soldi da ridare
-  const debtToday = todays.filter(it => it.debt).reduce((s,it) => s + num(it.amount), 0), debtTo = [...new Set(todays.filter(it => it.debt).map(it => String(it.name).split(' · ridati a ').pop()))];
-  if(ns && !MN) return { base: 0, days: 30, untilTxt: '', how: 'vuoto', up: 0, spentToday, perDay: 0, left: 0, debtToday, debtTo };
+  // anche i soldi ridati oggi a qualcuno contano come spesa di oggi (finché non li ridai restano messi da parte, vedi debt più sotto)
+  let spentToday = todays.filter(it => !late(it) && inToday(it)).reduce((s,it) => s + myAmt(it), 0);
+  if(ns && !MN) return { base: 0, days: 30, untilTxt: '', how: 'vuoto', up: 0, spentToday, perDay: 0, left: 0 };
   let base, days, untilTxt, how, up = 0, zeroTxt;   // zeroTxt: cosa succede se spendi tutta la quota ogni giorno
   if(useConto){
     days = Math.max(1, Math.round((pay - t) / DAY));
@@ -107,13 +106,11 @@ function budgetInfo(){
     base = incomeIn(cur) - fixedIn(cur) - extraIn(cur) - goalInfo().perMonth; how = 'mese'; untilTxt = `fino ${alD(last)}`; zeroTxt = `a fine mese (${dLabel(last)}) hai usato tutto quello che ti entra, senza andare in negativo`;
   }
   // una spesa di oggi con «Addebito più avanti» (entro il periodo del calcolo) conta su oggi come le altre: è già tra le fisse in arrivo, qui la sposto sulla quota di oggi
-  if(how !== 'mese'){ const end = dStr(new Date(t.getFullYear(), t.getMonth(), t.getDate() + days - 1)); spentToday += todays.filter(it => !it.debt && late(it) && accKeyOf(it) && payD(it) <= end).reduce((s,it) => s + myAmt(it), 0); }
+  if(how !== 'mese'){ const end = dStr(new Date(t.getFullYear(), t.getMonth(), t.getDate() + days - 1)); spentToday += todays.filter(it => late(it) && accKeyOf(it) && payD(it) <= end).reduce((s,it) => s + myAmt(it), 0); }
   const debt = debtTot(); base -= debt;   // i soldi da ridare a qualcuno non sono soldi tuoi
   const perDay = (base + spentToday) / days;   // la quota di oggi, prima di quello che hai già speso oggi
-  return { base, days, untilTxt, how, up, spentToday, perDay, left: perDay - spentToday, debt, zeroTxt, debtToday, debtTo };
+  return { base, days, untilTxt, how, up, spentToday, perDay, left: perDay - spentToday, debt, zeroTxt };
 }
-// i soldi ridati oggi: spiego perché non li conto in «oggi ne hai già spesi»
-const debtNote = B => B.debtToday ? ` I ${eur(B.debtToday)} ridati${B.debtTo && B.debtTo.length === 1 ? ' a ' + esc(B.debtTo[0]) : ''} non li conto qui: li avevo già tolti quando li hai segnati tra i soldi da ridare.` : '';
 const mood = B => B.how === 'vuoto' ? 'ok' : B.base < 0 ? 'bad' : (B.left < 0 || B.perDay < 5) ? 'warn' : 'ok';
 function habits(){
   const cur = ym(new Date()), since = S.since || cur, hist = [];
@@ -140,7 +137,7 @@ function aiBanner(){
     <span class="mut" style="font-size:24px">›</span></button>`;
   const txt = m === 'bad' ? 'Stai spendendo troppo' : m === 'warn' ? (B.left < 0 ? 'Oggi hai già sforato' : 'Budget stretto') : 'Va bene così';
   return `<button class="ai-banner ${m}" data-act="ai"><div class="orb sm"><div class="eyes"><i></i><i></i></div></div>
-    <div class="grow"><div class="xs mut">🤖 Spiccio · ${txt}</div><b style="font-size:17px">${B.left < 0 ? `Oggi hai sforato di <span style="color:var(--red)">${eur(-B.left)}</span>` : `Oggi puoi spendere <span style="color:var(--a1)">${eur(B.left)}</span>`}</b><div class="xs mut" style="line-height:1.4;margin-top:2px">${B.base < 0 ? `Sei sotto di ${eur(-B.base)} ${B.untilTxt}: per qualche giorno spendi solo l'indispensabile.` : `Hai <b style="color:var(--txt)">${eur(B.perDay)} al giorno</b>: se li spendi tutti ogni giorno, ${B.zeroTxt}.${B.spentToday ? ` Oggi ne hai già spesi ${eur(B.spentToday)}.` : ''}${debtNote(B)}`}</div></div>
+    <div class="grow"><div class="xs mut">🤖 Spiccio · ${txt}</div><b style="font-size:17px">${B.left < 0 ? `Oggi hai sforato di <span style="color:var(--red)">${eur(-B.left)}</span>` : `Oggi puoi spendere <span style="color:var(--a1)">${eur(B.left)}</span>`}</b><div class="xs mut" style="line-height:1.4;margin-top:2px">${B.base < 0 ? `Sei sotto di ${eur(-B.base)} ${B.untilTxt}: per qualche giorno spendi solo l'indispensabile.` : `Hai <b style="color:var(--txt)">${eur(B.perDay)} al giorno</b>: se li spendi tutti ogni giorno, ${B.zeroTxt}.${B.spentToday ? ` Oggi ne hai già spesi ${eur(B.spentToday)}.` : ''}`}</div></div>
     <span class="mut" style="font-size:24px">›</span></button>`;
 }
 const whenTxt = (i, d) => i < 0 ? `<span class="pill off">da pagare dal ${d.getDate()}</span>` : i === 0 ? '<span class="pill soon">oggi</span>' : i === 1 ? '<span class="pill soon">domani</span>' : `tra ${i} giorni · ${WD[d.getDay()]} ${d.getDate()}`;
@@ -618,7 +615,6 @@ function aiToday(){
   aiSay(`${stamp}<div class="sm mut">${B.left < 0 ? 'Oggi hai sforato di' : 'Oggi puoi spendere ancora'}</div><div class="big" data-cnt="${Math.abs(B.left)}" style="${B.left < 0 ? 'background:none;color:var(--red)' : ''}">${eur(Math.abs(B.left))}</div>
     ${ln('Al giorno ' + B.untilTxt, eur(Math.max(0, B.perDay)))}
     ${B.spentToday ? ln('Oggi hai già speso', eur(B.spentToday)) : ''}
-    ${B.debtToday ? ln('Ridati oggi (già tolti prima)', eur(B.debtToday)) : ''}
     ${B.debt ? ln('Soldi da ridare (già tolti)', eur(B.debt)) : ''}
     ${ln(B.how === 'conto' ? 'Soldi liberi (banca + contanti)' : B.how === 'soldi' ? 'Soldi liberi, tolte le fisse' : 'Soldi liberi questo mese', eur(B.base), B.base < 0 ? 'color:var(--red)' : '')}
     ${B.up ? ln(B.how === 'soldi' ? 'Fisse dei prossimi 30 giorni' : 'Fisse in arrivo prima dell' + payWord().slice(1), '−' + eur(B.up)) : ''}
