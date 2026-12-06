@@ -107,6 +107,10 @@ function budgetInfo(){
   }
   // una spesa di oggi con «Addebito più avanti» (entro il periodo del calcolo) conta su oggi come le altre: è già tra le fisse in arrivo, qui la sposto sulla quota di oggi
   if(how !== 'mese'){ const end = dStr(new Date(t.getFullYear(), t.getMonth(), t.getDate() + days - 1)); spentToday += todays.filter(it => late(it) && accKeyOf(it) && payD(it) <= end).reduce((s,it) => s + myAmt(it), 0); }
+  // una spesa fissa che hai aggiunto oggi e che si paga oggi (es. un abbonamento appena fatto): appena è pagata (spunta o automatica) conta come spesa di oggi.
+  // Le fisse che c'erano già restano come prima: sono già tolte dalla quota di tutti i giorni, così il giorno dell'addebito non ti «mangiano» la quota.
+  spentToday += S.items.filter(it => !isExtra(it) && it.active !== false && accKeyOf(it) && dStr(new Date(createdAt(it))) === today && fixDay(it, cur) === today && fixHits(it, today))
+    .reduce((s,it) => { const v = chargeIn(it, cur); return s + (v && v < BIG ? v : 0); }, 0);
   const debt = debtTot(); base -= debt;   // i soldi da ridare a qualcuno non sono soldi tuoi
   const perDay = (base + spentToday) / days;   // la quota di oggi, prima di quello che hai già speso oggi
   return { base, days, untilTxt, how, up, spentToday, perDay, left: perDay - spentToday, debt, zeroTxt };
