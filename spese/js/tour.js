@@ -2,6 +2,8 @@
 // OGNI nuova versione dell'app: aggiungi qui in cima un elemento con v più alto (senza, la finestra «Resto si è aggiornato» non compare)
 // e aggiorna anche il tutorial (TOUR_T qui sotto): vale sia per il tutorial scelto in ⚙️ sia per il giro proposto al primo avvio
 const NEWS = [
+  { v: 31, items: [
+    ['✋', 'Sposta i pulsanti del menu ＋', 'Apri il menu del tasto <b>＋</b>, tieni premuto un pulsante (Spesa veloce, Calcolatrice, Chiedi a Spiccio…) finché si solleva e trascinalo più su o più giù. Ricordo l\'ordine. Puoi spostarli anche con le frecce in ⚙️ → «🧭 Schermate e menu» → «Menu del pulsante ＋», dove c\'è anche il tasto per rimettere l\'ordine di partenza.'] ]},
   { v: 30, items: [
     ['🎂', 'Compleanno, e a fine anno anche Capodanno', 'In ⚙️ la voce ora si chiama <b>«🎂 Compleanno»</b> e dentro c\'è solo la data del tuo compleanno. <b>Dal 29 dicembre al 4 gennaio</b> diventa «🎉 Compleanno e Capodanno» e compare il riquadro «📊 Il riepilogo del tuo anno»: dal 29 al 31 è bloccato, <b>dal 1° al 4 gennaio</b> lo apri quante volte vuoi. Dal 5 gennaio sparisce di nuovo fino al Capodanno dopo.'],
     ['📊', 'Un promemoria per il riepilogo', 'Tra il 29 e il 31 dicembre Spiccio ti manda un messaggio (una volta sola) che ti spiega quando e dove vedere il riepilogo del tuo anno, così non te lo scordi.'] ]},
@@ -146,7 +148,7 @@ const TOUR_T = [
     { big: '✋', t: 'Metti le sezioni in ordine', x: 'In ogni scheda tieni premuta una sezione (es. «In arrivo nei prossimi 7 giorni») finché si solleva, poi trascinala più su o più giù. Ricordo l\'ordine che scegli.' },
     { sel: '#nav', t: 'Cambiare scheda', x: 'Tocca le schede qui sotto, oppure scorri col dito a destra e a sinistra sullo schermo, come su Instagram. Tieni premuta una scheda per spostarla a destra o a sinistra: ricordo l\'ordine.' }]},
   { id: 'add', e: '➕', t: 'Segnare una spesa', d: 'Il tasto ＋ e cosa c\'è dentro', steps: [
-    { sel: '#dial .fab', t: 'Il tasto ＋', x: 'È il tasto più importante: da qui aggiungi tutto. Vediamo cosa c\'è dentro.' },
+    { sel: '#dial .fab', t: 'Il tasto ＋', x: 'È il tasto più importante: da qui aggiungi tutto. Vediamo cosa c\'è dentro. Nel menu puoi tenere premuto un pulsante e trascinarlo più su o più giù: ricordo l\'ordine che scegli.' },
     { dial: 1, sel: '#dial [data-act="quick-new"]', t: 'Spesa veloce', x: 'Per un caffè, la spesa, un pieno: scrivi quanto e cosa, scegli la carta o i contanti e salvi. La categoria la indovino io.' },
     { big: '📋', t: 'Pagato con Apple Pay?', x: 'Nella spesa veloce c\'è «📋 Apple Pay»: se hai installato il Comando Rapido, incolla il pagamento appena fatto e compilo io importo, negozio e carta.' },
     { big: '🏦', t: 'Togli dal conto', x: 'Dentro la spesa c\'è l\'interruttore «🏦 Togli dal conto».<br><b>Acceso</b> (normale): i soldi scendono dal conto della carta o dai contanti.<br><b>Spento</b>: la spesa conta nelle statistiche ma il saldo non cambia. Serve per le cose comprate tempo fa, già uscite dal conto. Il tasto <b>?</b> te lo rispiega.' }, { big: '🗓️', t: 'Addebito più avanti', x: 'Sotto «Togli dal conto» c\'è «🗓️ Addebito più avanti». Accendilo quando compri oggi ma la banca ti scala i soldi un altro giorno (es. carta di credito, il mese dopo) e scegli quel giorno. La spesa conta nel giorno in cui l\'hai fatta; dal conto la tolgo solo il giorno dell\'addebito, e fino ad allora la vedi in «In arrivo».' },
