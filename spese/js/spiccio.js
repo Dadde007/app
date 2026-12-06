@@ -163,20 +163,73 @@ function monthsChartBody(sel){
 }
 
 /* ---- menu del pulsante ＋ ---- */
+// ordine dei pulsanti dal basso (vicino al ＋) verso l'alto: si cambia tenendo premuto un pulsante o in ⚙️
+const DIAL_DEF = ['quick', 'split', 'debt', 'scan', 'new', 'privacy', 'calc', 'ai'];
+const dialOrd = () => { const o = (UI.dialOrder || []).filter(k => DIAL_DEF.includes(k)); return o.filter((k, i) => o.indexOf(k) === i).concat(DIAL_DEF.filter(k => !o.includes(k))); };
 function drawDial(){
-  const items = [['quick-new', 'Spesa veloce', '<i class="pri">🛍️</i>']];
-  if(UI.dial.split) items.push(['split-new', 'Spesa di gruppo', '<i>👥</i>']);
-  if(UI.dial.debt) items.push(['debt-new', 'Devo dei soldi', '<i>🫴</i>']);
-  if(UI.dial.scan) items.push(['scan', 'Scansiona scontrino', '<i>📷</i>']);
-  if(UI.dial.new) items.push(['new', 'Aggiungi altro', '<i>📥</i>']);
-  if(UI.dial.privacy) items.push(['privacy', S.privacy ? 'Mostra gli importi' : 'Nascondi gli importi', `<i>${S.privacy ? '👁️' : '🙈'}</i>`]);
-  if(UI.dial.calc) items.push(['calc', 'Calcolatrice', '<i>🧮</i>']);
-  if(UI.dial.ai) items.push(['ai', 'Chiedi a Spiccio', '<i class="orb-i"><div class="orb sm"><div class="eyes"><i></i><i></i></div></div></i>']);
-  const html = items.map(([a, l, ic], k) => `<button data-act="${a}" style="--i:${k}"><span>${l}</span>${ic}</button>`).reverse().join('');
+  const M = {
+    quick: ['quick-new', 'Spesa veloce', '<i class="pri">🛍️</i>'],
+    split: ['split-new', 'Spesa di gruppo', '<i>👥</i>'],
+    debt: ['debt-new', 'Devo dei soldi', '<i>🫴</i>'],
+    scan: ['scan', 'Scansiona scontrino', '<i>📷</i>'],
+    new: ['new', 'Aggiungi altro', '<i>📥</i>'],
+    privacy: ['privacy', S.privacy ? 'Mostra gli importi' : 'Nascondi gli importi', `<i>${S.privacy ? '👁️' : '🙈'}</i>`],
+    calc: ['calc', 'Calcolatrice', '<i>🧮</i>'],
+    ai: ['ai', 'Chiedi a Spiccio', '<i class="orb-i"><div class="orb sm"><div class="eyes"><i></i><i></i></div></div></i>']
+  };
+  const items = dialOrd().filter(k => k === 'quick' || UI.dial[k]).map(k => [...M[k], k]);   // «Spesa veloce» c'è sempre
+  const html = items.map(([a, l, ic, k], i) => `<button data-act="${a}" data-dk="${k}" style="--i:${i}"><span>${l}</span>${ic}</button>`).reverse().join('');
   if(!$('#dial')) document.body.insertAdjacentHTML('beforeend', `<div class="dial" id="dial"><div class="dial-bg" data-act="dial"></div><div class="dial-items" id="dial-items"></div><button class="fab" data-act="dial" aria-label="Menu">＋</button></div>`);
   const box = $('#dial-items'); if(box.dataset.sig !== html){ box.innerHTML = html; box.dataset.sig = html; }
 }
 const closeDial = () => { const d = $('#dial'); if(d) d.classList.remove('open'); syncLock(); };
+/* ✋ menu ＋: tieni premuto un pulsante e trascinalo più su o più giù */
+(function(){
+  let tm = 0, sx = 0, sy = 0, cur = null, nat = 0, on = false, mouse = false;
+  const box = () => document.getElementById('dial-items');
+  function down(t, x, y){
+    if(on) return;
+    const b = t.closest && t.closest('#dial.open #dial-items button[data-dk]'); if(!b) return;
+    cur = b; sx = x; sy = y; clearTimeout(tm); tm = setTimeout(start, 430);
+  }
+  function start(){
+    tm = 0; const bx = box(); if(!cur || !cur.isConnected || !bx || bx.querySelectorAll('button[data-dk]').length < 2) return;
+    on = true; nat = cur.offsetTop; cur.classList.add('ddrag'); document.body.classList.add('cdragging');
+    if(navigator.vibrate) try{ navigator.vibrate(12); }catch(e){}
+  }
+  function flip(el, fn){
+    const y0 = el.getBoundingClientRect().top; fn(); const d = y0 - el.getBoundingClientRect().top; if(!d) return;
+    el.classList.remove('dflip'); el.style.transform = `translateY(${d}px)`; void el.offsetWidth; el.classList.add('dflip'); el.style.transform = '';
+  }
+  function move(x, y, e){
+    if(on){
+      if(e && e.cancelable) e.preventDefault();
+      const bx = box(), max = bx.scrollHeight - cur.offsetHeight, top = Math.max(0, Math.min(max, nat + y - sy)), mid = top + cur.offsetHeight / 2;
+      const pv = cur.previousElementSibling, nx = cur.nextElementSibling;
+      if(pv && mid < pv.offsetTop + pv.offsetHeight / 2) flip(pv, () => pv.before(cur));
+      else if(nx && mid > nx.offsetTop + nx.offsetHeight / 2) flip(nx, () => nx.after(cur));
+      cur.style.setProperty('--dy', (top - cur.offsetTop) + 'px');
+      return;
+    }
+    if(tm && (Math.abs(x - sx) > 9 || Math.abs(y - sy) > 9)){ clearTimeout(tm); tm = 0; }
+  }
+  function up(){
+    clearTimeout(tm); tm = 0; if(!on) return;
+    on = false; const el = cur; el.classList.remove('ddrag'); el.style.removeProperty('--dy'); document.body.classList.remove('cdragging');
+    const vis = [...box().querySelectorAll('button[data-dk]')].map(b => b.dataset.dk).reverse();   // dal basso verso l'alto
+    let k = 0; UI.dialOrder = dialOrd().map(t => vis.includes(t) ? vis[k++] : t);   // i pulsanti spenti restano al loro posto
+    saveUI(); drawDial();
+    CDRAG.eat = true; setTimeout(() => { CDRAG.eat = false; }, 450);   // lasciare il dito non apre il pulsante
+    if(!UI.dialTip){ UI.dialTip = 1; saveUI(); toast('✋ Fatto! Ricordo questo ordine. Per tornare com\'era: ⚙️ → Schermate e menu', 3200); }
+  }
+  document.addEventListener('touchstart', e => { mouse = false; if(e.touches.length === 1) down(e.target, e.touches[0].clientX, e.touches[0].clientY); else { clearTimeout(tm); tm = 0; } }, { passive: true });
+  document.addEventListener('touchmove', e => { if(on || tm) move(e.touches[0].clientX, e.touches[0].clientY, e); }, { passive: false });
+  document.addEventListener('touchend', up); document.addEventListener('touchcancel', up);
+  document.addEventListener('mousedown', e => { if(e.button === 0 && !('ontouchstart' in window && !mouse)){ mouse = true; down(e.target, e.clientX, e.clientY); } });
+  document.addEventListener('mousemove', e => { if(mouse && (on || tm)) move(e.clientX, e.clientY, e); });
+  document.addEventListener('mouseup', () => { if(mouse){ mouse = false; up(); } });
+  document.addEventListener('contextmenu', e => { if((on || tm) && e.target.closest && e.target.closest('#dial-items')) e.preventDefault(); });
+})();
 
 /* ---- chat ---- */
 let AI = { wait: null, q: Promise.resolve(), last: null }, CHAT = null;
