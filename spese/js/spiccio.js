@@ -136,13 +136,18 @@ function aiBanner(){
     <span class="mut" style="font-size:24px">›</span></button>`;
 }
 const whenTxt = (i, d) => i < 0 ? `<span class="pill off">da pagare dal ${d.getDate()}</span>` : i === 0 ? '<span class="pill soon">oggi</span>' : i === 1 ? '<span class="pill soon">domani</span>' : `tra ${i} giorni · ${WD[d.getDay()]} ${d.getDate()}`;
-// «In arrivo»: i prossimi 7 giorni oppure 14 (lo scegli dalla tendina nel titolo, resta salvato)
-const upDays = () => UI.upDays === 14 ? 14 : 7;
+// «In arrivo»: i prossimi 7 giorni, 14, oppure da oggi a fine mese (lo scegli dalla tendina nel titolo, resta salvato)
+const upEnd = () => { const t = new Date(); return new Date(t.getFullYear(), t.getMonth() + 1, 0); };   // ultimo giorno del mese in cui sei
+const upDM = () => `${upEnd().getDate()} ${MESI[upEnd().getMonth()].toLowerCase()}`;
+const upDays = () => UI.upDays === 'm' ? upEnd().getDate() - new Date().getDate() : UI.upDays === 14 ? 14 : 7;
+const upChip = () => UI.upDays === 'm' ? `Fino al ${upDM()}` : `Prossimi ${upDays()} giorni`;
+const upTxt = () => UI.upDays === 'm' ? `da oggi al ${upDM()}` : `nei prossimi ${upDays()} giorni`;
+const UP_CHEV = '<svg class="up-car" width="11" height="11" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.6l3 3 3-3" stroke="currentColor" stroke-width="1.7" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 function upcomingCard(){
-  const n = upDays(), lim = n === 14 ? 8 : 4, U = upcomingCharges(n), I = upcomingIn(n), SP = salUpcoming(n), SU = salUndoList();
-  const head = `<div class="row between" style="align-items:flex-start;gap:10px"><b class="row" style="gap:.32em;align-items:baseline;min-width:0"><span class="bell acc-e">🔔</span><span>In arrivo nei prossimi <button class="up-dd" data-act="up-dd" aria-expanded="false" style="display:inline-flex;align-items:center;gap:4px;padding:1px 8px 2px;border-radius:9px;background:var(--card2);border:1px solid var(--line);font:inherit;color:inherit;white-space:nowrap">${n} giorni <span class="mut" style="font-size:.8em">⌄</span></button></span></b>`;
-  const menu = `<div class="up-menu" hidden style="margin:12px 0 2px"><div class="xs mut" style="margin-bottom:6px">Quanti giorni vuoi vedere?</div><div class="seg">${[7, 14].map(d => `<button class="${d === n ? 'on' : ''}" data-act="up-days" data-id="${d}">Prossimi ${d} giorni</button>`).join('')}</div></div>`;
-  if(!U.length && !I.length && !SP && !SU.length) return S.items.some(it => !isExtra(it) && it.active !== false) || (S.recur || []).length || S.payDay ? `<div class="card" id="t-up">${head}</div>${menu}<div class="sm mut" style="margin-top:8px">Nei prossimi ${n} giorni non devi pagare niente e non ti arriva niente.</div></div>` : '';
+  const n = upDays(), cur = UI.upDays === 'm' ? 'm' : n, lim = cur === 7 ? 4 : 8, U = upcomingCharges(n), I = upcomingIn(n), SP = salUpcoming(n), SU = salUndoList();
+  const head = `<div class="row between" style="align-items:flex-start;gap:10px"><div class="up-tl"><b class="up-t"><span class="bell acc-e">🔔</span>In arrivo</b><button class="up-dd" data-act="up-dd" aria-expanded="false">${upChip()}${UP_CHEV}</button></div>`;
+  const menu = `<div class="up-menu" hidden style="margin:12px 0 2px"><div class="xs mut" style="margin-bottom:6px">Cosa vuoi vedere?</div><div class="seg up-seg">${[[7, 'Prossimi 7 giorni'], [14, 'Prossimi 14 giorni'], ['m', `Fino a fine ${MESI[upEnd().getMonth()].toLowerCase()}`]].map(([d, l]) => `<button class="${d === cur ? 'on' : ''}" data-act="up-days" data-id="${d}">${l}</button>`).join('')}</div></div>`;
+  if(!U.length && !I.length && !SP && !SU.length) return S.items.some(it => !isExtra(it) && it.active !== false) || (S.recur || []).length || S.payDay ? `<div class="card" id="t-up">${head}</div>${menu}<div class="sm mut" style="margin-top:8px">${Cap(upTxt())} non devi pagare niente e non ti arriva niente.</div></div>` : '';
   clearTimeout(window.SU_T); if(SU.length) window.SU_T = setTimeout(() => { if(!document.querySelector('#modal')){ ANIM = ''; render(); } }, Math.min(...SU.map(x => x.until)) - Date.now() + 1000);   // finiti i 20 minuti la riga sparisce
   const tot = U.reduce((s,u) => s + u.v, 0), inTot = I.filter(u => u.r.type === 'in').reduce((s, u) => s + u.v, 0) + (SP ? SP.v : 0);
   return `<div class="card" id="t-up">${head}<div class="row" style="gap:7px;flex:none;align-items:flex-start"><div style="text-align:right"><b>${eur(tot)}</b><div class="xs mut">da pagare</div>${inTot ? `<div class="xs" style="color:var(--a1);font-weight:600;white-space:nowrap">+${eur(inTot)} in entrata</div>` : ''}</div><span style="margin-top:2px">${ib('up7')}</span></div></div>${menu}
