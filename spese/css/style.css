@@ -150,6 +150,10 @@ canvas#fx{position:fixed;inset:0;pointer-events:none;z-index:89}
 .dial.open .dial-items{pointer-events:auto}
 .dial.open .dial-items button{opacity:1;transform:none;transition:transform .42s cubic-bezier(.3,1.55,.5,1),opacity .2s;transition-delay:calc(var(--i) * 45ms)}
 .dial-items button:active{transform:scale(.92)!important}
+.dial.open .dial-items button.ddrag{transform:translateY(var(--dy,0px)) scale(1.06)!important;transition:none!important;z-index:2;position:relative}
+.dial-items button.ddrag span,.dial-items button.ddrag i{box-shadow:0 12px 30px rgba(0,0,0,.6),0 0 0 2px var(--a1)}
+.dial.open .dial-items button.dflip{transition:transform .22s ease!important}
+.dial-items button{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 .dial-items span{background:rgba(27,35,32,.96);border:1px solid var(--line);padding:8px 13px;border-radius:13px;font-weight:800;font-size:14px;box-shadow:0 6px 20px rgba(0,0,0,.45)}
 .dial-items i{font-style:normal;width:50px;height:50px;border-radius:17px;background:var(--card2);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:23px;box-shadow:0 8px 24px rgba(0,0,0,.45)}
 .dial-items i.pri{background:var(--grad);border:0}
