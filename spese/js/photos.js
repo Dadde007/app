@@ -273,12 +273,12 @@ function xTo(x){ if(x.to === 'cash') return S.cash ? 'cash' : 'bank'; if(x.to) r
 function accInfo(a){
   const from = a.date, to = todayStr(), mv = [];
   const inRange = (d, x) => (d > from && d <= to) || !!(x && d === from && from <= to && a.at && createdAt(x) > a.at);
-  for(let M = from.slice(0,7); ymIdx(M) <= ymIdx(to.slice(0,7)); M = addM(M, 1)){
+  for(let M = addM(from.slice(0,7), -1); ymIdx(M) <= ymIdx(to.slice(0,7)); M = addM(M, 1)){   // anche il mese prima: una spesa pagata in ritardo scende il giorno della spunta
     for(const it of S.items){
       if(accKeyOf(it) !== a.id) continue;
       if(isExtra(it)){ const d = payD(it); if(String(d).slice(0,7) === M && inRange(d, it)) mv.push({ d, name: mvName(it), v: -num(it.amount), acc: a.id }); continue; }
       const c = chargeIn(it, M); if(!c) continue;
-      const d = fixDay(it, M); if(inRange(d) && fixHits(it, d)) mv.push({ d, name: it.name, v: -c, acc: a.id });
+      const d = fixDay(it, M), bd = fixHits(it, d) && fixBookD(it, d, from, to, a.at, inRange); if(bd) mv.push({ d: bd, name: it.name, v: -c, acc: a.id });
     }
   }
   for(const w of S.withdrawals || []) if(w.from === a.id && inRange(w.date, w)) mv.push({ d: w.date, name: '🏧 Prelievo (in contanti)', v: -num(w.amount), acc: a.id });
