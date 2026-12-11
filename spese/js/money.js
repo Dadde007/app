@@ -1,5 +1,5 @@
 /* ---------- "l'ho già pagato": la spunta sui pagamenti di oggi ---------- */
-let DUE_UNDO = null;
+let DUE_UNDO = null, DUE_SKIP = null;
 const dueKey = (it, d) => it.id + '|' + dStr(d);
 const dueDone = (it, d) => !!(S.duePaid && S.duePaid[dueKey(it, d)]);
 /* ---------- ⚡ movimenti automatici: scattano il giorno stabilito alle 11, poi quando apri l'app ti chiedo se sono giusti ---------- */
@@ -9,7 +9,16 @@ const autoAt = it => /^([01]\d|2[0-3]):[0-5]\d$/.test(it && it.autoAt || '') ? i
 const dueTime = (d, at) => { const t = todayStr(); if(d !== t) return d < t; const [h, m] = (at || pad(AUTO_H) + ':00').split(':').map(Number), n = new Date(); return n.getHours() * 60 + n.getMinutes() >= h * 60 + m; };
 const autoNo = k => !!(S.autoAns && S.autoAns[k] === 'no');
 // una spesa fissa scende dal conto in automatico (dal giorno dell'addebito alle 11, se non hai detto «No») oppure solo quando la spunti
-function fixHits(it, d){ const k = it.id + '|' + d, paid = !!(S.duePaid && S.duePaid[k]); return it.manual ? paid : (paid || dueTime(d, autoAt(it))) && !autoNo(k); }
+// «Non la pago, toglila»: un pagamento che non farai più (non lo conto e non lo tengo da parte)
+const dueSkip = (it, d) => !!(S.dueSkip && S.dueSkip[it.id + '|' + d]);
+// pagata: con la spunta ✓ (anche se prima avevi detto «No»), oppure automatica dopo l'orario se non hai detto «No»
+function fixHits(it, d){ const k = it.id + '|' + d; if(S.duePaid && S.duePaid[k]) return true; if(it.manual || dueSkip(it, d)) return false; return dueTime(d, autoAt(it)) && !autoNo(k); }
+// il giorno in cui una spesa fissa scende dal conto: il suo giorno; se avevi detto «No» e l'hai spuntata dopo, il giorno della spunta
+function fixBookD(it, d, from, to, at, inRange){
+  const k = it.id + '|' + d, p = S.duePaidLate && S.duePaidLate[k] && S.duePaid && S.duePaid[k], pd = p ? dStr(new Date(p)) : '';
+  if(!pd || pd <= d) return inRange(d) ? d : '';
+  return (pd > from && pd <= to) || (pd === from && at && p > at) ? pd : '';
+}
 // i giorni di addebito di una voce fissa tra due date (comprese)
 function fixDates(it, from, to){
   const out = [];
@@ -187,7 +196,7 @@ const INFO = {
   spendi: M => ({ t: '💸 Quanto spendi nel mese', x: `È il totale delle spese ${aMe(mLabel(M).toLowerCase())}: spese fisse (abbonamenti, bollette, rate…) più le spese extra che hai segnato. Nel mese di oggi, sotto, lo dividi in tre: ✅ <b>già speso</b> (dall'1 a oggi), 🕑 <b>da pagare oggi</b> e ⏳ <b>ancora da pagare</b> fino a fine mese. Tocca una riga per vedere la lista. La freccia ti dice quanto in più o in meno rispetto al mese prima; «🔍 Perché così tanto?» ti mostra cosa pesa di più e cosa hai già pagato.` }),
   escono: M => ({ t: '📤 Escono', x: `Tutte le spese ${aMe(mLabel(M).toLowerCase())}: <b>fisse</b> ${eur(fixedIn(M))} (abbonamenti, bollette, rate) ed <b>extra</b> ${eur(extraIn(M))} (quelle che segni tu). Conto anche quelle dei prossimi giorni del mese, non solo quelle già pagate.` }),
   resto: M => ({ t: '🧮 Ti restano questo mese', x: `È <b>Entrano − Escono</b> del mese: ${eur(incomeIn(M))} − ${eur(fixedIn(M) + extraIn(M))}.<br>Non sono i soldi che hai sul conto adesso (quelli li vedi nella scheda Conto): è quanto ti avanza a fine mese, se tutto va come previsto.` }),
-  up7: () => { const n = upDays(), U = upcomingCharges(n), tot = U.reduce((s, u) => s + u.v, 0); return { t: `🔔 In arrivo ${upTxt()}`, x: `Il numero in alto (<b>${eur(tot)}</b>) è quanto <b>devi pagare</b> ${upTxt()}: abbonamenti, bollette, rate e le altre spese fisse. Se è 0,00 € vuol dire che in questi giorni non ti scende niente dal conto.<br>Lo stipendio e le altre entrate non sono in quel numero: li vedi nella lista in verde, con il +, e sotto il totale c\'è quanto ti entra in quei giorni.<br>Vuoi vedere più giorni? Tocca «${upChip()} ⌄» sotto il titolo e scegli i prossimi 7 giorni, i prossimi 14 oppure fino a fine mese (da oggi all\'ultimo giorno del mese).`, list: U.map(u => [`${cat(u.it.cat)[1]} ${esc(u.it.name)} <span class="xs mut">${u.i < 0 ? 'da pagare dal ' + u.d.getDate() : u.i === 0 ? 'oggi' : WD[u.d.getDay()] + ' ' + u.d.getDate()}</span>`, eur(u.v)]), empty: `${Cap(upTxt())} non hai niente da pagare.` }; },
+  up7: () => { const n = upDays(), U = upcomingCharges(n), tot = U.reduce((s, u) => s + u.v, 0); return { t: `🔔 In arrivo ${upTxt()}`, x: `Il numero in alto (<b>${eur(tot)}</b>) è quanto <b>devi pagare</b> ${upTxt()}: abbonamenti, bollette, rate e le altre spese fisse. Se è 0,00 € vuol dire che in questi giorni non ti scende niente dal conto.<br>Un pagamento con la scritta rossa <b style="color:var(--red)">«Dovevi pagarla…»</b> non risulta ancora pagato (alla domanda «È giusto?» hai detto «No», oppure è una spesa con la spunta che non hai spuntato): resta qui ed è dentro il totale finché non lo paghi. Toccalo per dire «L\'ho pagata» o «Non la pago, toglila».<br>Lo stipendio e le altre entrate non sono in quel numero: li vedi nella lista in verde, con il +, e sotto il totale c\'è quanto ti entra in quei giorni.<br>Vuoi vedere più giorni? Tocca «${upChip()} ⌄» sotto il titolo e scegli i prossimi 7 giorni, i prossimi 14 oppure fino a fine mese (da oggi all\'ultimo giorno del mese).`, list: U.map(u => [`${cat(u.it.cat)[1]} ${esc(u.it.name)} <span class="xs ${u.over ? '" style="color:var(--red)' : 'mut'}">${u.over ? 'dovevi pagarla ' + lateWhen(u.i, u.d) : u.i === 0 ? 'oggi' : WD[u.d.getDay()] + ' ' + u.d.getDate()}</span>`, eur(u.v)]), empty: `${Cap(upTxt())} non hai niente da pagare.` }; },
   tutti: () => ({ t: '💰 Tutti i tuoi soldi oggi', x: 'È la somma di banca, altri conti e contanti. È una <b>stima</b>: parto dal saldo che hai scritto tu e ci aggiungo o tolgo tutto quello che è successo dopo (spese, stipendio, entrate, trasferimenti, prelievi e depositi). Ogni tanto guarda l\'app della banca e tocca «🔄 Aggiorna» per rimetterlo preciso.' }),
   metti: () => ({ t: '💰 Ogni mese metti da parte', x: 'È quanto dovresti mettere da parte questo mese, sommando tutti i tuoi obiettivi, per arrivare in tempo alla scadenza che hai scelto. Se un mese metti meno, all\'inizio del mese dopo ti chiedo se vuoi recuperare un po\' alla volta o allungare la scadenza.' }),
   liberi: () => ({ t: '🧮 Soldi liberi al mese', x: 'Entrate medie − spese fisse medie − risparmio per gli obiettivi. È quanto ti avanza in un mese normale per le spese extra: uscite, giochi, vestiti…' }),
@@ -425,12 +434,40 @@ function dueAction(act, D, t){
     else setTimeout(() => { ANIM = ''; render(); }, 500);   // la pagina dietro si aggiorna subito (conto e «In arrivo»)
     return true;
   }
-  if(act === 'due-paid'){
+  // pagamento che dovevi fare (avevi detto «No» o non l'hai ancora spuntato): lo paghi, lo togli o modifichi la spesa
+  if(act === 'due-menu'){
+    const it = S.items.find(x => x.id === D.id); if(!it) return true;
+    const dd = new Date(D.d + 'T00:00:00'), i = Math.round((dd - new Date(todayStr() + 'T00:00:00')) / DAY), v = chargeIn(it, D.d.slice(0, 7));
+    openModal(`<div style="text-align:center"><div class="cf-ico" style="background:rgba(255,92,122,.14)">⚠️</div><h3 style="font-size:20px;margin-top:12px">${esc(it.name)} · ${eur(v)}</h3>
+      <div class="sm mut" style="margin-top:6px;line-height:1.45">Dovevi pagarla <b style="color:var(--red)">${lateWhen(i, dd)}</b>${it.manual ? '' : ' (avevi detto che non è scesa dal conto)'}. Finché non la paghi la tengo da parte: Spiccio non te la fa spendere.</div></div>
+      <button class="btn pri full" style="margin-top:16px" data-act="due-pay2" data-id="${it.id}" data-d="${D.d}">✓ L'ho pagata</button>
+      <div class="xs mut" style="text-align:center;margin-top:5px">${it.manual ? 'La segno come pagata e la tolgo dal conto' : 'La tolgo dal conto con la data di oggi'}</div>
+      <button class="btn full danger" style="margin-top:10px" data-act="due-skip" data-id="${it.id}" data-d="${D.d}">Non la pago, toglila</button>
+      <div class="xs mut" style="text-align:center;margin-top:5px">Per esempio se l'hai disdetta: sparisce da «In arrivo» e non la conto più</div>
+      <button class="btn full ghost" style="margin-top:10px" data-edit="${it.id}">✏️ Modifica la spesa fissa</button>`);
+    return true;
+  }
+  if(act === 'due-skip'){
+    const it = S.items.find(x => x.id === D.id); if(!it) return true;
+    const k = it.id + '|' + D.d; (S.dueSkip = S.dueSkip || {})[k] = Date.now(); DUE_SKIP = k; save(); typeof sfx === 'function' && sfx('undo');
+    closeModal(); ANIM = ''; render();
+    toast(`⏭️ «${esc(it.name)}» del ${dMon(D.d)} tolta: non la conto più <button class="undo" data-act="due-unskip">Annulla</button>`, 5000);
+    return true;
+  }
+  if(act === 'due-unskip'){
+    if(DUE_SKIP && S.dueSkip){ delete S.dueSkip[DUE_SKIP]; DUE_SKIP = null; save(); ANIM = ''; render(); }
+    document.querySelectorAll('.toast').forEach(x => x.remove()); toast('↩️ Rimessa tra quelle da pagare', 1600);
+    return true;
+  }
+  if(act === 'due-paid' || act === 'due-pay2'){
     const it = S.items.find(x => x.id === D.id) || (S.recur || []).find(x => x.id === D.id); if(!it) return true;
     S.duePaid = S.duePaid || {};
     const lim = dStr(new Date(Date.now() - 400 * DAY));
     for(const k of Object.keys(S.duePaid)) if(String(k.split('|')[1]) < lim) delete S.duePaid[k];
-    const k = D.d ? it.id + '|' + D.d : dueKey(it, new Date()); S.duePaid[k] = Date.now(); DUE_UNDO = k; save(); typeof sfx === 'function' && sfx(it.type === 'in' ? 'money' : 'tick');
+    const k = D.d ? it.id + '|' + D.d : dueKey(it, new Date()); S.duePaid[k] = Date.now(); DUE_UNDO = k;
+    if(autoNo(k)) (S.duePaidLate = S.duePaidLate || {})[k] = 1;   // avevi detto «No»: la banca la scala adesso, la tolgo dal conto con la data di oggi
+    save(); typeof sfx === 'function' && sfx(it.type === 'in' ? 'money' : 'tick');
+    if(act === 'due-pay2') closeModal();
     t.classList.add('on'); t.textContent = '✓';
     const row = t.closest('.uprow');
     setTimeout(() => { if(row){ row.style.height = row.offsetHeight + 'px'; void row.offsetWidth; row.classList.add('gone'); } }, 380);
@@ -440,7 +477,7 @@ function dueAction(act, D, t){
   }
   if(act === 'due-undo'){
     typeof sfx === 'function' && sfx('undo');
-    if(DUE_UNDO && S.duePaid){ delete S.duePaid[DUE_UNDO]; DUE_UNDO = null; save(); render(); }
+    if(DUE_UNDO && S.duePaid){ delete S.duePaid[DUE_UNDO]; if(S.duePaidLate) delete S.duePaidLate[DUE_UNDO]; DUE_UNDO = null; save(); render(); }
     document.querySelectorAll('.toast').forEach(x => x.remove()); toast('↩️ Rimesso tra quelli da pagare', 1600);
     return true;
   }
