@@ -217,6 +217,7 @@ function monthSplit(M, f){
     const v = chargeIn(it, M); if(!v) continue;
     if(isExtra(it)){ const d = String(it.date || fixDay(it, M)); R[d <= T ? 'paid' : 'later'].push({ it, d, v }); continue; }
     const d = fixDay(it, M);
+    if(d <= T && dueSkip(it, d)) continue;   // «Non la pago, toglila»: non la conto
     if(d <= T && fixHits(it, d)) R.paid.push({ it, d, v }); else R[d <= T ? 'now' : 'later'].push({ it, d, v, late: d < T });
   }
   const sum = L => L.sort((a, b) => a.d.localeCompare(b.d)).reduce((s, x) => s + x.v, 0);
@@ -237,7 +238,8 @@ function fixLine(it, M){
   if(!chargeIn(it, M)) return '<span class="xs mut">quel mese non c\'è</span>';
   const tr = moneyTracked() && !!accKeyOf(it);
   if(d <= T && fixHits(it, d)) return `<span class="xs" style="color:var(--a1)">✅ pagata il ${dMon(d)}${!moneyTracked() ? '' : !accKeyOf(it) ? ' · non tolta dal conto (interruttore spento)' : balIncl(it, d) ? ' · già dentro il saldo che hai scritto' : ' · tolta dal conto'}</span>`;
-  if(d < T) return `<span class="xs" style="color:var(--warn)">⚠️ da pagare dal ${dMon(d)} · ${it.manual ? 'quando la paghi tocca ✓ in «In arrivo»' : 'avevi detto che non è scesa'}</span>`;
+  if(d <= T && dueSkip(it, d)) return `<span class="xs mut">⏭️ ${dMon(d)}: non pagata, l'hai tolta da «In arrivo»</span>`;
+  if(d < T) return `<span class="xs" style="color:var(--red)">⚠️ dovevi pagarla ${lateWhen(Math.round((new Date(d + 'T00:00:00') - new Date(T + 'T00:00:00')) / DAY), new Date(d + 'T00:00:00'))} · quando la paghi tocca ✓ in «In arrivo»${it.manual ? '' : ' (avevi detto che non è scesa)'}</span>`;
   if(d === T) return `<span class="xs" style="color:var(--warn)">🕑 oggi · ${it.manual ? 'quando la paghi tocca ✓ in «In arrivo»' : tr ? `alle ore ${autoAt(it)} la tolgo dal conto` : `alle ore ${autoAt(it)} la segno come pagata`}</span>`;
   return `<span class="xs mut">⏳ ${it.manual ? 'da pagare il ' + dMon(d) + ' (con la spunta)' : tr ? 'la tolgo dal conto il ' + dMon(d) + ' alle ore ' + autoAt(it) : 'da pagare il ' + dMon(d)}</span>`;
 }
@@ -890,8 +892,8 @@ function cashInfo(){
   const from = k.date, to = todayStr(), mv = [];
   const inRange = (d, x) => (d > from && d <= to) || !!(x && d === from && from <= to && k.at && createdAt(x) > k.at);
   for(const it of S.items){ if(!isExtra(it) || it.cardId !== '__cash' || it.noAcc || it.active === false) continue; const d = payD(it); if(inRange(d, it)) mv.push({ d, name: mvName(it), v: -num(it.amount), cash: 1 }); }
-  for(let M = from.slice(0,7); ymIdx(M) <= ymIdx(to.slice(0,7)); M = addM(M, 1)){
-    for(const it of S.items){ if(isExtra(it) || accKeyOf(it) !== 'cash') continue; const c = chargeIn(it, M); if(!c) continue; const d = fixDay(it, M); if(inRange(d) && fixHits(it, d)) mv.push({ d, name: it.name, v: -c, cash: 1 }); }
+  for(let M = addM(from.slice(0,7), -1); ymIdx(M) <= ymIdx(to.slice(0,7)); M = addM(M, 1)){   // anche il mese prima: una spesa pagata in ritardo scende il giorno della spunta
+    for(const it of S.items){ if(isExtra(it) || accKeyOf(it) !== 'cash') continue; const c = chargeIn(it, M); if(!c) continue; const d = fixDay(it, M), bd = fixHits(it, d) && fixBookD(it, d, from, to, k.at, inRange); if(bd) mv.push({ d: bd, name: it.name, v: -c, cash: 1 }); }
   }
   for(const x of S.extraIncome || []) if(x.to === 'cash' && inRange(x.date, x)) mv.push({ d: x.date, name: '🎁 ' + (x.note || 'Soldi in più'), v: num(x.amount), cash: 1 });
   for(const w of S.withdrawals || []) if(inRange(w.date, w)) mv.push({ d: w.date, name: '🏧 Prelievo', v: num(w.amount), cash: 1 });
@@ -906,12 +908,12 @@ function contoInfo(){
   const b = S.balance; if(!b) return null;
   const from = b.date, to = todayStr(), mv = [];
   const inRange = (d, x) => (d > from && d <= to) || !!(x && d === from && from <= to && b.at && createdAt(x) > b.at);
-  for(let M = from.slice(0,7); ymIdx(M) <= ymIdx(to.slice(0,7)); M = addM(M, 1)){
+  for(let M = addM(from.slice(0,7), -1); ymIdx(M) <= ymIdx(to.slice(0,7)); M = addM(M, 1)){   // anche il mese prima: una spesa pagata in ritardo scende il giorno della spunta
     for(const it of S.items){
       if(isExtra(it)){ if(accKeyOf(it) !== 'bank') continue; const d = payD(it); if(String(d).slice(0,7) === M && inRange(d, it)) mv.push({ d, name: mvName(it), v: -num(it.amount) }); continue; }
       if(accKeyOf(it) !== 'bank') continue;  // le fisse pagate in contanti scendono dai contanti (cashInfo)
       const c = chargeIn(it, M); if(!c) continue;
-      const d = fixDay(it, M); if(inRange(d) && fixHits(it, d)) mv.push({ d, name: it.name, v: -c });  // senza giorno: il giorno 1
+      const d = fixDay(it, M), bd = fixHits(it, d) && fixBookD(it, d, from, to, b.at, inRange); if(bd) mv.push({ d: bd, name: it.name, v: -c });  // senza giorno: il giorno 1
     }
   }
   for(const w of S.withdrawals || []) if(!w.from && inRange(w.date, w)) mv.push({ d: w.date, name: '🏧 Prelievo (in contanti)', v: -num(w.amount) });
