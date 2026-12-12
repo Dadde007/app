@@ -2,6 +2,9 @@
 // OGNI nuova versione dell'app: aggiungi qui in cima un elemento con v più alto (senza, la finestra «Resto si è aggiornato» non compare)
 // e aggiorna anche il tutorial (TOUR_T qui sotto): vale sia per il tutorial scelto in ⚙️ sia per il giro proposto al primo avvio
 const NEWS = [
+  { v: 37, items: [
+    ['⛽', 'Ricevute della benzina lette meglio', 'Quando fotografi la ricevuta del distributore ora trovo anche <b>litri</b> e <b>prezzo al litro</b>, non solo il totale: ritaglio lo scontrino anche se lo tieni in mano o c\'è il pavimento dietro, lo raddrizzo, rileggo a parte la colonna dei numeri e controllo che prezzo × litri faccia il totale. Riconosco anche i distributori IP, Shell, Repsol, Enilive e TotalEnergies.'],
+    ['📥', 'La foto nella galleria', 'L\'iPhone non lascia alle app web mettere le foto in galleria da sole. Dopo la scansione tocca <b>«📥 Salva la foto nella galleria»</b> e scegli «Salva immagine». La foto della ricevuta ora resta anche dentro il rifornimento (📎), come per le altre spese.'] ]},
   { v: 36, items: [
     ['⚠️', 'Pagamenti che dovevi fare', 'Se una spesa automatica ti chiede «È giusto?» e rispondi «No» (perché la banca non l\'ha ancora scalata), non sparisce più: resta in «In arrivo» con la scritta rossa <b>«Dovevi pagarla oggi»</b>, poi «ieri», «l\'altro ieri» o la data. Lo stesso per le spese con la spunta dei giorni scorsi che non hai spuntato. Finché non la paghi Spiccio la tiene da parte, così non te la fa spendere.'],
     ['✓', 'Pagata o tolta', 'Quando la banca la scala tocca ✓: la tolgo dal conto con la data di oggi. Se non la pagherai più (per esempio l\'hai disdetta), tocca la riga e scegli «Non la pago, toglila»: sparisce e non la conto più. Hai qualche secondo per annullare.'] ]},
@@ -169,7 +172,7 @@ const TOUR_T = [
     { dial: 1, sel: '#dial [data-act="privacy"]', t: 'Nascondi gli importi', x: 'Se qualcuno guarda il telefono, con 🙈 nascondi tutte le cifre. Lo ritocchi e ricompaiono.' }]},
   { id: 'scan', e: '📷', t: 'Foto degli scontrini', d: 'Scontrini, fatture PDF e screenshot', steps: [
     { dial: 1, sel: '#dial [data-act="scan"]', t: 'Scansiona uno scontrino', x: 'Fai una foto allo scontrino, oppure scegli una fattura PDF o lo screenshot di un pagamento (es. Apple Pay).' },
-    { big: '🧾', t: 'Leggo tutto io', x: 'Trovo importo, data, ora, negozio, luogo e carta. Funziona anche con lo screenshot di un pagamento online (Just Eat, Amazon, il movimento nel Wallet): è il modo più veloce per segnarli. Se il nome del negozio non si legge, lo lascio vuoto e lo scrivi tu. Se sullo scontrino c\'è scritto contanti metto «contanti»; se la carta non si capisce metto la tua ⭐ carta predefinita. Se manca l\'ora, «non specificato».' },
+    { big: '🧾', t: 'Leggo tutto io', x: 'Trovo importo, data, ora, negozio, luogo e carta. Funziona anche con lo screenshot di un pagamento online (Just Eat, Amazon, il movimento nel Wallet): è il modo più veloce per segnarli. Se il nome del negozio non si legge, lo lascio vuoto e lo scrivi tu. Se sullo scontrino c\'è scritto contanti metto «contanti»; se la carta non si capisce metto la tua ⭐ carta predefinita. Se manca l\'ora, «non specificato».<br>Vuoi la foto anche in galleria? Dopo la scansione tocca «📥 Salva la foto nella galleria» e scegli «Salva immagine»: l\'iPhone non lascia alle app web salvarla da sole.' },
     { big: '✅', t: 'Controlla e salva', x: 'Prima di salvare dai un\'occhiata: se qualcosa non va lo correggi al volo. La foto resta sul telefono e non la vede nessuno.' }]},
   { id: 'list', e: '🧾', t: 'Spese e filtri', d: 'Trovare, modificare ed eliminare', steps: [
     { tab: 'list', prep: () => { listKind = 'all'; listCat = 'all'; listQ = ''; listFilter = 'all'; }, sel: '#t-kind', t: 'Cosa vuoi vedere', x: 'Tutte le spese insieme, solo gli acquisti (bar, negozi…), solo le fisse (abbonamenti, bollette) o i soldi che hai ricevuto.' },
@@ -226,7 +229,7 @@ const TOUR_T = [
   { id: 'fuel', e: '⛽', t: 'Benzina', d: 'Rifornimenti, consumi e come guidi', steps: [
     { tab: 'list', sel: '#app .chip.fuelchip', t: 'La benzina', x: 'In Spese tocca ⛽ Benzina: segni ogni rifornimento con prezzo al litro, litri, quanto hai speso e i km.' },
     { big: '🛣️', t: 'Che guidatore sei?', x: 'Con i km di ogni pieno calcolo quanti km fai con un litro. Dopo un paio di mesi ti dico se guidi in modo risparmioso o più aggressivo.' },
-    { big: '📷', t: 'Foto della ricevuta', x: 'Fotografa la ricevuta del distributore: leggo io litri, prezzo al litro, totale, data e distributore.' }]},
+    { big: '📷', t: 'Foto della ricevuta', x: 'Fotografa la ricevuta del distributore: leggo io litri, prezzo al litro, totale, data e distributore, e controllo che prezzo × litri faccia il totale. Inquadra tutta la ricevuta, dritta e con buona luce. La foto resta nel rifornimento (📎); con «📥 Salva la foto nella galleria» la metti anche nelle Foto.' }]},
   { id: 'goal', e: '🎯', t: 'Obiettivi', d: 'Risparmiare per le cose che vuoi', steps: [
     { tab: 'goal', sel: '#app .card.hero, #app .card.empty', t: 'Obiettivi', x: 'Metti da parte i soldi per le cose che vuoi: macchina, viaggio, fondo emergenze… Anche più di uno.' },
     { tab: 'goal', sel: '#app .btn[data-act="goal-new"]', t: 'Nuovo obiettivo', x: 'Scegli cosa, quanto ed entro quando: ti dico quanto mettere da parte ogni mese. Con «🤖 Quando posso averlo?» ti propongo io i tempi.' },
