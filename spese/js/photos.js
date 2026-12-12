@@ -193,6 +193,15 @@ async function attShare(){
   try{ if(navigator.canShare && navigator.canShare({ files: [f] })){ await navigator.share({ files: [f] }); return; } }catch(e){ if(e && e.name === 'AbortError') return; }
   const a = document.createElement('a'); a.href = AV.url; a.download = f.name; document.body.appendChild(a); a.click(); a.remove();
 }
+// la foto scattata con lo scanner: l'iPhone non la mette in galleria da solo (le app web non possono farlo), con «Salva immagine» la salvi tu
+async function scanPhotoSave(){
+  const f0 = window.__scanPhoto; if(!f0) return;
+  const ext = /png/.test(f0.type) ? 'png' : /heic|heif/.test(f0.type) ? 'heic' : 'jpg';
+  const f = new File([f0], `scontrino-${todayStr()}.${ext}`, { type: f0.type || 'image/jpeg' });
+  try{ if(navigator.canShare && navigator.canShare({ files: [f] })){ await navigator.share({ files: [f] }); return; } }catch(e){ if(e && e.name === 'AbortError') return; }
+  const u = URL.createObjectURL(f), a = document.createElement('a'); a.href = u; a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000);
+}
+const scanPhotoBtn = () => window.__scanPhoto ? '<button class="btn sm full" style="margin-top:8px" data-act="scan-photo">📥 Salva la foto nella galleria</button><div class="xs mut" style="margin-top:4px;line-height:1.4">Poi scegli «Salva immagine». La foto resta comunque anche qui, nella spesa (📎).</div>' : '';
 function attDelete(){
   if(!AV || !ATTW) return;
   const btn = $('#av-del');
@@ -226,6 +235,7 @@ function attAction(act, D, t){
     case 'att-copy': attCopy(); return true;
     case 'att-share': attShare(); return true;
     case 'att-del': attDelete(); return true;
+    case 'scan-photo': scanPhotoSave(); return true;
   }
   return false;
 }
