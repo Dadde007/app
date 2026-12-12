@@ -89,7 +89,7 @@ function parseReceipt(raw){
       [/\bmd\s+(discount|spa|s\.p\.a)/i,'MD'],[/decathlon/i,'Decathlon'],[/\bikea\b/i,'IKEA'],[/\bzara\b/i,'Zara'],[/primark/i,'Primark'],[/\bovs\b/i,'OVS'],
       [/media ?world/i,'MediaWorld'],[/unieuro/i,'Unieuro'],[/euronics/i,'Euronics'],[/leroy ?merlin/i,'Leroy Merlin'],[/\bobi\b/i,'OBI'],[/mc ?donald/i,"McDonald's"],
       [/burger ?king/i,'Burger King'],[/\bkfc\b/i,'KFC'],[/old wild west/i,'Old Wild West'],[/roadhouse/i,'Roadhouse'],[/autogrill/i,'Autogrill'],
-      [/starbucks/i,'Starbucks'],[/\beni(station)?\b/i,'Eni'],[/\bq8\b/i,'Q8'],[/tamoil/i,'Tamoil'],[/\besso\b/i,'Esso'],[/\bagip\b/i,'Agip'],[/tigot/i,'Tigotà'],
+      [/starbucks/i,'Starbucks'],[/enilive/i,'Enilive'],[/\beni(station)?\b/i,'Eni'],[/servizio\s+ip\b|\bip\s+services|\bip\s?matic/i,'IP'],[/\bshell\b/i,'Shell'],[/total\s?erg|total\s?energies/i,'TotalEnergies'],[/repsol/i,'Repsol'],[/\bq8\b/i,'Q8'],[/tamoil/i,'Tamoil'],[/\besso\b/i,'Esso'],[/\bagip\b/i,'Agip'],[/tigot/i,'Tigotà'],
       [/acqua ?(&|e) ?sapone/i,'Acqua & Sapone'],[/sephora/i,'Sephora'],[/douglas/i,'Douglas'],[/\bkiko\b/i,'Kiko'],[/feltrinelli/i,'Feltrinelli'],
       [/mondadori/i,'Mondadori'],[/amazon/i,'Amazon'],[/zalando/i,'Zalando'],[/shein/i,'Shein'],[/temu\b/i,'Temu'],[/ryanair/i,'Ryanair'],[/trenitalia/i,'Trenitalia'],
       [/\bitalo\b/i,'Italo'],[/\buber\b/i,'Uber'],[/netflix/i,'Netflix'],[/spotify/i,'Spotify'],[/steam\b/i,'Steam'],[/playstation/i,'PlayStation'],
@@ -137,7 +137,7 @@ function parseReceipt(raw){
     else if(bestL && (best >= 2 || (!app && best >= 1.2))) name = bestL;
     else name = app;
   }
-  const keep = /^(McDonald's|IKEA|OVS|OBI|KFC|MD|Q8|MediaWorld|PayPal|PlayStation|Uber Eats|Just Eat|Acqua & Sapone|Leroy Merlin|Old Wild West|Burger King|Tigotà)$/.test(name);
+  const keep = /^(McDonald's|IKEA|OVS|OBI|KFC|MD|Q8|IP|TotalEnergies|MediaWorld|PayPal|PlayStation|Uber Eats|Just Eat|Acqua & Sapone|Leroy Merlin|Old Wild West|Burger King|Tigotà)$/.test(name);
   if(!keep){
     name = name.replace(/[^\p{L}\p{N}&'’ .+-]/gu, '').replace(/\b(s\.?\s?r\.?\s?l\.?s?|s\.?n\.?c\.?|s\.?a\.?s\.?|s\.?p\.?a\.?|unipersonale)(?=[\s.,]|$)/gi, '').replace(/\s+/g, ' ').replace(/[\s.,-]+$/, '').replace(/^[\s.,-]+/, '').trim();
     name = name.replace(/^(.{3,}?)\s+di\s+\p{L}+\s+\p{L}+$/iu, (m, a) => /\b(bar|caff[eè]\w*|tabacch\w*|pizzeria|ristorante|trattoria|osteria|pasticceria|gelateria|panificio|forno|macelleria|alimentari|farmacia|edicola|pub)\b/i.test(a) ? a : m);   // «Bar Sport di Rossi Mario» → «Bar Sport»
@@ -151,7 +151,7 @@ function parseReceipt(raw){
     for(const l of [lines[ai], lines[ai + 1] || '', lines[ai + 2] || '']){
       const cm = l.match(/\b\d{5}\s*[-–]?\s*([\p{L}']+(?: [\p{L}']+){0,2})/u);
       if(!cm) continue;
-      const city = titleCase(cm[1].replace(/\b(rm|mi|na|to|fi|bo)\b/gi, '').trim());
+      const city = titleCase(cm[1].replace(/\b(rm|mi|na|to|fi|bo)\b/gi, '').split(/\s+/).filter(w => w.length > 1).join(' ').trim());
       if(city && !place.toLowerCase().endsWith(city.toLowerCase())) place += ', ' + city;
       break;
     }
@@ -169,7 +169,8 @@ function parseReceipt(raw){
   // ---- categoria
   let cat = guessCat(name);
   if(!cat) for(const [c, ws] of Object.entries(ITEM_WORDS)) if(ws.some(w => low.includes(w))){ cat = c; break; }
-  const source = /fattura/.test(low) ? 'fattura' : isApple || /transazion|apple pay|wallet/.test(low) ? 'screenshot' : 'scontrino';
+  const upAll = (text.match(/\p{L}/gu) || []).length, upCaps = upAll ? (text.match(/\p{Lu}/gu) || []).length / upAll > .5 : false;
+  const source = /fattura/.test(low) ? 'fattura' : isApple || (/transazion|apple pay|wallet/.test(low) && !upCaps) ? 'screenshot' : 'scontrino';
   return { amount, conf, date, time, name, place, cardId, cat: cat || 'altro', source };
 }
 function grayOf(c){
@@ -191,6 +192,66 @@ function cropReceipt(c){
   if(w < W * .2 || h < H * .2 || (w > W * .93 && h > H * .93)) return c;
   const m = Math.round(Math.min(W, H) * .012), sx = Math.max(0, x0 - m), sy = Math.max(0, y0 - m), sw = Math.min(W - sx, w + 2 * m), sh = Math.min(H - sy, h + 2 * m);
   const o = document.createElement('canvas'); o.width = sw; o.height = sh; o.getContext('2d').drawImage(c, sx, sy, sw, sh, 0, 0, sw, sh);
+  return o;
+}
+// lo scontrino è carta senza colore (bianca o grigia): lo trovo anche se intorno c'è una mano, un pavimento o un tavolo chiaro
+function morph(a, w, h, r, grow){
+  const t = new Uint8Array(a.length), o = new Uint8Array(a.length), ed = grow ? 0 : 1;
+  for(let y = 0; y < h; y++){ const b = y * w; for(let x = 0; x < w; x++){ let v = grow ? 0 : 1; for(let k = -r; k <= r; k++){ const xx = x + k, q = xx < 0 || xx >= w ? ed : a[b + xx]; if(grow ? q : !q){ v = grow ? 1 : 0; break; } } t[b + x] = v; } }
+  for(let y = 0; y < h; y++) for(let x = 0; x < w; x++){ let v = grow ? 0 : 1; for(let k = -r; k <= r; k++){ const yy = y + k, q = yy < 0 || yy >= h ? ed : t[yy * w + x]; if(grow ? q : !q){ v = grow ? 1 : 0; break; } } o[y * w + x] = v; }
+  return o;
+}
+function cropPaper(c){
+  const W = c.width, H = c.height, k = Math.min(1, 360 / Math.max(W, H)), w = Math.max(1, Math.round(W * k)), h = Math.max(1, Math.round(H * k)), n = w * h;
+  const s = document.createElement('canvas'); s.width = w; s.height = h; const sx = s.getContext('2d', { willReadFrequently: true }); sx.drawImage(c, 0, 0, w, h);
+  const d = sx.getImageData(0, 0, w, h).data, v = new Uint8Array(n), sat = new Uint8Array(n);
+  for(let i = 0, j = 0; j < n; i += 4, j++){ const r = d[i], g = d[i + 1], b = d[i + 2], mx = Math.max(r, g, b), mn = Math.min(r, g, b); v[j] = (r + g + b) / 3; sat[j] = mx - mn; }
+  const top = pctl(v, .97), m = new Uint8Array(n);
+  for(let j = 0; j < n; j++) m[j] = v[j] >= top * .45 && sat[j] <= Math.max(11, v[j] * .075) ? 1 : 0;
+  const cl = morph(morph(m, w, h, 2, 1), w, h, 2, 0);   // chiudo i buchi lasciati dalle scritte
+  const lab = new Int32Array(n), st = new Int32Array(n); let best = null, id = 0;
+  for(let j = 0; j < n; j++){
+    if(!cl[j] || lab[j]) continue;
+    id++; let sp = 0, area = 0, x0 = w, x1 = 0, y0 = h, y1 = 0; st[sp++] = j; lab[j] = id;
+    while(sp){ const q = st[--sp], x = q % w, y = (q - x) / w; area++; if(x < x0) x0 = x; if(x > x1) x1 = x; if(y < y0) y0 = y; if(y > y1) y1 = y;
+      if(x > 0 && cl[q - 1] && !lab[q - 1]){ lab[q - 1] = id; st[sp++] = q - 1; } if(x < w - 1 && cl[q + 1] && !lab[q + 1]){ lab[q + 1] = id; st[sp++] = q + 1; }
+      if(y > 0 && cl[q - w] && !lab[q - w]){ lab[q - w] = id; st[sp++] = q - w; } if(y < h - 1 && cl[q + w] && !lab[q + w]){ lab[q + w] = id; st[sp++] = q + w; } }
+    if(!best || area > best.area) best = { id, area, x0, x1, y0, y1 };
+  }
+  if(!best) return null;
+  // se la carta si attacca a qualcosa di chiaro lì vicino (una mensola, la mano in controluce), tengo solo le colonne e le righe piene
+  { const cc = new Uint32Array(w); for(let y = best.y0; y <= best.y1; y++) for(let x = best.x0; x <= best.x1; x++) if(lab[y * w + x] === best.id) cc[x]++;
+    const cm = Math.max(...cc); let a0 = -1, a1 = -1; for(let x = best.x0; x <= best.x1; x++) if(cc[x] >= cm * .55){ if(a0 < 0) a0 = x; a1 = x; }
+    const rc = new Uint32Array(h); for(let y = best.y0; y <= best.y1; y++) for(let x = a0; x <= a1; x++) if(lab[y * w + x] === best.id) rc[y]++;
+    const rm = Math.max(...rc); let b0 = -1, b1 = -1; for(let y = best.y0; y <= best.y1; y++) if(rc[y] >= rm * .5){ if(b0 < 0) b0 = y; b1 = y; }
+    let ar = 0; for(let y = b0; y <= b1; y++) ar += rc[y];
+    best = { area: ar, x0: a0, x1: a1, y0: b0, y1: b1 }; }
+  const bw = best.x1 - best.x0 + 1, bh = best.y1 - best.y0 + 1;
+  if(best.area < n * .06 || bw < w * .15 || bh < h * .2 || best.area / (bw * bh) < .45 || (bw > w * .93 && bh > h * .93)) return null;
+  const mg = 4, X0 = Math.max(0, (best.x0 - mg) / k), Y0 = Math.max(0, (best.y0 - mg) / k), X1 = Math.min(W, (best.x1 + 1 + mg) / k), Y1 = Math.min(H, (best.y1 + 1 + mg) / k);
+  const o = document.createElement('canvas'); o.width = Math.round(X1 - X0); o.height = Math.round(Y1 - Y0);
+  o.getContext('2d').drawImage(c, X0, Y0, X1 - X0, Y1 - Y0, 0, 0, o.width, o.height);
+  return o;
+}
+// di quanto è storto lo scontrino: provo vari angoli e tengo quello in cui le righe di testo sono più dritte
+function skewAngle(b){
+  const k = Math.min(1, 800 / b.width), w = Math.max(1, Math.round(b.width * k)), h = Math.max(1, Math.round(b.height * k));
+  const s = document.createElement('canvas'); s.width = w; s.height = h; const x = s.getContext('2d', { willReadFrequently: true }); x.fillStyle = '#fff'; x.fillRect(0, 0, w, h); x.drawImage(b, 0, 0, w, h);
+  const d = x.getImageData(0, 0, w, h).data, px = [];
+  for(let y = 0; y < h; y += 2) for(let xx = 0; xx < w; xx += 2) if(d[(y * w + xx) * 4] < 110) px.push(xx, y);
+  if(px.length < 400) return 0;
+  const off = w + 2, bins = new Float64Array(h + 2 * off);
+  const score = a => { bins.fill(0); const sn = Math.sin(a), cs = Math.cos(a); for(let i = 0; i < px.length; i += 2) bins[Math.round(px[i] * sn + px[i + 1] * cs) + off]++; let t = 0; for(let i = 0; i < bins.length; i++) t += bins[i] * bins[i]; return t; };
+  let ba = 0, bs = -1;
+  for(let a = -7; a <= 7.01; a += .5){ const v = score(a * Math.PI / 180); if(v > bs){ bs = v; ba = a; } }
+  const c0 = ba; for(let a = c0 - .45; a <= c0 + .46; a += .1){ const v = score(a * Math.PI / 180); if(v > bs){ bs = v; ba = a; } }
+  return ba * Math.PI / 180;
+}
+function rotateCanvas(c, a){
+  const W = c.width, H = c.height, cs = Math.abs(Math.cos(a)), sn = Math.abs(Math.sin(a));
+  const o = document.createElement('canvas'); o.width = Math.round(W * cs + H * sn); o.height = Math.round(W * sn + H * cs);
+  const x = o.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, o.width, o.height);
+  x.translate(o.width / 2, o.height / 2); x.rotate(a); x.drawImage(c, -W / 2, -H / 2);
   return o;
 }
 function binarize(src){
@@ -221,19 +282,33 @@ function binarize(src){
   return c;
 }
 async function ocrReceiptImage(c, onP){
-  // 1ª lettura: scontrino ritagliato e in bianco e nero, letto come un blocco unico
-  // 2ª lettura (solo se manca qualcosa): foto normale, impaginazione automatica
-  const crop = cropReceipt(c), T = await loadTesseract();
-  let pass = 0, passes = 1;
-  const worker = await T.createWorker('ita', 1, { logger: m => { if(m.status === 'recognizing text' && onP) onP((pass + m.progress) / passes); } });
+  // prima ritaglio lo scontrino (anche se lo tieni in mano o è su un pavimento chiaro) e lo raddrizzo
+  // 1ª lettura: scontrino in bianco e nero, letto come un blocco unico
+  // ricevuta della benzina: se litri e prezzo al litro non tornano, rileggo solo la parte destra (lì ci sono i numeri,
+  //   e sulla carta un po' curva la colonna di destra non è alla stessa altezza delle scritte a sinistra)
+  // ultima lettura (solo se manca ancora qualcosa): foto in scala di grigi, impaginazione automatica
+  const crop0 = cropPaper(c) || cropReceipt(c), T = await loadTesseract();
+  let bin = binarize(crop0), crop = crop0;
+  const ang = skewAngle(bin);
+  if(Math.abs(ang) > .004){ crop = rotateCanvas(crop0, ang); bin = binarize(crop); }
+  let pass = 0, passes = 1, shown = 0;
+  const worker = await T.createWorker('ita', 1, { logger: m => { if(m.status === 'recognizing text' && onP){ shown = Math.max(shown, Math.min(.99, (pass + m.progress) / passes)); onP(shown); } } });
+  const check = t => { const r = parseReceipt(t); return { r, fu: parseFuel(t, r), fuelish: RC_MODE === 'fuel' || /litr|carbur|pompa|erogat|benzin|gasolio|diesel|\bverde\b|eur\s*\/\s*l|€\s*\/\s*l/i.test(t) }; };
   let text = '';
   try{
     await worker.setParameters({ tessedit_pageseg_mode: '6', preserve_interword_spaces: '1' });
-    text = (await worker.recognize(binarize(crop))).data.text;
-    const r = parseReceipt(text);
-    if(!r.amount || r.conf < 7 || !r.date || !r.name){
-      pass = 1; passes = 2;
-      await worker.setParameters({ tessedit_pageseg_mode: '3' });
+    text = (await worker.recognize(bin)).data.text;
+    let st = check(text);
+    if(st.fuelish && !st.fu.sure){
+      pass = 1; passes = 3;
+      const x0 = Math.round(bin.width * .4), rt = document.createElement('canvas'); rt.width = bin.width - x0; rt.height = bin.height;
+      rt.getContext('2d').drawImage(bin, x0, 0, rt.width, rt.height, 0, 0, rt.width, rt.height);
+      text += '\n' + (await worker.recognize(rt)).data.text;
+      st = check(text);
+    }
+    if(!st.r.amount || st.r.conf < 7 || !st.r.date || !st.r.name || (st.fuelish && !st.fu.sure)){
+      if(passes === 1){ pass = 1; passes = 2; } else pass = 2;
+      await worker.setParameters({ tessedit_pageseg_mode: '4' });
       text += '\n' + (await worker.recognize(enhanceCanvas(crop === c ? c : crop))).data.text;
     }
   } finally { await worker.terminate(); }
@@ -260,7 +335,7 @@ function receiptScan(mode){
   inp.click();
 }
 async function readReceipt(file){
-  window.__scanFile = null;
+  window.__scanFile = null; window.__scanPhoto = null;
   openModal(`<div class="scan-wrap"><div class="scan-doc ${RC_MODE === 'fuel' ? 'fuel' : ''}"><i></i><i></i><i style="width:55%"></i><i></i><i style="width:40%"></i><i></i><b></b><div class="scan-line"></div></div>
     <h3 style="font-size:19px;margin-top:18px">${RC_MODE === 'fuel' ? '⛽ Leggo la ricevuta…' : '📷 Leggo lo scontrino…'}</h3><div class="sm mut" id="rc-info" style="margin-top:6px;min-height:20px">Preparo la foto</div>
     <div class="bar" style="margin-top:14px;height:8px"><i id="rc-bar" style="width:4%;transition:width .3s"></i></div>
@@ -270,7 +345,7 @@ async function readReceipt(file){
   let text = '';
   try{
     if(/^image\//.test(file.type) || /\.(jpe?g|png|heic|heif|webp)$/i.test(file.name)){
-      prog(.08, 'Sistemo la foto…'); window.__scanFile = file;
+      prog(.08, 'Sistemo la foto…'); window.__scanFile = window.__scanPhoto = file;
       const c = await imageToCanvas(file);
       text = await ocrReceiptImage(c, p => prog(.1 + p * .85, `🔍 Leggo le scritte… ${Math.round(p * 100)}%`));
     } else {
@@ -292,6 +367,7 @@ async function readReceipt(file){
   const r = parseReceipt(text), fu = parseFuel(text, r), wantFuel = RC_MODE === 'fuel'; RC_MODE = '';
   if(wantFuel || fu.isFuel){
     setTimeout(() => {
+      if(!r.amount && fu.amount) r.amount = fu.amount;
       fuelForm(null, { amount: r.amount ? r.amount.toFixed(2) : '', liters: fu.liters || '', ppl: fu.ppl || '', type: fu.type || '', date: r.date || todayStr(), time: r.time || '', name: r.name || '', place: r.place || '', cardId: r.cardId, scanned: true });
       const miss = [!r.amount && 'importo', !fu.liters && 'litri', !fu.ppl && 'prezzo al litro'].filter(Boolean);
       toast(miss.length ? `⛽ Letto! Non ho trovato: ${miss.join(', ')}. Completa tu e premi Salva` : '⛽ Letto! Controlla e premi Salva', 3200);
@@ -693,8 +769,9 @@ function fuelForm(id, pre){
   const v = (k, d) => pre[k] !== undefined && pre[k] !== '' && pre[k] !== 0 ? pre[k] : d;
   const fx = x => x ? String(x).replace('.', ',') : '';
   const ty = v('type', f.type || S.fuelType || 'benzina'), fl = k => pre.scanned && pre[k] ? 'flash' : '';
+  attInit(it);
   openModal(`<h3 style="font-size:20px">⛽ ${it ? 'Modifica rifornimento' : 'Rifornimento'}</h3>
-    ${pre.scanned ? `<div class="scan-ok">⛽ Letto dalla ricevuta: controlla e premi <b>Salva</b></div>` : it ? '' : `<button class="btn pri sm full" style="margin-top:12px" data-act="fuel-scan">📷 Fotografa la ricevuta del distributore</button>`}
+    ${pre.scanned ? `<div class="scan-ok">⛽ Letto dalla ricevuta: controlla e premi <b>Salva</b></div>${scanPhotoBtn()}` : it ? '' : `<button class="btn pri sm full" style="margin-top:12px" data-act="fuel-scan">📷 Fotografa la ricevuta del distributore</button>`}
     <div class="chips" id="f-type" style="margin-top:12px">${FUEL_T.map(([k, l]) => `<button type="button" class="chip ${ty === k ? 'on' : ''}" data-act="fuel-type" data-id="${k}">${l}</button>`).join('')}</div>
     <div class="fuel3">
       <div><label>Prezzo al litro</label><input id="fu-ppl" class="${fl('ppl')}" inputmode="decimal" placeholder="1,789" value="${fx(v('ppl', f.ppl))}"></div>
@@ -710,8 +787,11 @@ function fuelForm(id, pre){
     <label>Pagato con</label><select id="fu-card">${cardOpts(v('cardId', it ? it.cardId : (S.cards[0] ? S.cards[0].id : '__pos')))}</select>
     <label>Note <span class="mut">(facoltativo)</span></label><input id="fu-note" placeholder="Es. viaggio a Napoli, autostrada" value="${esc(v('notes', it ? it.notes || '' : ''))}">
     ${accToggle(it)}
+    ${attSection('Es. la ricevuta del distributore. Resta solo sul tuo telefono.')}
     <button class="btn pri full" style="margin-top:16px" data-act="fuel-save" data-id="${it ? it.id : ''}" data-place="${esc(v('place', it ? it.place || '' : ''))}">Salva</button>
     ${it ? `<button class="btn ghost danger sm full" style="margin-top:6px" data-act="fuel-del" data-id="${it.id}">🗑️ Elimina rifornimento</button>` : ''}`);
+  attBind();
+  if(pre.scanned && window.__scanFile){ const sf = window.__scanFile; window.__scanFile = null; attAdd([sf], { scan: 1, silent: 1 }); }   // la foto della ricevuta resta nel rifornimento
   // ne scrivi due, il terzo lo calcolo io
   const ids = ['fu-ppl', 'fu-l', 'fu-amt'], P = x => { const n = parseFloat(String(x).replace(',', '.')); return isFinite(n) ? n : 0; }, touched = [];
   ids.forEach(i => { const el = $('#' + i); if(!el) return; el.addEventListener('input', () => {
@@ -733,18 +813,40 @@ function parseFuel(raw, r){
   const low = String(raw || '').toLowerCase().replace(/\r/g, '');
   const N = x => parseFloat(String(x).replace(',', '.'));
   let liters = 0, ppl = 0, m;
-  m = low.match(/(?:litri|lt\.?|quantit[aà]|qta\.?|volume|erogat[io]|q\.t[aà])\s*[:=]?\s*(\d{1,3}[.,]\d{1,3})/) || low.match(/(\d{1,3}[.,]\d{1,3})\s*(?:lt\.?|litri|l)(?![a-z])/);
+  // litri: «Litri 25,13», «Quantità' L 21,66», «Lt 31,20», «25,13 l»
+  m = low.match(/(?:litri|lt\.?|quantit[aà]\S*|qta\.?|volume|erogat[io]|q\.t[aà])\s*[:=]?\s*(?:l[t.]?\s+|lt\.?\s*)?(\d{1,3}[.,]\d{1,3})(?!\d)/) || low.match(/(?<![\d.,])(\d{1,3}[.,]\d{1,3})\s*(?:lt\.?|litri|l)(?![a-z\d])/) || low.match(/(?:^|\s)l\s+(\d{1,3}[.,]\d{2})(?!\d)/m);
   if(m) liters = N(m[1]);
-  m = low.match(/(?:prezzo(?:\s*(?:unit\w*|al\s*litro|\/\s*l\w*))?|p\.\s*u\.|€\s*\/\s*l\w*|eur(?:o)?\s*\/\s*l\w*)\s*[:=]?\s*(?:€|eur(?:o)?)?\s*(\d[.,]\d{2,3})/) || low.match(/(\d[.,]\d{3})\s*(?:€|eur(?:o)?)?\s*\/\s*l/);
+  // prezzo al litro: «Prezzo 1,789», «Prezzo Eur/L 1,849», «€/l 1,699», «1,699 €/l»
+  m = low.match(/(?:prezzo|p\.\s*u\.)[^\d\n]{0,20}(\d[.,]\d{2,3})(?!\d)/) || low.match(/(?:€|eur(?:o)?)\s*\/\s*l\w*\s*[:=]?\s*(\d[.,]\d{2,3})(?!\d)/) || low.match(/(\d[.,]\d{3})\s*(?:€|eur(?:o)?)?\s*\/\s*l/);
   if(m) ppl = N(m[1]);
   if(!(liters >= 1 && liters <= 200)) liters = 0;
   if(!(ppl >= .4 && ppl <= 4)) ppl = 0;
-  const A = r && r.amount || 0;
+  let A = r && r.amount || 0, sure = false;
+  // controllo: prezzo al litro × litri deve dare quanto hai speso. Se le scritte sono venute storte, cerco tra tutti i numeri la coppia giusta
+  const tol = v => Math.max(.03, v * .002);
+  const all = [...low.matchAll(/(?<![\d.,])(\d{1,3})(?:[.,]|\s)(\d{2,3})(?![\d.,])/g)].map(x => ({ v: N(x[1] + '.' + x[2]), d: x[2].length }));
+  const pC = [...new Set(all.filter(x => x.d === 3 && x.v >= .8 && x.v <= 3.5).map(x => x.v))], lC = [...new Set(all.filter(x => x.d === 2 && x.v >= 1 && x.v <= 150).map(x => x.v))];
+  if(A){
+    if(ppl && liters && Math.abs(ppl * liters - A) <= tol(A)) sure = true;
+    else {
+      let pair = null;
+      for(const p of (ppl ? [ppl, ...pC] : pC)) for(const l of (liters ? [liters, ...lC] : lC)) if(l !== A){ const e = Math.abs(p * l - A); if(e <= tol(A) && (!pair || e < pair.e)) pair = { p, l, e }; }
+      if(pair){ ppl = pair.p; liters = pair.l; sure = true; }
+      else if(!ppl && pC.length === 1) ppl = pC[0];
+      if(!sure && ppl && liters) liters = 0;   // non tornano: tengo il prezzo al litro e ricalcolo i litri
+    }
+  } else if(!ppl || !liters){
+    // manca il totale: provo comunque a trovare prezzo e litri, e il totale lo calcolo
+    if(!ppl && pC.length === 1) ppl = pC[0];
+  }
   if(A && liters && !ppl) ppl = Math.round(A / liters * 1000) / 1000;
   if(A && ppl && !liters) liters = Math.round(A / ppl * 100) / 100;
+  if(!(liters >= 1 && liters <= 200)) liters = 0;
+  if(!(ppl >= .4 && ppl <= 4)) ppl = 0;
+  const amount = !A && ppl && liters ? Math.round(ppl * liters * 100) / 100 : 0;
   const type = /gasolio|diesel/.test(low) ? 'diesel' : /\bgpl\b/.test(low) ? 'gpl' : /metano/.test(low) ? 'metano' : /benzin|senza\s*piombo|s\.\s*piombo|\bsp\s?95|\bverde\b/.test(low) ? 'benzina' : '';
   const isFuel = !!(liters || ppl) && (!!type || /carbur|distribut|erogat|pompa|self|litr/.test(low));
-  return { liters, ppl, type, isFuel };
+  return { liters, ppl, type, isFuel, sure, amount };
 }
 function aiFuel(){
   const F = fuelStats(), M = ym(new Date()), cm = F.byM[M], st = fuelStyle(F);
@@ -1201,7 +1303,7 @@ function v2Action(act, D, t){
       if(D.place) data.place = D.place;
       if($('#acct-sw')){ data.noAcc = accTogOff() || undefined; data.payDate = pdtRead(date); }
       const old = D.id && S.items.find(x => x.id === D.id);
-      if(old) Object.assign(old, data); else S.items.push(Object.assign({ id: uid() }, data));
+      if(old) Object.assign(old, data); else { S.items.push(Object.assign({ id: uid() }, data)); attCommit(S.items[S.items.length - 1]); }
       save(); closeModal(); listCat = '__fuel'; listKind = 'all'; TAB = 'list'; ANIM = 'u'; render();
       celebrate('⛽', old ? 'Rifornimento aggiornato' : 'Rifornimento segnato', L ? fmtL(L) + (ppl ? ' · ' + fmtPPL(ppl) : '') : '', eur(A), { burst: false, ms: 1500 }); return true; }
     case 'cash-edit': cashForm(); return true;
