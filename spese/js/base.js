@@ -647,7 +647,7 @@ function quickForm(pre){
   attInit(null);
   openModal(`
     <h3 style="font-size:20px">🛍️ Spesa veloce</h3>
-    ${pre.scanned ? `<div class="scan-ok">🧾 Letto ${pre.scanned.source === 'fattura' ? 'dalla fattura' : pre.scanned.source === 'screenshot' ? 'dallo screenshot' : 'dallo scontrino'}: controlla e premi <b>Salva</b></div>`
+    ${pre.scanned ? `<div class="scan-ok">🧾 Letto ${pre.scanned.source === 'fattura' ? 'dalla fattura' : pre.scanned.source === 'screenshot' ? 'dallo screenshot' : 'dallo scontrino'}: controlla e premi <b>Salva</b></div>${scanPhotoBtn()}`
       : `<div class="row" style="gap:8px;margin-top:12px"><button class="btn pri sm grow" data-act="scan">📷 Scansiona scontrino</button><button class="btn sm grow" data-act="paste-pay">📋 Apple Pay</button></div>`}
     <label>Importo (€)</label><input id="q-amount" class="${pre.scanned && pre.amount ? 'flash' : ''}" inputmode="decimal" value="${esc(pre.amount || '')}" placeholder="Es. 100">
     <div class="inline">
