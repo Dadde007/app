@@ -650,9 +650,21 @@ function snowFinger(cx, cy){
     for(let n = Math.round(took * 1.3); n > 0 && F.P.length < 190; n--) fly(ex ? ex - R(0, 8) : R(0, 8), cy + R(-14, 14), 1.1);
   });
 }
+// 🔒 striscia di gioco sopra la barra in basso (solo Natale con gli effetti accesi): se il dito parte da lì muove solo la neve,
+// la pagina non scorre, non rimbalza e non cambia scheda. I tocchi (pulsanti, tasto ＋) funzionano lo stesso.
+let SNOW_LOCK = false;
+function snowZone(e){
+  const F = FD; if(!F || F.k !== 'xmas' || !F.G || !F.ny || e.touches.length !== 1) return false;
+  const y = e.touches[0].clientY, t = e.target;
+  if(y < F.ny - SNOW_GMAX - 26 || y > F.ny + 2) return false;
+  if(t && t.closest && t.closest('.nav,.modal-bg,input,textarea,select')) return false;   // sulla barra resta tutto come prima (anche spostare le schede)
+  return !document.querySelector('.modal-bg,.cele,.dial.open,#tour,#splash');
+}
+addEventListener('touchstart', e => { SNOW_LOCK = snowZone(e); if(SNOW_LOCK) e.stopPropagation(); }, { passive: true, capture: true });
+addEventListener('touchmove', e => { if(!SNOW_LOCK) return; if(e.touches.length !== 1){ SNOW_LOCK = false; return; } if(e.cancelable) e.preventDefault(); e.stopPropagation(); }, { passive: false, capture: true });
 addEventListener('touchstart', e => { if(FD) { FD.tc = null; snowFinger(e.touches[0].clientX, e.touches[0].clientY); } }, { passive: true, capture: true });
 addEventListener('touchmove', e => { if(FD) snowFinger(e.touches[0].clientX, e.touches[0].clientY); }, { passive: true, capture: true });
-['touchend', 'touchcancel'].forEach(ev => addEventListener(ev, e => { if(FD && !e.touches.length) FD.tc = null; }, { passive: true, capture: true }));
+['touchend', 'touchcancel'].forEach(ev => addEventListener(ev, e => { if(!e.touches.length){ SNOW_LOCK = false; if(FD) FD.tc = null; } }, { passive: true, capture: true }));
 addEventListener('mousemove', e => { if(!FD || 'ontouchstart' in window) return; if(e.buttons & 1) snowFinger(e.clientX, e.clientY); else FD.tc = null; }, { passive: true });   // al computer: con il tasto del mouse premuto
 function spark(x, cx, cy, s){ x.beginPath(); x.moveTo(cx, cy - s); x.quadraticCurveTo(cx, cy, cx + s, cy); x.quadraticCurveTo(cx, cy, cx, cy + s); x.quadraticCurveTo(cx, cy, cx - s, cy); x.quadraticCurveTo(cx, cy, cx, cy - s); x.fill(); }
 function glitDraw(x, F, dt, W, H, t){
