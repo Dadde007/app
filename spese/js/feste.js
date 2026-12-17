@@ -99,6 +99,11 @@ function festPlay(kind){
       [N.C5, N.E5, N.G5, N.C6].forEach((n, i) => bell(out, NOTE(n), t + 2.45 + i * .09, .4, .14));   // brindisi ✨
       melody(out, SONG_NY, t + 3.4, .42, .17);
     } else if(kind === 'yr'){ yrMusic(out, t, 0); }
+    else if(kind === 'xmas'){   // stile «Natale»: i campanelli della slitta e «Jingle Bells» (canzone del 1857, libera)
+      jingle(out, t, 10, .12);
+      const end = melody(out, SONG_JB, t + .45, .21, .13);
+      for(let d = t + .45; d < end; d += .42) jingle(out, d, 3, .05);
+    }
     else if(kind === 'thanks'){ pop(out, t, .5); pop(out, t + .12, .4); bell(out, NOTE(N.C6), t + .05, .2, .12); bell(out, NOTE(N.G5), t + .17, .3, .1); }
   }catch(e){}
 }
@@ -125,7 +130,7 @@ function yrTick(fin){
   }catch(e){}
 }
 // «Effetti» spenti: niente coriandoli né animazioni (le finestre si aprono subito)
-function applyFx(){ document.body.classList.toggle('nofx', !!UI.fxOff); }
+function applyFx(){ document.body.classList.toggle('nofx', !!UI.fxOff); if(typeof FD !== 'undefined') festDeco(); }
 applyFx();
 /* ---------- 🔔 effetti sonori delle azioni importanti: salvi, elimini, ricevi soldi, obiettivi… ---------- */
 let SFX_OUT = null, SFX_LAST = 0;
@@ -155,7 +160,8 @@ function sfx(kind){
   if(!sndOn() || !SFX[kind]) return;
   const now = Date.now(); if(now - SFX_LAST < 120) return; SFX_LAST = now;   // mai due suoni uno sopra l'altro
   const c = sndCtx(); if(!c) return;
-  const play = () => { if(c.state !== 'running') return; try{ SFX[kind](sfxOut(), c.currentTime + .02); }catch(e){} };
+  const F = FEST_SFX[typeof festStyle === 'function' ? festStyle() : ''] || {}, fn = F[kind] || SFX[kind];   // negli stili delle feste: campanelli o spumante
+  const play = () => { if(c.state !== 'running') return; try{ fn(sfxOut(), c.currentTime + .02); }catch(e){} };
   if(c.state === 'running') play(); else { try{ const p = c.resume(); if(p && p.then) p.then(play, () => {}); }catch(e){} }
 }
 // quando la finestra della sorpresa si chiude, il suono si spegne
@@ -443,3 +449,164 @@ document.addEventListener('click', e => {
   else if(a === 'fest-snd'){ UI.sndOff = !UI.sndOff; if(!UI.sndOff){ delete UI.sndOff; sndUnlock(); setTimeout(() => sfx('ok'), 60); } else sndStop(); saveUI(); refreshSettings(); }
   else if(a === 'fest-fx'){ UI.fxOff = !UI.fxOff; if(!UI.fxOff) delete UI.fxOff; saveUI(); applyFx(); refreshSettings(); if(!UI.fxOff) burst(60, ['✨', '🎉']); }
 });
+
+/* ---------- 🎄🎆 stili delle feste «Natale» e «Anno nuovo»: lucine, palline, neve, brillantini e fuochi d'artificio ---------- */
+// (si scelgono in ⚙️ → Aspetto solo dall'8 dicembre al 6 gennaio: vedi FEST_STYLES in extra.js)
+var FD = null;   // l'animazione che gira adesso (neve o brillantini): «var» perché applyFx la cerca prima che sia pronta
+const SONG_JB = [['E5',1],['E5',1],['E5',2],['E5',1],['E5',1],['E5',2],['E5',1],['G5',1],['C5',1.5],['D5',.5],['E5',4],
+  ['F5',1],['F5',1],['F5',1.5],['F5',.5],['F5',1],['E5',1],['E5',1],['E5',.5],['E5',.5],['E5',1],['D5',1],['D5',1],['E5',1],['D5',2],['G5',2]];
+// campanelli della slitta
+function jingle(out, t, n, v){
+  for(let i = 0; i < n; i++){ const d = t + i * .045 + Math.random() * .02, k = 1 - i / (n + 2); noise(out, d, .09, v * k, 'bandpass', 6500 + Math.random() * 3000, 5); bell(out, 3000 + Math.random() * 1500, d, .03, v * .12 * k); }
+}
+// il tappo dello spumante e le bollicine
+function cork(out, t){
+  noise(out, t, .07, .55, 'bandpass', 900, 1.2); sweep(out, t, 1400, 300, .06, .07, 'triangle'); noise(out, t + .05, .7, .05, 'highpass', 6500, .6);
+  for(let i = 0; i < 9; i++) bell(out, 2400 + Math.random() * 2400, t + .12 + Math.random() * .6, .02, .015);
+}
+// un fuoco d'artificio corto (solo lo scoppio)
+function boom(out, t, v){ v = v || 1; noise(out, t, .7, .6 * v, 'lowpass', 800, .7); noise(out, t, .2, .35 * v, 'bandpass', 2800, 1); for(let i = 0; i < 10; i++) noise(out, t + .1 + Math.random() * .7, .03, (.1 + Math.random() * .1) * v, 'highpass', 5000, 1); }
+const FEST_SFX = {
+  xmas: {
+    ok:    (o, t) => { jingle(o, t, 6, .1); bell(o, NOTE(N.E5) * 2, t + .04, .25, .08); },
+    money: (o, t) => { jingle(o, t, 8, .11); [NOTE(N.G5), NOTE(N.C6), NOTE(N.E5) * 2].forEach((f, i) => bell(o, f, t + .05 + i * .08, .3, .07)); },
+    party: (o, t) => { jingle(o, t, 8, .12); melody(o, SONG_JB.slice(0, 7), t + .08, .14, .09); },
+    goal:  (o, t) => { jingle(o, t, 10, .13); melody(o, SONG_JB.slice(0, 11), t + .08, .16, .1); },
+    msg:   (o, t) => { jingle(o, t, 3, .05); bell(o, NOTE(N.G5) * 2, t + .02, .1, .035); },
+  },
+  newyr: {
+    ok:    (o, t) => cork(o, t),
+    money: (o, t) => { SFX.money(o, t); for(let i = 0; i < 6; i++) bell(o, 3000 + Math.random() * 2000, t + .25 + Math.random() * .4, .02, .015); },
+    party: (o, t) => { boom(o, t, .8); [N.C5, N.E5, N.G5, N.C6].forEach((n, i) => bell(o, NOTE(n), t + .1 + i * .07, .3, .08)); },
+    goal:  (o, t) => { boom(o, t); boom(o, t + .45, .7); melody(o, SONG_NY.slice(0, 5), t + .2, .22, .09); },
+    msg:   (o, t) => { bell(o, NOTE(N.C6), t, .08, .04); bell(o, NOTE(N.G5) * 2, t + .06, .12, .03); },
+  },
+};
+const festCols = () => ({ xmas: ['#ff4f63', '#2fd27a', '#ffd166', '#ffffff', '#ff9aa8'], newyr: ['#ffd166', '#fff1b8', '#c39bff', '#ffffff', '#ff7ad9'] })[festStyle()] || null;
+// in alto: il filo con le lucine e le palline (Natale) oppure le stelle d'oro appese (Anno nuovo)
+function festDecoHTML(k){
+  let h = '';
+  const sag = x => { const t = (x % 25) / 25; return (1 + 24 * t * (1 - t)) * 1.6; };   // dove sta il filo (che fa 4 archi) a quel punto
+  if(k === 'xmas'){
+    const C = ['#ff4f63', '#ffd166', '#2fd27a', '#5ab8ff', '#ff8ad8'];
+    h += '<svg class="fd-wire" viewBox="0 0 100 10" preserveAspectRatio="none"><path d="M0 1Q12.5 13 25 1Q37.5 13 50 1Q62.5 13 75 1Q87.5 13 100 1" fill="none" stroke="#3b5a45" stroke-width="1.5" vector-effect="non-scaling-stroke"/></svg>';
+    for(let s = 0; s < 4; s++) [3, 12.5, 22].forEach((x, j) => { const X = s * 25 + x, i = s * 3 + j; h += `<i class="fd-b" style="left:${X}%;top:${(sag(X) - 1).toFixed(1)}px;--c:${C[i % C.length]};--d:${(i % 4) * -.45}s"></i>`; });
+    [[37, 16, '#e8344a'], [50, 25, '#f2b632'], [63, 17, '#1faa5c']].forEach(([x, l, c], i) => { h += `<span class="fd-p" style="left:${x}%;top:${sag(x).toFixed(1)}px;--l:${l}px;--c:${c};--d:${i * -1.1}s"><i></i></span>`; });
+  } else {
+    const G = ['linear-gradient(135deg,#fff6cc,#ffc94d 60%,#d99a1e)', 'linear-gradient(135deg,#ffffff,#c9cbe0 60%,#8d90ad)', 'linear-gradient(135deg,#ecdcff,#c39bff 60%,#8a5cf0)'];
+    h += '<i class="fd-line"></i>';
+    [[5, 3], [13, 6], [22, 3], [31, 7], [38, 20], [45, 9], [52, 27], [59, 13], [66, 23], [73, 7], [81, 12], [89, 3], [96, 6]].forEach(([x, l], i) => { h += `<span class="fd-s" style="left:${x}%;--l:${l}px;--c:${G[i % 3]};--d:${(i % 5) * -.6}s"><i></i></span>`; });
+  }
+  return `<div id="fest-deco" data-k="${k}" aria-hidden="true"><canvas id="fest-cv"></canvas><div class="fd-top">${h}</div></div>`;
+}
+function festDeco(){
+  const k = typeof festStyle === 'function' ? festStyle() : ''; let el = document.getElementById('fest-deco');
+  if(el && el.dataset.k !== k){ el.remove(); el = null; }
+  if(!k){ festStop(); return; }
+  if(!el) document.body.insertAdjacentHTML('beforeend', festDecoHTML(k));
+  if(UI.fxOff || document.hidden) festStop(); else festRun(k);   // «Effetti» spenti: le decorazioni restano ferme, niente neve
+}
+function festStop(){
+  if(FD){ cancelAnimationFrame(FD.raf); FD = null; }
+  const c = document.getElementById('fest-cv'); if(c) c.getContext('2d').clearRect(0, 0, c.width, c.height);
+}
+function festRun(k){
+  if(FD && FD.k === k) return;
+  festStop();
+  const c = document.getElementById('fest-cv'); if(!c) return;
+  const x = c.getContext('2d'), F = FD = { k, raf: 0, last: 0, P: [], fw: [], boost: 0 }, R = (a, b) => a + Math.random() * (b - a);
+  let W = 0, H = 0;
+  const size = () => { const d = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight; c.width = W * d; c.height = H * d; x.setTransform(d, 0, 0, d, 0, 0); };
+  size();
+  F.flake = top => k === 'xmas'
+    ? { x: R(0, W), y: top ? R(-30, -4) : R(0, H), r: R(.8, 2.6), ph: R(0, 6.3), a: R(.4, .85), g: Math.random() < .13 }
+    : { x: R(0, W), y: top ? R(-30, -4) : R(0, H), r: R(2.2, 4.2), ph: R(0, 6.3), rot: R(0, 6.3), vr: R(-3, 3), c: festCols()[Math.floor(R(0, 5))], a: R(.55, .95) };
+  const n = Math.round(Math.min(60, W / (k === 'xmas' ? 8.5 : 14)));
+  for(let i = 0; i < n; i++) F.P.push(F.flake(false));
+  if(k === 'newyr') F.S = Array.from({ length: 14 }, () => ({ x: R(0, W), y: R(0, H), s: R(3, 7), ph: R(0, 6.3), sp: R(1.5, 3.5) }));
+  F.next = performance.now() + 2500;
+  const step = t => {
+    if(FD !== F) return;
+    F.raf = requestAnimationFrame(step);
+    if(t - F.last < 32) return;   // circa 30 volte al secondo: basta, e consuma poca batteria
+    const dt = F.last ? Math.min(.06, (t - F.last) / 1000) : 0; F.last = t;
+    if(innerWidth !== W || innerHeight !== H) size();
+    x.clearRect(0, 0, W, H);
+    (k === 'xmas' ? snowDraw : glitDraw)(x, F, dt, W, H, t);
+  };
+  F.raf = requestAnimationFrame(step);
+}
+function snowDraw(x, F, dt, W, H, t){
+  const wind = F.boost > t ? 1 : 0; let gone = 0;
+  x.fillStyle = x.strokeStyle = '#fff'; x.lineWidth = .9;
+  for(const p of F.P){
+    p.y += (14 + p.r * 16) * (1 + wind * 1.4) * dt; p.ph += dt * .9; p.x += (Math.sin(p.ph) * 12 + wind * 40) * dt;
+    if(p.y > H + 8 || p.x > W + 8){ if(p.tmp && !wind){ p.gone = 1; gone++; continue; } Object.assign(p, F.flake(true)); }
+    x.globalAlpha = p.a;
+    if(p.g){   // fiocco di neve a sei punte
+      const s = 3 + p.r * 1.6; x.beginPath();
+      for(let i = 0; i < 3; i++){ const a = i * 1.047 + p.ph * .2, dx = Math.cos(a) * s, dy = Math.sin(a) * s; x.moveTo(p.x - dx, p.y - dy); x.lineTo(p.x + dx, p.y + dy); }
+      x.stroke();
+    } else { x.beginPath(); x.arc(p.x, p.y, p.r, 0, 6.283); x.fill(); }
+  }
+  if(gone) F.P = F.P.filter(p => !p.gone);
+  x.globalAlpha = 1;
+}
+function spark(x, cx, cy, s){ x.beginPath(); x.moveTo(cx, cy - s); x.quadraticCurveTo(cx, cy, cx + s, cy); x.quadraticCurveTo(cx, cy, cx, cy + s); x.quadraticCurveTo(cx, cy, cx - s, cy); x.quadraticCurveTo(cx, cy, cx, cy - s); x.fill(); }
+function glitDraw(x, F, dt, W, H, t){
+  x.fillStyle = '#fff4c7';
+  for(const s of F.S){ const a = Math.sin(t / 1000 * s.sp + s.ph); if(a < .05) continue; x.globalAlpha = a * .85; spark(x, s.x, s.y, s.s * (.6 + a * .4)); }   // brillantini che si accendono e si spengono
+  for(const p of F.P){   // coriandoli d'oro e d'argento che scendono piano
+    p.y += (16 + p.r * 5) * dt; p.ph += dt * 2.2; p.rot += p.vr * dt; p.x += Math.sin(p.ph) * 14 * dt;
+    if(p.y > H + 10) Object.assign(p, F.flake(true));
+    x.save(); x.translate(p.x, p.y); x.rotate(p.rot); x.scale(1, Math.cos(p.ph * 1.7) || .01); x.globalAlpha = p.a; x.fillStyle = p.c; x.fillRect(-p.r, -p.r * .45, p.r * 2, p.r * .9); x.restore();
+  }
+  if(t > F.next){ festBoom(F, W, H); F.next = t + 5500 + Math.random() * 5000; }   // ogni tanto un fuoco d'artificio in alto
+  for(const q of F.fw){ q.vy += 60 * dt; q.vx *= .985; q.vy *= .985; q.x += q.vx * dt; q.y += q.vy * dt; q.life -= dt; if(q.life <= 0) continue; x.globalAlpha = Math.min(1, q.life / .6) * .9; x.fillStyle = q.c; x.beginPath(); x.arc(q.x, q.y, q.r, 0, 6.283); x.fill(); }
+  F.fw = F.fw.filter(q => q.life > 0);
+  x.globalAlpha = 1;
+}
+function festBoom(F, W, H){
+  const cx = W * (.15 + Math.random() * .7), cy = H * (.1 + Math.random() * .22), col = festCols()[Math.floor(Math.random() * 3)], n = 34;
+  for(let i = 0; i < n; i++){ const a = i / n * 6.283 + Math.random() * .2, v = 70 + Math.random() * 70; F.fw.push({ x: cx, y: cy, vx: Math.cos(a) * v, vy: Math.sin(a) * v, r: 1.3 + Math.random(), c: i % 5 ? col : '#ffffff', life: 1.1 + Math.random() * .5 }); }
+}
+// appena scegli lo stile: la musica, i coriandoli e una nevicata (o i fuochi d'artificio)
+function festHello(k){
+  const el = document.getElementById('fest-deco');
+  if(el){ el.classList.add('fest-on', 'hello'); clearTimeout(festHello.t); clearTimeout(festHello.h); festHello.t = setTimeout(() => el.classList.remove('fest-on'), 9000); festHello.h = setTimeout(() => el.classList.remove('hello'), 5500); }   // «fest-on»: così la musica non si ferma; «hello»: neve e fuochi passano sopra le impostazioni
+  sndUnlock(); festSound(k === 'xmas' ? 'xmas' : 'ny');
+  if(k === 'xmas'){
+    burst(110, ['❄️', '🎁', '⭐', '🎄']);
+    if(FD && FD.k === 'xmas'){ FD.boost = performance.now() + 3500; for(let i = 0; i < 45; i++) FD.P.push(Object.assign(FD.flake(true), { tmp: 1 })); }
+  } else {
+    setTimeout(() => burst(110, ['🎆', '✨', '🥂']), 2300);
+    [2300, 2750, 3300, 4000].forEach(d => setTimeout(() => { if(FD && FD.k === 'newyr') festBoom(FD, innerWidth, innerHeight); }, d));
+  }
+}
+// sotto la data del Riepilogo: quanto manca a Natale o all'anno nuovo
+function festChip(){
+  const k = festStyle(); if(!k) return '';
+  const t = new Date(), y = t.getFullYear(), m = t.getMonth(), d = t.getDate();
+  const left = (yy, mm, dd) => { const n = Math.round((new Date(yy, mm, dd) - new Date(y, m, d)) / 864e5); return n === 1 ? 'Manca 1 giorno' : `Mancano ${n} giorni`; };
+  let s;
+  if(m === 0 && d === 6) s = '🧦 Buona Befana!';
+  else if(k === 'xmas') s = m === 11 && d < 24 ? `🎄 ${left(y, 11, 25)} a Natale` : m === 11 && d === 24 ? '🎅 Stanotte arriva Babbo Natale!' : m === 11 && d === 25 ? '🎁 Buon Natale!' : '❄️ Buone feste!';
+  else s = m === 11 && d < 31 ? `🥂 ${left(y + 1, 0, 1)} al ${y + 1}` : m === 11 ? `🎆 Stanotte arriva il ${y + 1}!` : `🎉 Buon ${y}!`;
+  return `<div class="fest-chip">${s}</div>`;
+}
+// finite le feste (dal 7 gennaio) rimetto lo stile di prima e te lo dico una volta
+function festEnd(){
+  if(!FEST_STYLES.some(s => s[0] === UI.style) || festSeason()) return false;
+  const back = curStyle(), st = STYLES.find(s => s[0] === back) || STYLES[0];
+  UI.style = back; delete UI.styleBefore; saveUI(); applyStyle();
+  whenUnlocked(() => toast(`🎄 Le feste sono finite: ho rimesso lo stile «${st[2]}». Gli stili delle feste tornano l'8 dicembre.`, 4500), 900);
+  return true;
+}
+festEnd();
+festDeco();
+document.addEventListener('visibilitychange', () => { if(document.hidden){ festStop(); return; } if(festEnd()){ if(typeof render === 'function') render(); } else festDeco(); });
+// 🎅 il giorno di Natale, con lo stile «Natale», Spiccio ti fa gli auguri (una volta)
+(function(){
+  const t = new Date(); if(festStyle() !== 'xmas' || t.getMonth() !== 11 || t.getDate() !== 25 || UI.xmasSeen === t.getFullYear()) return;
+  whenUnlocked(() => { UI.xmasSeen = t.getFullYear(); saveUI(); toast('🎅 Buon Natale da Spiccio! Goditi la giornata 🎁', 3800); burst(120, ['🎁', '❄️', '🎄', '⭐']); sfx('goal'); }, 1500);
+})();
