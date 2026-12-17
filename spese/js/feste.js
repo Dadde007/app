@@ -508,6 +508,7 @@ function festDeco(){
 }
 function festStop(){
   if(FD){ cancelAnimationFrame(FD.raf); FD = null; }
+  document.body.classList.remove('snow-live');   // la neve sopra la barra torna il disegno fermo
   const c = document.getElementById('fest-cv'); if(c) c.getContext('2d').clearRect(0, 0, c.width, c.height);
 }
 function festRun(k){
@@ -516,8 +517,9 @@ function festRun(k){
   const c = document.getElementById('fest-cv'); if(!c) return;
   const x = c.getContext('2d'), F = FD = { k, raf: 0, last: 0, P: [], fw: [], boost: 0 }, R = (a, b) => a + Math.random() * (b - a);
   let W = 0, H = 0;
-  const size = () => { const d = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight; c.width = W * d; c.height = H * d; x.setTransform(d, 0, 0, d, 0, 0); if(k === 'xmas') snowPiles(F, H); };
+  const size = () => { const d = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight; c.width = W * d; c.height = H * d; x.setTransform(d, 0, 0, d, 0, 0); if(k === 'xmas') snowPiles(F, H, W); };
   size();
+  if(k === 'xmas') document.body.classList.add('snow-live');   // la neve sopra la barra la disegno io e si muove
   F.flake = top => k === 'xmas'
     ? { x: R(0, W), y: top ? R(-30, -4) : R(0, H), r: R(.8, 2.6), ph: R(0, 6.3), a: R(.4, .85), g: Math.random() < .13, vx: 0, vy: 0 }
     : { x: R(0, W), y: top ? R(-30, -4) : R(0, H), r: R(2.2, 4.2), ph: R(0, 6.3), rot: R(0, 6.3), vr: R(-3, 3), c: festCols()[Math.floor(R(0, 5))], a: R(.55, .95) };
@@ -547,6 +549,8 @@ function snowDraw(x, F, dt, W, H, t){
     }
     p.vx *= drag; p.vy *= drag;
     p.y += ((14 + p.r * 16) * (1 + wind * 1.4) + p.vy) * dt; p.ph += dt * .9; p.x += (Math.sin(p.ph) * 12 + wind * 40 + p.vx) * dt;
+    // arriva sulla neve sopra la barra: si posa lì (se non sta volando verso l'alto)
+    if(F.G && F.ny && p.vy > -30 && p.x >= 0 && p.x < W){ const j = Math.floor(p.x / SNOW_GB); if(p.y >= F.ny - F.G[j]){ snowLand(F, j, .2 + p.r * .08); if(p.tmp){ p.gone = 1; gone++; continue; } Object.assign(p, F.flake(true)); continue; } }
     // spinto contro un lato: si attacca e il mucchio cresce
     const i = Math.floor(p.y / B);
     if(i >= 0 && i < F.nb && ((p.vx < -45 && p.x < F.pl[i]) || (p.vx > 45 && p.x > W - F.pr[i]))){
@@ -563,15 +567,33 @@ function snowDraw(x, F, dt, W, H, t){
   }
   if(gone) F.P = F.P.filter(p => !p.gone);
   x.globalAlpha = 1;
-  snowPileDraw(x, F, dt, W, t);
+  if(!(F.el || (F.el = document.getElementById('fest-deco'))).classList.contains('hello')){ snowPileDraw(x, F, dt, W, t); if(F.G && F.ny) snowGround(x, F, dt, W, t); }   // mentre parte la nevicata di benvenuto (sopra le impostazioni) i mucchi non li disegno
 }
 /* ---------- 👆 la neve segue il dito e si accumula ai lati ---------- */
 const SNOW_BIN = 6, SNOW_MAX = 15;   // il mucchio è diviso in strisce alte 6 px: sui lati al massimo 15 px, nell'angolo in basso fino a 38 px
+// la neve sopra la barra in basso: strisce larghe 4 px; normalmente alta 7 px, al massimo 26 px così la barra si vede sempre bene
+const SNOW_GB = 4, SNOW_G0 = 7, SNOW_GMAX = 26;
+function snowLand(F, j, v){ for(let k = -1; k <= 1; k++){ const i = j + k; if(i >= 0 && i < F.gn) F.G[i] = Math.min(SNOW_GMAX, F.G[i] + v * (k ? .5 : 1)); } }
+function snowGround(x, F, dt, W, t){
+  const G = F.G, n = F.gn, y0 = F.ny;
+  // la neve non sta in piedi troppo ripida: se una striscia è molto più alta della vicina, scivola giù
+  for(let r = 0; r < 2; r++) for(let i = 0; i < n - 1; i++){ const d = G[i] - G[i + 1]; if(Math.abs(d) > 2.4){ const m = (Math.abs(d) - 2.4) * .5 * Math.sign(d); G[i] -= m; G[i + 1] += m; } }
+  // e si ammorbidisce: niente punte, solo gobbe tonde
+  const k2 = Math.min(.45, 3 * dt); let prev = G[0]; for(let i = 1; i < n - 1; i++){ const cur = G[i]; G[i] += ((prev + G[i + 1]) / 2 - cur) * k2; prev = cur; }
+  // se non la tocchi per un po', torna piano piano uniforme
+  if(t > (F.gIdle || 0)){ const k = Math.min(1, .16 * dt); for(let i = 0; i < n; i++) G[i] += (SNOW_G0 - G[i]) * k; }
+  const g = x.createLinearGradient(0, y0 - SNOW_GMAX, 0, y0); g.addColorStop(0, '#ffffff'); g.addColorStop(1, '#dbe6f4');
+  x.globalAlpha = 1; x.fillStyle = g; x.beginPath(); x.moveTo(0, y0 + 4);
+  let px = 0, py = y0 - G[0];
+  x.lineTo(px, py);
+  for(let i = 1; i < n; i++){ const h = G[i] > 2 ? G[i] + Math.sin(i * 1.9) * .5 + Math.sin(i * .45) * .6 : G[i], nx = i * SNOW_GB, ny = y0 - Math.max(0, h); x.quadraticCurveTo(px, py, (px + nx) / 2, (py + ny) / 2); px = nx; py = ny; }
+  x.lineTo(W, py); x.lineTo(W, y0 + 4); x.closePath(); x.fill();
+}
 const snowCap = (F, i) => { const k = Math.max(0, 1 - (F.floor - i) * SNOW_BIN / 150); return SNOW_MAX + 23 * k * k; };
 // per ogni lato: quanto è spesso il mucchio (pl/pr) e quanta di quella neve è ancora libera di scivolare giù (ll/lr)
-function snowPiles(F, H){ F.nb = Math.ceil(H / SNOW_BIN) + 1; ['pl', 'pr', 'll', 'lr'].forEach(k => F[k] = new Float32Array(F.nb)); snowFloor(F, H); }
+function snowPiles(F, H, W){ F.nb = Math.ceil(H / SNOW_BIN) + 1; ['pl', 'pr', 'll', 'lr'].forEach(k => F[k] = new Float32Array(F.nb)); F.gn = Math.ceil(W / SNOW_GB) + 1; F.G = new Float32Array(F.gn).fill(SNOW_G0); snowFloor(F, H); }
 // la neve si appoggia sopra la barra in basso (o sul fondo dello schermo se la barra non c'è)
-function snowFloor(F, H){ const n = document.querySelector('.nav'), r = n && n.getBoundingClientRect(); F.floor = Math.min(F.nb - 1, Math.floor(((r && r.height ? r.top - 6 : H)) / SNOW_BIN)); }
+function snowFloor(F, H){ const n = document.querySelector('.nav'), r = n && n.getBoundingClientRect(); F.ny = r && r.height ? r.top + 1 : 0; F.floor = Math.min(F.nb - 1, Math.floor(((r && r.height ? r.top - 6 : H)) / SNOW_BIN)); }
 function snowAdd(F, a, la, y, v){   // i primi 3 px restano attaccati al lato, il resto scivola
   const c = Math.floor(y / SNOW_BIN);
   for(let j = -3; j <= 3; j++){ const i = c + j; if(i < 0 || i >= F.floor) continue; const d = Math.min(v * Math.exp(-j * j / 4), snowCap(F, i) - a[i]); if(d <= 0) continue; la[i] += d - Math.min(d, Math.max(0, 3 - (a[i] - la[i]))); a[i] += d; }
@@ -609,6 +631,18 @@ function snowFinger(cx, cy){
   Object.assign(T, { x: cx, y: cy, vx, vy, t: now });
   const R = (a, b) => a + Math.random() * (b - a), fly = (px, py, k) => F.P.push(Object.assign(F.flake(false), { x: px, y: py, r: R(.8, 2), vx: vx * R(.5, 1) * k + R(-50, 50), vy: vy * R(.5, 1) * k + R(-50, 50), tmp: 1 }));
   if(sp > 260){ F.acc = (F.acc || 0) + Math.hypot(mx, my); while(F.acc > 18){ F.acc -= 18; if(F.P.length < 170) fly(cx + R(-10, 10), cy + R(-10, 10), 1); } }
+  // 👆 sulla neve sopra la barra: il dito la spinge avanti (e se vai veloce un po' vola via)
+  if(F.G && F.ny && cy > F.ny - SNOW_GMAX - 40 && cy < F.ny + 36){
+    const G = F.G, j0 = Math.floor(cx / SNOW_GB), dir = Math.abs(mx) >= 1 ? Math.sign(mx) : 0; let car = 0;
+    F.gIdle = now + 7000;
+    for(let j = j0 - 4; j <= j0 + 4; j++){ if(j < 0 || j >= F.gn) continue; const m = Math.min(G[j], (1 - Math.abs(j - j0) / 5) * Math.min(9, Math.hypot(mx, my) * .5)); G[j] -= m; car += m; }
+    if(car > 0){
+      const up = Math.min(car * .5, sp > 450 ? car * .5 : 0); car -= up;   // veloce: una parte vola via
+      for(let n = Math.round(up * 1.2); n > 0 && F.P.length < 190; n--) F.P.push(Object.assign(F.flake(false), { x: cx + R(-12, 12), y: F.ny - (G[j0] || 0) - R(2, 8), r: R(.8, 2), vx: vx * R(.3, .8) + R(-60, 60), vy: -R(160, 380) + Math.min(0, vy) * .4, tmp: 1 }));
+      if(dir){ let j = j0 + dir * 5; while(car > 0 && j >= 0 && j < F.gn){ for(let k = 0; k < 4 && car > 0; k++){ const i = j + dir * k; if(i < 0 || i >= F.gn) break; const m = Math.min(car * .4 + .2, SNOW_GMAX - G[i]); if(m > 0){ G[i] += m; car -= m; } } j += dir * 4; } }
+      else for(let j = j0 - 6; j <= j0 + 6; j += 12) if(j >= 0 && j < F.gn) G[j] = Math.min(SNOW_GMAX, G[j] + car / 2);   // dito fermo in orizzontale: la neve va ai due lati
+    }
+  }
   const i = Math.floor(cy / SNOW_BIN), W = innerWidth;
   if(i >= 0 && i < F.floor) [[F.pl, F.ll, vx > 150 && cx < F.pl[i] + 26, 0], [F.pr, F.lr, vx < -150 && cx > W - F.pr[i] - 26, W]].forEach(([a, la, hit, ex]) => {
     if(!hit) return;   // il dito porta via la neve dal mucchio verso il centro
