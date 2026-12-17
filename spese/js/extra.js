@@ -959,7 +959,17 @@ const STYLES = [
   ['calm', '🌿', 'Essenziale', 'Il minimo: niente emoji, niente animazioni, colori tenui. Solo i numeri.'],
   ['fun', '🎉', 'Vivace', 'Più colori e più feste: coriandoli quando segni o metti da parte qualcosa.'],
 ];
-const curStyle = () => STYLES.some(s => s[0] === UI.style) ? UI.style : 'friendly';
+// 🎄 stili delle feste: si scelgono solo dall'8 dicembre al 6 gennaio; il 7 gennaio torna da solo lo stile di prima (UI.styleBefore)
+const FEST_STYLES = [
+  ['xmas', '🎄', 'Natale', 'Neve che cade, lucine e palline, Spiccio con il cappello di Babbo Natale e i campanelli quando salvi.'],
+  ['newyr', '🎆', 'Anno nuovo', 'Oro e viola, brillantini, fuochi d\'artificio, il cappellino da festa e il «pop» dello spumante quando salvi.'],
+];
+const festSeason = () => { const t = new Date(), m = t.getMonth(), d = t.getDate(); return (m === 11 && d >= 8) || (m === 0 && d <= 6); };
+const allStyles = () => festSeason() ? STYLES.concat(FEST_STYLES) : STYLES;
+const curStyle = () => allStyles().some(s => s[0] === UI.style) ? UI.style : STYLES.some(s => s[0] === UI.styleBefore) && FEST_STYLES.some(s => s[0] === UI.style) ? UI.styleBefore : 'friendly';
+const festStyle = () => FEST_STYLES.some(s => s[0] === curStyle()) ? curStyle() : '';
+const curStyleBefore = () => STYLES.some(s => s[0] === UI.styleBefore) ? UI.styleBefore : 'friendly';
+const stOpt = ([k, e, n, d]) => `<button class="stopt ${curStyle() === k ? 'on' : ''}" data-act="style-set" data-id="${k}"><span class="ste">${e}</span><b>${n}${k === 'friendly' ? ' <small>predefinito</small>' : ''}</b><span class="xs">${d}</span></button>`;
 const noEmoji = () => curStyle() === 'pro' || curStyle() === 'calm';
 const EMO_RX = /(?:\p{Extended_Pictographic}|\p{Regional_Indicator}{2}|[#*0-9]️⃣)(?:️|‍(?:\p{Extended_Pictographic}|[♀♂])️?|[\u{1F3FB}-\u{1F3FF}])*️?/gu;
 // frasi più asciutte nello stile Professionale
@@ -983,8 +993,9 @@ function styleTree(root){
 }
 new MutationObserver(ms => { if(!noEmoji()) return; for(const m of ms) m.addedNodes.forEach(styleTree); }).observe(document.body, { childList: true, subtree: true });
 function applyStyle(){
-  const k = curStyle(); ['pro', 'calm', 'fun'].forEach(x => document.body.classList.toggle('st-' + x, k === x));
+  const k = curStyle(); ['pro', 'calm', 'fun', 'xmas', 'newyr'].forEach(x => document.body.classList.toggle('st-' + x, k === x));
   styleTree(document.body);
+  if(typeof festDeco === 'function') festDeco();   // neve, lucine e fuochi degli stili delle feste
 }
 applyStyle();
 /* ---------- ✋ barra in basso: tieni premuta una scheda e spostala a destra o a sinistra ---------- */
@@ -1080,7 +1091,7 @@ const setV = v => typeof v === 'function' ? v() : v;   // emoji e nome di una pa
 const SET_PAGES = [
   ['prof', '👤', 'Conti', () => PROF.list.length > 1 ? `${PROF.list.length} conti · in uso: ${esc(curProf().name)}` : 'Il tuo conto e quelli dei familiari'],
   ['feste', () => nySeason() ? '🎉' : '🎂', () => nySeason() ? 'Compleanno e Capodanno' : 'Compleanno', () => (S.bday ? (d => `Compleanno il ${d.getDate()} ${MESI[d.getMonth()].toLowerCase()}`)(new Date(S.bday + 'T12:00:00')) : 'Scrivi il tuo compleanno') + (nySeason() ? ' · riepilogo dell\'anno' : '')],
-  ['look', '🎨', 'Aspetto', () => `Stile «${(STYLES.find(s => s[0] === curStyle()) || [])[2] || ''}» · testo ${UI.big ? 'grande' : 'normale'}`],
+  ['look', '🎨', 'Aspetto', () => `Stile «${(allStyles().find(s => s[0] === curStyle()) || [])[2] || ''}» · testo ${UI.big ? 'grande' : 'normale'}`],
   ['fx', '🔊', 'Suoni ed effetti', () => `Suoni ${UI.sndOff ? 'spenti' : 'accesi'} · effetti ${UI.fxOff ? 'spenti' : 'accesi'}`],
   ['screens', '🧭', 'Schermate e menu', () => 'Barra in basso, sezioni del Riepilogo, menu ＋'],
   ['cats', '🏷️', 'Categorie', () => `${CATS.length - UI.catHidden.length} in uso · nomi, icone e ordine`],
@@ -1108,7 +1119,9 @@ function settingsBody(){
   </div>`,
     look: () => `
   <div class="set-sec" id="set-style"><div class="set-t">🎨 Stile dell'app</div><div class="xs mut" style="margin-bottom:8px;line-height:1.4">Cambia scritte, emoji, colori e animazioni di tutta l'app. Puoi cambiarlo quando vuoi.</div>
-    <div class="stgrid">${STYLES.map(([k, e, n, d]) => `<button class="stopt ${curStyle() === k ? 'on' : ''}" data-act="style-set" data-id="${k}"><span class="ste">${e}</span><b>${n}${k === 'friendly' ? ' <small>predefinito</small>' : ''}</b><span class="xs">${d}</span></button>`).join('')}</div></div>
+    <div class="stgrid">${STYLES.map(stOpt).join('')}</div>
+    ${festSeason() ? `<div class="set-t" style="margin-top:16px">✨ Stili delle feste</div><div class="xs mut" style="margin-bottom:8px;line-height:1.4">Li puoi scegliere solo <b>dall'8 dicembre al 6 gennaio</b>. Il 7 gennaio torna da solo lo stile «${(STYLES.find(s => s[0] === (festStyle() ? curStyleBefore() : curStyle())) || STYLES[0])[2]}».</div>
+    <div class="stgrid fest">${FEST_STYLES.map(stOpt).join('')}</div>` : ''}</div>
   <div class="set-sec"><div class="set-row" style="border:0;padding:2px 0"><span class="set-e">🔠</span><span class="grow"><b>Testo più grande</b><div class="xs mut">Scritte e pulsanti più grandi, più facili da leggere</div></span>${swBtn(UI.big, 'big', '1')}</div></div>`,
     fx: () => `
   <div class="set-sec"><div class="xs mut" style="margin-bottom:4px;line-height:1.4">Sono due interruttori separati: puoi tenere i suoni e togliere gli effetti, o il contrario.</div>
@@ -1185,7 +1198,13 @@ function v2Action(act, D, t){
     case 'set-page': setPage(D.id || ''); return true;
     case 'cat-settings': SET.edit = null; openSettings('set-cats'); return true;
     case 'set-cancel': SET.edit = null; refreshSettings(); return true;
-    case 'style-set': { UI.style = D.id; saveUI(); applyStyle(); refreshSettings(); ANIM = ''; render(); const st = STYLES.find(s => s[0] === D.id); toast(`${st ? st[1] : ''} Stile «${st ? st[2] : ''}» attivo`, 1800); if(D.id === 'fun') burst(80); return true; }
+    case 'style-set': {
+      const fest = FEST_STYLES.some(s => s[0] === D.id);
+      if(fest){ if(!festSeason()) return true; if(!festStyle()) UI.styleBefore = curStyle(); }   // ricordo lo stile di prima, per il 7 gennaio
+      else delete UI.styleBefore;
+      UI.style = D.id; saveUI(); applyStyle(); refreshSettings(); ANIM = ''; render(); const st = allStyles().find(s => s[0] === D.id); toast(`${st ? st[1] : ''} Stile «${st ? st[2] : ''}» attivo`, 1800); if(D.id === 'fun') burst(80);
+      if(fest && typeof festHello === 'function') festHello(D.id);
+      return true; }
     case 'set-import': pickImport(); return true;
     case 'big': UI.big = !UI.big; saveUI(); document.body.classList.toggle('big', UI.big); refreshSettings(); return true;
     case 'nav-mv': { const a = UI.navOrder, i = a.indexOf(D.id), j = i + (+D.d); if(j >= 0 && j < a.length){ [a[i], a[j]] = [a[j], a[i]]; saveUI(); render(); refreshSettings(); } return true; }
