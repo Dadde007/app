@@ -739,3 +739,51 @@ input[type=range].pslide::-webkit-slider-thumb{-webkit-appearance:none;appearanc
 .imp-row + .imp-row{border-top:1px solid var(--line)}
 .imp-row b{white-space:nowrap}
 .imp-e{width:24px;text-align:center;flex-shrink:0}
+/* 🎄 stile «Natale» e 🎆 stile «Anno nuovo» (si scelgono solo dall'8 dicembre al 6 gennaio) */
+body.st-xmas{--bg:#08100c;--card:#101b15;--card2:#17261d;--line:#24382b;--a1:#2fd27a;--a2:#ffd166;--grad:linear-gradient(135deg,#2fd27a,#ffd166)}
+body.st-newyr{--bg:#08070f;--card:#13111d;--card2:#1b1929;--line:#2b2842;--a1:#3fe8a8;--a2:#c39bff;--grad:linear-gradient(135deg,#fff0b3,#ffc94d 45%,#c39bff)}
+body.st-xmas,body.st-newyr{padding-top:calc(var(--st) + 26px)}
+body.st-xmas .card{border-color:rgba(255,209,102,.13)}
+body.st-newyr .card{border-color:rgba(195,155,255,.18)}
+body.st-xmas .ai-banner:not(.warn):not(.bad){border-width:3px;padding:10.5px 12.5px;background:linear-gradient(var(--card),var(--card)) padding-box,repeating-linear-gradient(135deg,#ff4f63 0 10px,#fff 10px 20px,#2fd27a 20px 30px,#fff 30px 40px) border-box;background-size:100% 100%,56.57px 56.57px;animation:fdCane 3s linear infinite}
+@keyframes fdCane{to{background-position:0 0,56.57px 0}}
+body.st-newyr .ai-banner:not(.warn):not(.bad){border-width:2px;padding:11.5px 13.5px;background:linear-gradient(var(--card),var(--card)) padding-box,linear-gradient(110deg,#ffd166,#fff3c4,#c39bff,#ffd166,#fff3c4,#c39bff,#ffd166) border-box;background-size:100% 100%,300% 100%;animation:bord 4s linear infinite}
+body:is(.st-xmas,.st-newyr) .ai-banner .orb{animation:fdBob 2.6s ease-in-out infinite}
+body:is(.st-xmas,.st-newyr) .ai-banner .orb .eyes{animation:none}
+body.st-xmas .ai-banner .orb{background:conic-gradient(from 0deg,#ff4f63,#ffd166,#2fd27a,#ff4f63);box-shadow:0 0 22px rgba(255,79,99,.45)}
+body.st-newyr .ai-banner .orb{background:conic-gradient(from 0deg,#ffd166,#c39bff,#ff7ad9,#ffd166);box-shadow:0 0 22px rgba(255,209,102,.45)}
+body.st-xmas .ai-banner .orb::before,body.st-newyr .ai-banner .orb::before,body.st-xmas .fab::before,body.st-newyr .fab::before{content:"";position:absolute;z-index:2;pointer-events:none;background:center/contain no-repeat}
+body.st-xmas .ai-banner .orb::before{width:31px;height:26px;top:-16px;left:-7px;transform:rotate(-18deg);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 36'%3E%3Cpath d='M7 27C9 15 17 5 29 4C36 3 40 9 38 16C35 12 31 11 28 13C25 16 25 21 26 27Z' fill='%23e3263b'/%3E%3Cpath d='M29 4C36 3 40 9 38 16C37 13 35 11 33 11C33 8 31 5 29 4Z' fill='%23b5172b'/%3E%3Ccircle cx='38' cy='17' r='5' fill='%23fff'/%3E%3Crect x='3' y='23' width='27' height='9' rx='4.5' fill='%23fff'/%3E%3Crect x='5' y='24.5' width='23' height='2' rx='1' fill='%23e9eef2'/%3E%3C/svg%3E")}
+body.st-newyr .ai-banner .orb::before{width:23px;height:29px;top:-23px;left:6px;transform:rotate(-14deg);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 40'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' x2='1'%3E%3Cstop offset='0' stop-color='%23fff0b3'/%3E%3Cstop offset='1' stop-color='%23f0a92e'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M16 6L28 37Q16 40 4 37Z' fill='url(%23g)'/%3E%3Cpath d='M12.6 15.2L19.6 18.4M8.6 25.6L23.6 30.2' stroke='%23a46bff' stroke-width='3' stroke-linecap='round'/%3E%3Ccircle cx='18' cy='23.5' r='1.6' fill='%23ff7ad9'/%3E%3Ccircle cx='12' cy='33' r='1.6' fill='%23ff7ad9'/%3E%3Ccircle cx='21' cy='34' r='1.4' fill='%23fff'/%3E%3Ccircle cx='16' cy='6' r='4.2' fill='%23c39bff'/%3E%3Ccircle cx='14.8' cy='4.8' r='1.3' fill='%23fff' opacity='.8'/%3E%3C/svg%3E")}
+body.st-xmas .fab::before{width:40px;height:33px;top:-21px;right:-12px;transform:rotate(22deg);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 36'%3E%3Cpath d='M7 27C9 15 17 5 29 4C36 3 40 9 38 16C35 12 31 11 28 13C25 16 25 21 26 27Z' fill='%23e3263b'/%3E%3Cpath d='M29 4C36 3 40 9 38 16C37 13 35 11 33 11C33 8 31 5 29 4Z' fill='%23b5172b'/%3E%3Ccircle cx='38' cy='17' r='5' fill='%23fff'/%3E%3Crect x='3' y='23' width='27' height='9' rx='4.5' fill='%23fff'/%3E%3Crect x='5' y='24.5' width='23' height='2' rx='1' fill='%23e9eef2'/%3E%3C/svg%3E")}
+body.st-newyr .fab::before{width:26px;height:33px;top:-25px;right:-4px;transform:rotate(18deg);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 40'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' x2='1'%3E%3Cstop offset='0' stop-color='%23fff0b3'/%3E%3Cstop offset='1' stop-color='%23f0a92e'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M16 6L28 37Q16 40 4 37Z' fill='url(%23g)'/%3E%3Cpath d='M12.6 15.2L19.6 18.4M8.6 25.6L23.6 30.2' stroke='%23a46bff' stroke-width='3' stroke-linecap='round'/%3E%3Ccircle cx='18' cy='23.5' r='1.6' fill='%23ff7ad9'/%3E%3Ccircle cx='12' cy='33' r='1.6' fill='%23ff7ad9'/%3E%3Ccircle cx='21' cy='34' r='1.4' fill='%23fff'/%3E%3Ccircle cx='16' cy='6' r='4.2' fill='%23c39bff'/%3E%3Ccircle cx='14.8' cy='4.8' r='1.3' fill='%23fff' opacity='.8'/%3E%3C/svg%3E")}
+@keyframes fdBob{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-2px) rotate(4deg)}}
+body.st-xmas .fab{background:linear-gradient(135deg,#ff5a6e,#d6283f);color:#fff;box-shadow:0 10px 30px rgba(255,79,99,.42)}
+body.st-newyr .fab{box-shadow:0 10px 30px rgba(255,201,77,.4)}
+body.st-xmas .nav::before{content:"";position:absolute;left:0;right:0;top:-9px;height:12px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 12'%3E%3Cpath d='M0 12V6Q4 1 9 5Q14 1 19 5Q24 2 30 6Q36 0 42 5Q47 2 52 5Q56 1 60 6V12Z' fill='%23f4f8ff'/%3E%3C/svg%3E") repeat-x;background-size:60px 12px;pointer-events:none}
+body.st-xmas .nav button.on::before{background:linear-gradient(90deg,#ff4f63,#ffd166,#2fd27a);box-shadow:0 0 12px rgba(255,79,99,.7)}
+body.st-newyr .nav{border-top-color:rgba(255,209,102,.45)}
+body.st-newyr .nav button.on::before{background:linear-gradient(90deg,#ffd166,#c39bff);box-shadow:0 0 12px rgba(255,209,102,.8)}
+.fest-chip{display:inline-block;margin-top:6px;padding:3px 11px;border-radius:99px;font-size:12px;font-weight:800;letter-spacing:.2px}
+body.st-xmas .fest-chip{background:rgba(255,79,99,.14);border:1px solid rgba(255,79,99,.45);color:#ffd5db}
+body.st-newyr .fest-chip{background:rgba(255,209,102,.12);border:1px solid rgba(255,209,102,.5);color:#ffe7a8;animation:fdGlow 2.4s ease-in-out infinite}
+@keyframes fdGlow{50%{box-shadow:0 0 14px rgba(255,209,102,.45)}}
+#fest-cv{position:fixed;left:0;top:0;width:100vw;height:100vh;pointer-events:none;z-index:19}
+.fd-top{position:fixed;left:0;right:0;top:calc(var(--st) - 3px);height:50px;pointer-events:none;z-index:21}
+.fd-wire{position:absolute;left:0;top:0;width:100%;height:16px;overflow:visible}
+.fd-b{position:absolute;width:7px;height:10px;margin-left:-3.5px;border-radius:50%/40% 40% 60% 60%;background:var(--c);box-shadow:0 0 8px 1px var(--c);animation:fdTw 1.8s ease-in-out var(--d) infinite}
+.fd-b::before{content:"";position:absolute;left:1.5px;top:-2px;width:4px;height:3px;border-radius:1px;background:#56685c}
+@keyframes fdTw{0%,100%{opacity:1}50%{opacity:.3;box-shadow:none}}
+.fd-p,.fd-s{position:absolute;width:1px;height:var(--l);margin-left:-.5px;transform-origin:top center;animation:fdSw 3.2s ease-in-out var(--d) infinite}
+.fd-p{background:rgba(255,209,102,.55)}
+.fd-p i{position:absolute;left:-7px;top:100%;width:15px;height:15px;margin-top:2px;border-radius:50%;background:radial-gradient(circle at 34% 30%,rgba(255,255,255,.9) 0 9%,var(--c) 38%,#000 135%);box-shadow:0 3px 8px rgba(0,0,0,.45)}
+.fd-p i::before{content:"";position:absolute;left:5px;top:-3px;width:5px;height:4px;border-radius:1px;background:#d9b34a}
+@keyframes fdSw{0%,100%{transform:rotate(7deg)}50%{transform:rotate(-7deg)}}
+.fd-line{position:absolute;left:0;right:0;top:5px;height:1px;background:linear-gradient(90deg,transparent,#ffd166 10%,#c39bff 50%,#ffd166 90%,transparent);opacity:.75}
+.fd-s{top:5px;background:linear-gradient(rgba(255,209,102,.7),rgba(255,209,102,.25))}
+.fd-s i{position:absolute;left:-6.5px;top:100%;width:14px;height:14px;background:var(--c);clip-path:polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%);animation:fdStar 2.2s ease-in-out var(--d) infinite}
+@keyframes fdStar{0%,100%{transform:scale(1) rotate(0);filter:brightness(1)}50%{transform:scale(.82) rotate(18deg);filter:brightness(1.45)}}
+#fest-deco.hello #fest-cv{z-index:60}
+body.nofx #fest-cv{display:none}
+.stgrid.fest .stopt{border-color:rgba(255,209,102,.3)}
+.stgrid.fest .stopt.on{border-color:var(--a1)}
