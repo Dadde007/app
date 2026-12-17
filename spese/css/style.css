@@ -761,6 +761,7 @@ body.st-newyr .fab::before{width:26px;height:33px;top:-25px;right:-4px;transform
 body.st-xmas .fab{background:linear-gradient(135deg,#ff5a6e,#d6283f);color:#fff;box-shadow:0 10px 30px rgba(255,79,99,.42)}
 body.st-newyr .fab{box-shadow:0 10px 30px rgba(255,201,77,.4)}
 body.st-xmas .nav::before{content:"";position:absolute;left:0;right:0;top:-9px;height:12px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 12'%3E%3Cpath d='M0 12V6Q4 1 9 5Q14 1 19 5Q24 2 30 6Q36 0 42 5Q47 2 52 5Q56 1 60 6V12Z' fill='%23f4f8ff'/%3E%3C/svg%3E") repeat-x;background-size:60px 12px;pointer-events:none}
+body.st-xmas.snow-live:not(.nofx) .nav::before{display:none}
 body.st-xmas .nav button.on::before{background:linear-gradient(90deg,#ff4f63,#ffd166,#2fd27a);box-shadow:0 0 12px rgba(255,79,99,.7)}
 body.st-newyr .nav{border-top-color:rgba(255,209,102,.45)}
 body.st-newyr .nav button.on::before{background:linear-gradient(90deg,#ffd166,#c39bff);box-shadow:0 0 12px rgba(255,209,102,.8)}
