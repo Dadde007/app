@@ -516,10 +516,10 @@ function festRun(k){
   const c = document.getElementById('fest-cv'); if(!c) return;
   const x = c.getContext('2d'), F = FD = { k, raf: 0, last: 0, P: [], fw: [], boost: 0 }, R = (a, b) => a + Math.random() * (b - a);
   let W = 0, H = 0;
-  const size = () => { const d = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight; c.width = W * d; c.height = H * d; x.setTransform(d, 0, 0, d, 0, 0); };
+  const size = () => { const d = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight; c.width = W * d; c.height = H * d; x.setTransform(d, 0, 0, d, 0, 0); if(k === 'xmas') snowPiles(F, H); };
   size();
   F.flake = top => k === 'xmas'
-    ? { x: R(0, W), y: top ? R(-30, -4) : R(0, H), r: R(.8, 2.6), ph: R(0, 6.3), a: R(.4, .85), g: Math.random() < .13 }
+    ? { x: R(0, W), y: top ? R(-30, -4) : R(0, H), r: R(.8, 2.6), ph: R(0, 6.3), a: R(.4, .85), g: Math.random() < .13, vx: 0, vy: 0 }
     : { x: R(0, W), y: top ? R(-30, -4) : R(0, H), r: R(2.2, 4.2), ph: R(0, 6.3), rot: R(0, 6.3), vr: R(-3, 3), c: festCols()[Math.floor(R(0, 5))], a: R(.55, .95) };
   const n = Math.round(Math.min(60, W / (k === 'xmas' ? 8.5 : 14)));
   for(let i = 0; i < n; i++) F.P.push(F.flake(false));
@@ -537,11 +537,23 @@ function festRun(k){
   F.raf = requestAnimationFrame(step);
 }
 function snowDraw(x, F, dt, W, H, t){
-  const wind = F.boost > t ? 1 : 0; let gone = 0;
+  const wind = F.boost > t ? 1 : 0, T = F.tc, live = T && t - T.t < 110, drag = Math.exp(-2.4 * dt), B = SNOW_BIN; let gone = 0;
+  if(t - (F.fl || 0) > 1500){ F.fl = t; snowFloor(F, H); }   // ogni tanto ricontrollo dove sta la barra in basso
   x.fillStyle = x.strokeStyle = '#fff'; x.lineWidth = .9;
   for(const p of F.P){
-    p.y += (14 + p.r * 16) * (1 + wind * 1.4) * dt; p.ph += dt * .9; p.x += (Math.sin(p.ph) * 12 + wind * 40) * dt;
-    if(p.y > H + 8 || p.x > W + 8){ if(p.tmp && !wind){ p.gone = 1; gone++; continue; } Object.assign(p, F.flake(true)); }
+    if(live){   // 👆 il dito passa vicino: il fiocco viene trascinato
+      const dx = p.x - T.x, dy = p.y - T.y, d2 = dx * dx + dy * dy;
+      if(d2 < 8100){ const f = 1 - Math.sqrt(d2) / 90, s = f * f * .55; p.vx += (T.vx - p.vx) * s; p.vy += (T.vy - p.vy) * s; }
+    }
+    p.vx *= drag; p.vy *= drag;
+    p.y += ((14 + p.r * 16) * (1 + wind * 1.4) + p.vy) * dt; p.ph += dt * .9; p.x += (Math.sin(p.ph) * 12 + wind * 40 + p.vx) * dt;
+    // spinto contro un lato: si attacca e il mucchio cresce
+    const i = Math.floor(p.y / B);
+    if(i >= 0 && i < F.nb && ((p.vx < -45 && p.x < F.pl[i]) || (p.vx > 45 && p.x > W - F.pr[i]))){
+      if(p.vx < 0) snowAdd(F, F.pl, F.ll, p.y, .6 + p.r * .45); else snowAdd(F, F.pr, F.lr, p.y, .6 + p.r * .45); F.melt = t + 7000;
+      if(p.tmp){ p.gone = 1; gone++; continue; } Object.assign(p, F.flake(true)); continue;
+    }
+    if(p.y > H + 8 || p.x > W + 8 || p.x < -8 || p.y < -60){ if(p.tmp && !wind){ p.gone = 1; gone++; continue; } Object.assign(p, F.flake(true)); }
     x.globalAlpha = p.a;
     if(p.g){   // fiocco di neve a sei punte
       const s = 3 + p.r * 1.6; x.beginPath();
@@ -551,7 +563,63 @@ function snowDraw(x, F, dt, W, H, t){
   }
   if(gone) F.P = F.P.filter(p => !p.gone);
   x.globalAlpha = 1;
+  snowPileDraw(x, F, dt, W, t);
 }
+/* ---------- 👆 la neve segue il dito e si accumula ai lati ---------- */
+const SNOW_BIN = 6, SNOW_MAX = 15;   // il mucchio è diviso in strisce alte 6 px: sui lati al massimo 15 px, nell'angolo in basso fino a 38 px
+const snowCap = (F, i) => { const k = Math.max(0, 1 - (F.floor - i) * SNOW_BIN / 150); return SNOW_MAX + 23 * k * k; };
+// per ogni lato: quanto è spesso il mucchio (pl/pr) e quanta di quella neve è ancora libera di scivolare giù (ll/lr)
+function snowPiles(F, H){ F.nb = Math.ceil(H / SNOW_BIN) + 1; ['pl', 'pr', 'll', 'lr'].forEach(k => F[k] = new Float32Array(F.nb)); snowFloor(F, H); }
+// la neve si appoggia sopra la barra in basso (o sul fondo dello schermo se la barra non c'è)
+function snowFloor(F, H){ const n = document.querySelector('.nav'), r = n && n.getBoundingClientRect(); F.floor = Math.min(F.nb - 1, Math.floor(((r && r.height ? r.top - 6 : H)) / SNOW_BIN)); }
+function snowAdd(F, a, la, y, v){   // i primi 3 px restano attaccati al lato, il resto scivola
+  const c = Math.floor(y / SNOW_BIN);
+  for(let j = -3; j <= 3; j++){ const i = c + j; if(i < 0 || i >= F.floor) continue; const d = Math.min(v * Math.exp(-j * j / 4), snowCap(F, i) - a[i]); if(d <= 0) continue; la[i] += d - Math.min(d, Math.max(0, 3 - (a[i] - la[i]))); a[i] += d; }
+}
+function snowPileDraw(x, F, dt, W, t){
+  const B = SNOW_BIN, melt = t > (F.melt || 0);
+  for(const [a, la, s] of [[F.pl, F.ll, 1], [F.pr, F.lr, -1]]){
+    let top = -1, bot = -1;
+    // la neve libera scivola piano verso il basso e si ammucchia nell'angolo sopra la barra
+    for(let i = F.floor - 2; i >= 0; i--){ const m = Math.min(la[i] * Math.min(1, 8 * dt), snowCap(F, i + 1) - a[i + 1]); if(m > 0){ la[i] -= m; a[i] -= m; la[i + 1] += m; a[i + 1] += m; } }
+    for(let i = 0; i < F.nb; i++){
+      if(i >= F.floor){ a[i] = la[i] = 0; continue; }
+      if(melt && a[i] > 0){ const d = (.2 + a[i] * .03) * dt; a[i] = Math.max(0, a[i] - d); la[i] = Math.min(a[i], Math.max(0, la[i] - d)); }   // dopo un po' che non la tocchi si scioglie
+      if(a[i] > .25){ if(top < 0) top = i; bot = i; }
+    }
+    if(top < 0) continue;
+    const X = v => s > 0 ? v : W - v, y0 = Math.max(0, top - 1) * B, y1 = Math.min(F.floor * B, (bot + 2) * B);
+    const path = grow => { x.beginPath(); x.moveTo(X(0), y0); let px = 0, py = y0;
+      for(let i = top; i <= bot + 1 && i < F.floor; i++){ const nx = a[i] > .25 ? a[i] + grow + (a[i] > 1.5 ? Math.sin(i * 2.3) * .8 + Math.sin(i * .7) * .6 : 0) : 0, ny = i * B + B / 2; x.quadraticCurveTo(X(px), py, X((px + nx) / 2), (py + ny) / 2); px = nx; py = ny; }
+      x.quadraticCurveTo(X(px), py, X(0), y1); x.closePath(); };
+    x.globalAlpha = .09; x.fillStyle = '#ffffff'; path(2.5); x.fill();   // un alone morbido intorno
+    const g = x.createLinearGradient(X(0), 0, X(30), 0); g.addColorStop(0, '#cfdcee'); g.addColorStop(.45, '#eef4fc'); g.addColorStop(1, '#ffffff');
+    x.globalAlpha = .95; x.fillStyle = g; path(0); x.fill();
+  }
+  x.globalAlpha = 1;
+}
+// il dito: segno dove sta e quanto va veloce; se va veloce solleva un po' di neve, e se passa su un mucchio lo sposta
+function snowFinger(cx, cy){
+  const F = FD; if(!F || F.k !== 'xmas' || !F.pl) return;
+  const now = performance.now(), T = F.tc;
+  if(!T){ F.tc = { x: cx, y: cy, vx: 0, vy: 0, t: now }; return; }
+  const d = Math.max(8, now - T.t) / 1000, mx = cx - T.x, my = cy - T.y;
+  let vx = T.vx * .4 + mx / d * .6, vy = T.vy * .4 + my / d * .6; const sp = Math.hypot(vx, vy);
+  if(sp > 1800){ vx *= 1800 / sp; vy *= 1800 / sp; }
+  Object.assign(T, { x: cx, y: cy, vx, vy, t: now });
+  const R = (a, b) => a + Math.random() * (b - a), fly = (px, py, k) => F.P.push(Object.assign(F.flake(false), { x: px, y: py, r: R(.8, 2), vx: vx * R(.5, 1) * k + R(-50, 50), vy: vy * R(.5, 1) * k + R(-50, 50), tmp: 1 }));
+  if(sp > 260){ F.acc = (F.acc || 0) + Math.hypot(mx, my); while(F.acc > 18){ F.acc -= 18; if(F.P.length < 170) fly(cx + R(-10, 10), cy + R(-10, 10), 1); } }
+  const i = Math.floor(cy / SNOW_BIN), W = innerWidth;
+  if(i >= 0 && i < F.floor) [[F.pl, F.ll, vx > 150 && cx < F.pl[i] + 26, 0], [F.pr, F.lr, vx < -150 && cx > W - F.pr[i] - 26, W]].forEach(([a, la, hit, ex]) => {
+    if(!hit) return;   // il dito porta via la neve dal mucchio verso il centro
+    let took = 0; for(let j = -2; j <= 2; j++){ const k = i + j; if(k < 0 || k >= F.floor) continue; const m = Math.min(a[k], 3 - Math.abs(j) * .6); if(m > 0){ a[k] -= m; la[k] = Math.min(a[k], Math.max(0, la[k] - m)); took += m; } }
+    for(let n = Math.round(took * 1.3); n > 0 && F.P.length < 190; n--) fly(ex ? ex - R(0, 8) : R(0, 8), cy + R(-14, 14), 1.1);
+  });
+}
+addEventListener('touchstart', e => { if(FD) { FD.tc = null; snowFinger(e.touches[0].clientX, e.touches[0].clientY); } }, { passive: true, capture: true });
+addEventListener('touchmove', e => { if(FD) snowFinger(e.touches[0].clientX, e.touches[0].clientY); }, { passive: true, capture: true });
+['touchend', 'touchcancel'].forEach(ev => addEventListener(ev, e => { if(FD && !e.touches.length) FD.tc = null; }, { passive: true, capture: true }));
+addEventListener('mousemove', e => { if(!FD || 'ontouchstart' in window) return; if(e.buttons & 1) snowFinger(e.clientX, e.clientY); else FD.tc = null; }, { passive: true });   // al computer: con il tasto del mouse premuto
 function spark(x, cx, cy, s){ x.beginPath(); x.moveTo(cx, cy - s); x.quadraticCurveTo(cx, cy, cx + s, cy); x.quadraticCurveTo(cx, cy, cx, cy + s); x.quadraticCurveTo(cx, cy, cx - s, cy); x.quadraticCurveTo(cx, cy, cx, cy - s); x.fill(); }
 function glitDraw(x, F, dt, W, H, t){
   x.fillStyle = '#fff4c7';
