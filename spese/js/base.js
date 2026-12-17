@@ -390,7 +390,7 @@ function vHome(){
   return `
   <div class="row between" id="t-month" style="margin-bottom:12px">
     <button aria-label="Mese prima" class="btn sm" data-act="m-prev">‹</button>
-    <div style="text-align:center"><div class="mut xs">RIEPILOGO${M === cur ? ' · ' + WDL[new Date().getDay()].toUpperCase() + (isBday() ? ' · 🎂' : '') + (typeof isNewYearDay === 'function' && isNewYearDay() ? ' · 🎆' : '') : ''}</div><h3 style="font-size:18px">${M === cur ? new Date().getDate() + ' ' : ''}${mLabel(M)}</h3></div>
+    <div style="text-align:center"><div class="mut xs">RIEPILOGO${M === cur ? ' · ' + WDL[new Date().getDay()].toUpperCase() + (isBday() ? ' · 🎂' : '') + (typeof isNewYearDay === 'function' && isNewYearDay() ? ' · 🎆' : '') : ''}</div><h3 style="font-size:18px">${M === cur ? new Date().getDate() + ' ' : ''}${mLabel(M)}</h3>${M === cur && typeof festChip === 'function' ? festChip() : ''}</div>
     <button aria-label="Mese dopo" class="btn sm" data-act="m-next">›</button>
   </div>
   ${M === cur ? (typeof yrHomeCard === 'function' ? yrHomeCard() : '') + (UI.dial.ai ? aiBanner() : '') + debtsHome() + upcomingCard() : ''}
@@ -1115,7 +1115,7 @@ function burst(n, emojis){
   if(!c){ c = document.createElement('canvas'); c.id = 'fx'; document.body.appendChild(c); }
   const x = c.getContext('2d'), dpr = window.devicePixelRatio || 1;
   c.width = innerWidth * dpr; c.height = innerHeight * dpr; x.setTransform(dpr, 0, 0, dpr, 0, 0);
-  const cols = ['#19e3a1','#0bb5ff','#ffffff','#ffc94d','#7cf7cf'];
+  const cols = (typeof festCols === 'function' && festCols()) || ['#19e3a1','#0bb5ff','#ffffff','#ffc94d','#7cf7cf'];   // negli stili delle feste: i loro colori
   const cx = innerWidth / 2, cy = innerHeight * .44;
   const P = Array.from({ length: n }, (_, i) => {
     const a = Math.random() * Math.PI * 2, sp = 4 + Math.random() * 9;
