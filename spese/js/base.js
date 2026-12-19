@@ -616,7 +616,7 @@ function incYearBox(){
 }
 const R = (l, v, st) => `<div class="row between" style="margin:9px 0"><span class="mut">${l}</span><b style="${st || ''}">${v}</b></div>`;
 function moneyCard(M){
-  const inc = incomeIn(M), fx = fixedIn(M), ex = extraIn(M), rest = inc - fx - ex, avgF = fixedAvg(), yi = num(S.income) * 12, NS = noSal(), CI = NS ? moneyNow() : null;
+  const inc = incomeIn(M), fx = fixedIn(M), ex = extraIn(M), avgF = fixedAvg(), yi = num(S.income) * 12, NS = noSal(), CI = NS ? moneyNow() : null;
   return `<div class="card" id="t-money">
     <div class="row between"><b>💶 Entrate e uscite</b><div class="row" style="gap:6px">${incType() === 'stip' ? `<button class="btn sm" data-act="payslip-quick" data-m="${M}">📄 Busta</button>` : ''}<button aria-label="Modifica entrate" class="btn sm" data-act="income-edit" data-m="${M}">✏️</button></div></div>
     <div class="grid2" style="margin:12px 0 0">
@@ -628,7 +628,6 @@ function moneyCard(M){
     <div class="row between" style="margin-top:12px;padding-top:10px;border-top:1px solid var(--line)">${CI ? `<span>Soldi che hai adesso <span class="xs mut">(stima)</span></span><b style="font-size:21px;${CI.est < 0 ? 'color:var(--red)' : ''}">${eur(CI.est)}</b>` : `<button class="btn pri sm full" data-act="go-conto">💶 Scrivi quanti soldi hai adesso</button>`}</div>
     ${CI ? `<button class="btn ghost sm full" style="margin-top:4px" data-act="go-conto">🔄 Aggiorna quanti soldi hai</button>` : ''}
     <div style="margin-top:10px;padding-top:8px;border-top:1px solid var(--line)">${R('Nei prossimi 12 mesi escono (spese fisse) <button class="btn sm" style="padding:3px 8px;margin-left:4px" data-act="why-year">🔍 Perché?</button>', eur(fixed12()))}</div>` : `
-    <div class="row between" style="padding-top:10px;border-top:1px solid var(--line)"><span>${rest < 0 ? 'Questo mese sei sotto di' : 'Ti restano questo mese'} ${ib('resto', M)}</span><b style="font-size:21px;${rest < 0 ? 'color:var(--red)' : ''}" data-count="${Math.abs(rest)}">${eur(Math.abs(rest))}</b></div>
     <div style="margin-top:10px;padding-top:8px;border-top:1px solid var(--line)">
       ${incYearBox()}
       ${R('Nei prossimi 12 mesi escono (spese fisse) <button class="btn sm" style="padding:3px 8px;margin-left:4px" data-act="why-year">🔍 Perché?</button>', eur(fixed12()))}
