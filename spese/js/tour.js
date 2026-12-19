@@ -2,6 +2,8 @@
 // OGNI nuova versione dell'app: aggiungi qui in cima un elemento con v più alto (senza, la finestra «Resto si è aggiornato» non compare)
 // e aggiorna anche il tutorial (TOUR_T qui sotto): vale sia per il tutorial scelto in ⚙️ sia per il giro proposto al primo avvio
 const NEWS = [
+  { v: 42, items: [
+    ['🧹', 'Tolto «Ti restano questo mese»', 'Nel Riepilogo, nel riquadro «Entrate e uscite», non c\'è più la riga «Ti restano questo mese»: era solo Entrano − Escono del mese e si confondeva con i soldi sul conto e con la cifra di Spiccio. Quanto puoi spendere te lo dice Spiccio, i soldi che hai adesso li vedi in <b>Conto</b>.'] ]},
   { v: 41, items: [
     ['🔒', 'Giochi con la neve e l\'app resta ferma', 'Con lo stile <b>«🎄 Natale»</b>, se il dito parte dalla striscia di neve appena sopra la barra in basso, muovi solo la neve: la pagina non scorre, non rimbalza e non cambia scheda. Toccare i pulsanti e il tasto ＋ funziona come sempre. Nel resto dello schermo strisci tra le pagine e scorri come prima.'] ]},
   { v: 40, items: [
@@ -163,7 +165,7 @@ const TOUR_T = [
     { tab: 'home', sel: '#app .ai-banner', t: 'Quanto puoi spendere oggi', x: 'Spiccio fa i conti per te: prende i soldi che hai, toglie le spese fisse in arrivo e divide il resto per i giorni che mancano allo stipendio. Sotto vedi la quota <b>al giorno</b>: se ogni giorno spendi proprio quella cifra, il giorno dello stipendio arrivi a 0 € sul conto, senza andare in negativo. In grande vedi quanto ti resta oggi, tolto quello che hai già speso. Toccalo per fargli una domanda.' },
     { tab: 'home', sel: '#t-up', t: 'In arrivo', x: 'Le spese dei prossimi giorni (abbonamenti, bollette, rate) e i soldi che ti arrivano, così non ti prendono di sorpresa. Quella di oggi l\'hai già pagata? Tocca la spunta ✓ a destra e sparisce. Se c\'è la scritta rossa «⚠️ Dovevi pagarla…» non risulta ancora pagata: resta qui finché non tocchi ✓, oppure toccala e scegli «Non la pago, toglila».' },
     { tab: 'home', sel: '#t-up .up-dd', t: '7 giorni, 14 o fino a fine mese', x: 'Quando vuoi, tocca qui: si apre una tendina e scegli se vedere i prossimi <b>7</b> giorni, i prossimi <b>14</b> oppure <b>fino a fine mese</b> (da oggi all\'ultimo giorno del mese in cui sei, es. fino al 31 dicembre). Me lo ricordo per le prossime volte.' },
-    { tab: 'home', sel: '#t-money', t: 'Entrate e uscite', x: 'Quanto entra, quanto esce e quanto ti resta questo mese. Sotto vedi quanto entra al mese e all\'anno, con i numeri precisi: solo stipendio e, se hai un bonus, con il bonus. Con ✏️ cambi le entrate.' },
+    { tab: 'home', sel: '#t-money', t: 'Entrate e uscite', x: 'Quanto entra e quanto esce questo mese. Sotto vedi quanto entra al mese e all\'anno, con i numeri precisi: solo stipendio e, se hai un bonus, con il bonus. Con ✏️ cambi le entrate.' },
     { tab: 'home', sel: '#app .msplit', t: 'Il mese diviso in tre', x: 'Sotto «Questo mese spendi» vedi: ✅ <b>già speso</b> dall\'1 a oggi, 🕑 <b>da pagare oggi</b> e ⏳ <b>ancora da pagare</b> fino a fine mese. Tocca una riga per vedere la lista con i giorni.' },
     { tab: 'home', sel: '#app [data-act="why-month"]', t: 'Perché così tanto?', x: 'Ti mostro cosa pesa di più nel mese, voce per voce. In cima vedi quanto hai ✅ già pagato e quanto è ⏳ ancora da pagare; ogni spesa ha la sua etichetta: ✅ pagata, ⏳ da pagare, 🕑 oggi o ⚠️ in ritardo.' },
     { tab: 'home', sel: '#t-acc', t: 'I dettagli a tendina', x: 'Più in basso ci sono i dettagli: per carta, per categoria, rate, grafico… Tocca una tendina per aprirla e ritoccala per chiuderla.' },
