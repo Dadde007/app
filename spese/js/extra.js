@@ -51,7 +51,15 @@ function parseReceipt(raw){
   });
   if(cashGiven && change && cashGiven > change) vote(Math.round((cashGiven - change) * 100) / 100, 7);
   let amount = 0, conf = 0;
-  for(const [k, w] of Object.entries(votes)) if(w > conf || (w === conf && +k > amount)){ conf = w; amount = +k; }
+  // alcune casse stampano lo zero barrato (Ø) e la lettura lo scambia per 9 o 8 (20,58 → 29,58):
+  // metto insieme le cifre che differiscono solo per 0/8/9, sommo i voti, e nel gruppo preferisco lo 0
+  const grp = {}, gk = k => k.replace(/[089]/g, '#');
+  for(const [k, w] of Object.entries(votes)){ const g = grp[gk(k)] = grp[gk(k)] || { w: 0, L: [] }; g.w += w; g.L.push([k, w]); }
+  for(const g of Object.values(grp)){
+    g.L.sort((x, y) => y[1] - x[1] || +y[0] - +x[0]); let pick = g.L[0][0];
+    for(const [k, w] of g.L) if(w >= 4 && k !== pick && [...k].every((ch, i) => ch === pick[i] || ch === '0')) pick = k;
+    if(g.w > conf || (g.w === conf && +pick > amount)){ conf = g.w; amount = +pick; }
+  }
   if(!amount){
     // screenshot dei pagamenti: di solito l'importo è quello con il simbolo €
     const eu = [...text.matchAll(/(?:€\s?((?:\d{1,3}(?:[.\s]\d{3})+|\d+)(?:[.,]\d{2})?)|((?:\d{1,3}(?:[.\s]\d{3})+|\d+)[.,]\d{2})\s?(?:€|eur\b))/gi)].map(m => num(m[1] || m[2])).filter(v => v > 0 && v < 50000);  // "1.234,56 €" = 1234,56
@@ -69,6 +77,8 @@ function parseReceipt(raw){
     else if((m = l.match(/\b(\d{1,2})\s+(gen|feb|mar|apr|mag|giu|lug|ago|set|ott|nov|dic|jan|may|jun|jul|aug|sep|oct|dec)[a-z]*\.?\s+(\d{4})\b/)) && (date = okD(+m[1], MM[m[2]], +m[3]))) dateLine = i;
     else if((m = l.match(/\b(20\d{2})-(\d{2})-(\d{2})\b/)) && (date = okD(+m[3], +m[2], +m[1]))) dateLine = i;
   }
+  // anno letto male (2026 → 2020 o 2028): uno scontrino di anni fa è raro, se con l'anno di oggi torna una data degli ultimi 2 mesi uso quella
+  if(date && +date.slice(0, 4) < new Date().getFullYear() - 1){ for(const y of [new Date().getFullYear(), new Date().getFullYear() - 1]){ const d2 = y + date.slice(4); if(d2 <= todayStr() && (new Date(todayStr()) - new Date(d2)) / 864e5 <= 62){ date = d2; break; } } }
   if(!date && /\boggi\b/.test(low)){ date = todayStr(); dateLine = lines.findIndex(l => /\boggi\b/i.test(l)); }
   if(!date && /\bieri\b/.test(low)){ const d = new Date(); d.setDate(d.getDate() - 1); date = dStr(d); dateLine = lines.findIndex(l => /\bieri\b/i.test(l)); }
   // ---- ora (salto l'orologio in alto negli screenshot)
@@ -84,7 +94,7 @@ function parseReceipt(raw){
   else {
     // catene e app conosciute: le cerco in tutto il testo e uso il nome scritto bene
     const CHAINS = [
-      [/esselunga/i,'Esselunga'],[/\bconad\b/i,'Conad'],[/\bcoop\b/i,'Coop'],[/carrefour/i,'Carrefour'],[/\blidl\b/i,'Lidl'],[/eurospin/i,'Eurospin'],
+      [/esselunga/i,'Esselunga'],[/\bconad\b/i,'Conad'],[/\bcoop\b/i,'Coop'],[/carrefour/i,'Carrefour'],[/\blidl\b|\b[l1i|]?id[l1i|]{1,2}\s+italia/i,'Lidl'],[/eurospin/i,'Eurospin'],
       [/\bpam\b/i,'Pam'],[/despar/i,'Despar'],[/\bpenny\b/i,'Penny'],[/\btodis\b/i,'Todis'],[/\btigre\b/i,'Tigre'],[/\bfamila\b/i,'Famila'],[/auchan/i,'Auchan'],
       [/\bmd\s+(discount|spa|s\.p\.a)/i,'MD'],[/decathlon/i,'Decathlon'],[/\bikea\b/i,'IKEA'],[/\bzara\b/i,'Zara'],[/primark/i,'Primark'],[/\bovs\b/i,'OVS'],
       [/media ?world/i,'MediaWorld'],[/unieuro/i,'Unieuro'],[/euronics/i,'Euronics'],[/leroy ?merlin/i,'Leroy Merlin'],[/\bobi\b/i,'OBI'],[/mc ?donald/i,"McDonald's"],
@@ -145,7 +155,10 @@ function parseReceipt(raw){
   }
   // ---- luogo
   let place = '';
-  const ai = lines.findIndex(l => /^(via|viale|v\.le|piazza|p\.za|p\.zza|piazzale|corso|c\.so|largo|vicolo|strada|loc\.|localit|contrada|lungotevere)\b/i.test(l.replace(/^[^\p{L}]+/u, '')));
+  const STREET = /^(via|viale|v\.le|piazza|p\.za|p\.zza|piazzale|corso|c\.so|largo|vicolo|strada|loc\.|localit\S*|contrada|lungotevere)\b/i;
+  // l'indirizzo deve avere un nome vero dopo «Via di…» (non «Via Di Cas» o «Via Di Pa» letti a metà)
+  const goodStreet = l => l.replace(STREET, '').split(/[\s,]+/).filter(w => !/^(di|de|del|dell|della|delle|dei|degli|dello|d|san|santa|s)$/i.test(w.replace(/[^\p{L}]/gu, ''))).some(w => { const x = w.replace(/[^\p{L}]/gu, ''); return x.length >= 4 && /[aeiouàèéìòù]/i.test(x) && !/[bcdfghjklmnpqrstvwxz]{4,}/i.test(x); });
+  const ai = lines.findIndex(l => { const x = l.replace(/^[^\p{L}]+/u, ''); return STREET.test(x) && goodStreet(x); });
   if(ai >= 0){
     place = titleCase(lines[ai].replace(/^[^\p{L}]+/u, '').replace(/[^\p{L}\p{N}' ,./-]/gu, '').trim()).slice(0, 50);
     for(const l of [lines[ai], lines[ai + 1] || '', lines[ai + 2] || '']){
@@ -206,8 +219,21 @@ function cropPaper(c){
   const s = document.createElement('canvas'); s.width = w; s.height = h; const sx = s.getContext('2d', { willReadFrequently: true }); sx.drawImage(c, 0, 0, w, h);
   const d = sx.getImageData(0, 0, w, h).data, v = new Uint8Array(n), sat = new Uint8Array(n);
   for(let i = 0, j = 0; j < n; i += 4, j++){ const r = d[i], g = d[i + 1], b = d[i + 2], mx = Math.max(r, g, b), mn = Math.min(r, g, b); v[j] = (r + g + b) / 3; sat[j] = mx - mn; }
-  const top = pctl(v, .97), m = new Uint8Array(n);
-  for(let j = 0; j < n; j++) m[j] = v[j] >= top * .45 && sat[j] <= Math.max(11, v[j] * .075) ? 1 : 0;
+  const top = pctl(v, .97);
+  // carta bianca: chiara e senza colore. Se la luce è fredda (la sera, il riflesso dei jeans) la carta diventa un po' azzurra:
+  // allora provo anche una regola più larga e la uso se trova uno scontrino più grande che contiene il primo
+  const box = (vmin, smin, sk) => { const m = new Uint8Array(n); for(let j = 0; j < n; j++) m[j] = v[j] >= top * vmin && sat[j] <= Math.max(smin, v[j] * sk) ? 1 : 0; return paperBox(m, w, h, n); };
+  const A = box(.45, 11, .075), B = box(.55, 18, .15);
+  const inside = (o, i) => { const cx = (i.x0 + i.x1) / 2, cy = (i.y0 + i.y1) / 2; return cx >= o.x0 && cx <= o.x1 && cy >= o.y0 && cy <= o.y1; };
+  const best = A && B && B.fill > .8 && B.area > A.area * 1.3 && inside(B, A) ? B : A || null;   // .8: la carta è un rettangolo pieno (non la carta più la mano)
+  if(!best) return null;
+  const mg = 4, X0 = Math.max(0, (best.x0 - mg) / k), Y0 = Math.max(0, (best.y0 - mg) / k), X1 = Math.min(W, (best.x1 + 1 + mg) / k), Y1 = Math.min(H, (best.y1 + 1 + mg) / k);
+  const o = document.createElement('canvas'); o.width = Math.round(X1 - X0); o.height = Math.round(Y1 - Y0);
+  o.getContext('2d').drawImage(c, X0, Y0, X1 - X0, Y1 - Y0, 0, 0, o.width, o.height);
+  return o;
+}
+// la zona di carta più grande (null se non sembra uno scontrino)
+function paperBox(m, w, h, n){
   const cl = morph(morph(m, w, h, 2, 1), w, h, 2, 0);   // chiudo i buchi lasciati dalle scritte
   const lab = new Int32Array(n), st = new Int32Array(n); let best = null, id = 0;
   for(let j = 0; j < n; j++){
@@ -219,19 +245,17 @@ function cropPaper(c){
     if(!best || area > best.area) best = { id, area, x0, x1, y0, y1 };
   }
   if(!best) return null;
+  const fill = best.area / ((best.x1 - best.x0 + 1) * (best.y1 - best.y0 + 1));
   // se la carta si attacca a qualcosa di chiaro lì vicino (una mensola, la mano in controluce), tengo solo le colonne e le righe piene
   { const cc = new Uint32Array(w); for(let y = best.y0; y <= best.y1; y++) for(let x = best.x0; x <= best.x1; x++) if(lab[y * w + x] === best.id) cc[x]++;
     const cm = Math.max(...cc); let a0 = -1, a1 = -1; for(let x = best.x0; x <= best.x1; x++) if(cc[x] >= cm * .55){ if(a0 < 0) a0 = x; a1 = x; }
     const rc = new Uint32Array(h); for(let y = best.y0; y <= best.y1; y++) for(let x = a0; x <= a1; x++) if(lab[y * w + x] === best.id) rc[y]++;
     const rm = Math.max(...rc); let b0 = -1, b1 = -1; for(let y = best.y0; y <= best.y1; y++) if(rc[y] >= rm * .5){ if(b0 < 0) b0 = y; b1 = y; }
     let ar = 0; for(let y = b0; y <= b1; y++) ar += rc[y];
-    best = { area: ar, x0: a0, x1: a1, y0: b0, y1: b1 }; }
+    best = { area: ar, x0: a0, x1: a1, y0: b0, y1: b1, fill }; }
   const bw = best.x1 - best.x0 + 1, bh = best.y1 - best.y0 + 1;
   if(best.area < n * .06 || bw < w * .15 || bh < h * .2 || best.area / (bw * bh) < .45 || (bw > w * .93 && bh > h * .93)) return null;
-  const mg = 4, X0 = Math.max(0, (best.x0 - mg) / k), Y0 = Math.max(0, (best.y0 - mg) / k), X1 = Math.min(W, (best.x1 + 1 + mg) / k), Y1 = Math.min(H, (best.y1 + 1 + mg) / k);
-  const o = document.createElement('canvas'); o.width = Math.round(X1 - X0); o.height = Math.round(Y1 - Y0);
-  o.getContext('2d').drawImage(c, X0, Y0, X1 - X0, Y1 - Y0, 0, 0, o.width, o.height);
-  return o;
+  return best;
 }
 // di quanto è storto lo scontrino: provo vari angoli e tengo quello in cui le righe di testo sono più dritte
 function skewAngle(b){
@@ -291,6 +315,9 @@ async function ocrReceiptImage(c, onP){
   let bin = binarize(crop0), crop = crop0;
   const ang = skewAngle(bin);
   if(Math.abs(ang) > .004){ crop = rotateCanvas(crop0, ang); bin = binarize(crop); }
+  // lettere piccole (scontrino lontano o foto rimpicciolita): ingrandisco, sennò 0 e 9 si confondono (20,58 letto 29,58)
+  const gh = glyphH(bin);
+  if(gh && gh < 30){ const z = Math.min(2, 38 / gh), u = document.createElement('canvas'); u.width = Math.round(crop.width * z); u.height = Math.round(crop.height * z); const ux = u.getContext('2d'); ux.imageSmoothingQuality = 'high'; ux.drawImage(crop, 0, 0, u.width, u.height); crop = u; bin = binarize(crop); }
   let pass = 0, passes = 1, shown = 0;
   const worker = await T.createWorker('ita', 1, { logger: m => { if(m.status === 'recognizing text' && onP){ shown = Math.max(shown, Math.min(.99, (pass + m.progress) / passes)); onP(shown); } } });
   const check = t => { const r = parseReceipt(t); return { r, fu: parseFuel(t, r), fuelish: RC_MODE === 'fuel' || /litr|carbur|pompa|erogat|benzin|gasolio|diesel|\bverde\b|eur\s*\/\s*l|€\s*\/\s*l/i.test(t) }; };
@@ -313,6 +340,23 @@ async function ocrReceiptImage(c, onP){
     }
   } finally { await worker.terminate(); }
   return text;
+}
+// altezza tipica delle lettere (in pixel) nello scontrino in bianco e nero
+function glyphH(b){
+  const w = b.width, h = b.height, d = b.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, w, h).data, n = w * h;
+  const ink = new Uint8Array(n); for(let j = 0; j < n; j++) ink[j] = d[j * 4] < 128 ? 1 : 0;
+  const seen = new Uint8Array(n), st = new Int32Array(n), hs = [];
+  for(let j = 0; j < n && hs.length < 1500; j++){
+    if(!ink[j] || seen[j]) continue;
+    let sp = 0, x0 = w, x1 = 0, y0 = h, y1 = 0, a = 0; st[sp++] = j; seen[j] = 1;
+    while(sp){ const q = st[--sp], x = q % w, y = (q - x) / w; a++; if(x < x0) x0 = x; if(x > x1) x1 = x; if(y < y0) y0 = y; if(y > y1) y1 = y;
+      if(x > 0 && ink[q - 1] && !seen[q - 1]){ seen[q - 1] = 1; st[sp++] = q - 1; } if(x < w - 1 && ink[q + 1] && !seen[q + 1]){ seen[q + 1] = 1; st[sp++] = q + 1; }
+      if(y > 0 && ink[q - w] && !seen[q - w]){ seen[q - w] = 1; st[sp++] = q - w; } if(y < h - 1 && ink[q + w] && !seen[q + w]){ seen[q + w] = 1; st[sp++] = q + w; } }
+    const gh = y1 - y0 + 1, gw = x1 - x0 + 1;
+    if(gh >= 6 && gh <= 120 && gw >= 2 && gw <= gh * 1.5) hs.push(gh);   // sembra una lettera (non una riga o una macchia)
+  }
+  if(hs.length < 40) return 0;
+  hs.sort((x, y) => x - y); return hs[hs.length >> 1];
 }
 function enhanceCanvas(c){
   // bianco e nero + contrasto: aiuta a leggere gli scontrini stropicciati
