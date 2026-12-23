@@ -411,7 +411,7 @@ async function readReceipt(file){
   const r = parseReceipt(text), fu = parseFuel(text, r), wantFuel = RC_MODE === 'fuel'; RC_MODE = '';
   if(wantFuel || fu.isFuel){
     setTimeout(() => {
-      if(!r.amount && fu.amount) r.amount = fu.amount;
+      if(fu.fixAmt) r.amount = fu.fixAmt; else if(!r.amount && fu.amount) r.amount = fu.amount;   // fixAmt: il totale era letto male, prezzo × litri dice quello giusto
       fuelForm(null, { amount: r.amount ? r.amount.toFixed(2) : '', liters: fu.liters || '', ppl: fu.ppl || '', type: fu.type || '', date: r.date || todayStr(), time: r.time || '', name: r.name || '', place: r.place || '', cardId: r.cardId, scanned: true });
       const miss = [!r.amount && 'importo', !fu.liters && 'litri', !fu.ppl && 'prezzo al litro'].filter(Boolean);
       toast(miss.length ? `⛽ Letto! Non ho trovato: ${miss.join(', ')}. Completa tu e premi Salva` : '⛽ Letto! Controlla e premi Salva', 3200);
@@ -865,7 +865,7 @@ function parseFuel(raw, r){
   if(m) ppl = N(m[1]);
   if(!(liters >= 1 && liters <= 200)) liters = 0;
   if(!(ppl >= .4 && ppl <= 4)) ppl = 0;
-  let A = r && r.amount || 0, sure = false;
+  let A = r && r.amount || 0, sure = false, fixAmt = 0;
   // controllo: prezzo al litro × litri deve dare quanto hai speso. Se le scritte sono venute storte, cerco tra tutti i numeri la coppia giusta
   const tol = v => Math.max(.03, v * .002);
   const all = [...low.matchAll(/(?<![\d.,])(\d{1,3})(?:[.,]|\s)(\d{2,3})(?![\d.,])/g)].map(x => ({ v: N(x[1] + '.' + x[2]), d: x[2].length }));
@@ -877,6 +877,15 @@ function parseFuel(raw, r){
       for(const p of (ppl ? [ppl, ...pC] : pC)) for(const l of (liters ? [liters, ...lC] : lC)) if(l !== A){ const e = Math.abs(p * l - A); if(e <= tol(A) && (!pair || e < pair.e)) pair = { p, l, e }; }
       if(pair){ ppl = pair.p; liters = pair.l; sure = true; }
       else if(!ppl && pC.length === 1) ppl = pC[0];
+      // prezzo × litri non torna con il totale: spesso è il totale letto male (3 scambiato per 8, 0 per 9…).
+      // Se prezzo × litri è un importo scritto altrove sulla ricevuta, o differisce dal totale solo per cifre che si confondono, correggo il totale
+      if(!sure && ppl && liters){
+        const P = Math.round(ppl * liters * 100) / 100;
+        const CF = ['08', '09', '06', '38', '56', '58', '68', '89', '17', '14', '27', '59', '35'];
+        const look = (x, y) => { x = x.toFixed(2); y = y.toFixed(2); if(x.length !== y.length) return false; let k = 0; for(let i = 0; i < x.length; i++) if(x[i] !== y[i]){ k++; if(!CF.includes([x[i], y[i]].sort().join(''))) return false; } return k > 0 && k <= 2; };
+        const seen = all.filter(x => x.d === 2).map(x => x.v).find(v => v !== A && Math.abs(v - P) <= tol(P)), near = [P, Math.round(P * 10) / 10].find(v => look(v, A));
+        if(seen || near){ fixAmt = seen || near; A = fixAmt; sure = true; }
+      }
       if(!sure && ppl && liters) liters = 0;   // non tornano: tengo il prezzo al litro e ricalcolo i litri
     }
   } else if(!ppl || !liters){
@@ -890,7 +899,7 @@ function parseFuel(raw, r){
   const amount = !A && ppl && liters ? Math.round(ppl * liters * 100) / 100 : 0;
   const type = /gasolio|diesel/.test(low) ? 'diesel' : /\bgpl\b/.test(low) ? 'gpl' : /metano/.test(low) ? 'metano' : /benzin|senza\s*piombo|s\.\s*piombo|\bsp\s?95|\bverde\b/.test(low) ? 'benzina' : '';
   const isFuel = !!(liters || ppl) && (!!type || /carbur|distribut|erogat|pompa|self|litr/.test(low));
-  return { liters, ppl, type, isFuel, sure, amount };
+  return { liters, ppl, type, isFuel, sure, amount, fixAmt };
 }
 function aiFuel(){
   const F = fuelStats(), M = ym(new Date()), cm = F.byM[M], st = fuelStyle(F);
