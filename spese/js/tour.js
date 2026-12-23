@@ -2,6 +2,8 @@
 // OGNI nuova versione dell'app: aggiungi qui in cima un elemento con v più alto (senza, la finestra «Resto si è aggiornato» non compare)
 // e aggiorna anche il tutorial (TOUR_T qui sotto): vale sia per il tutorial scelto in ⚙️ sia per il giro proposto al primo avvio
 const NEWS = [
+  { v: 45, items: [
+    ['⛽', 'Totale della benzina corretto da solo', 'A volte sulla ricevuta del distributore leggevo male il totale (es. 85,00 invece di 35,00, perché il 3 sembrava un 8) e allora sbagliavo anche i litri. Ora, se prezzo al litro e litri li leggo bene, controllo il conto: se prezzo × litri fa un importo che c\'è sulla ricevuta, o che è uguale al totale tranne per una cifra che si confonde (3 e 8, 0 e 9…), uso quello giusto. Vale sia per la foto fatta dall\'app sia per quella scelta dalla galleria.'] ]},
   { v: 44, items: [
     ['💳', 'Con quale carta paghi', 'Nel Riepilogo, in «In arrivo», sotto ogni abbonamento, bolletta o rata ora c\'è scritta la carta con cui lo paghi (es. «💳 Hype ••1234», con le ultime 4 cifre se le hai segnate in Carte), oppure «💵 Contanti». Se c\'è «❔ carta non scelta», tocca la spesa e scegli la carta in «Carta». Lo vedi anche nella lista completa (tocca la <b>i</b>).'] ]},
   { v: 43, items: [
@@ -245,7 +247,7 @@ const TOUR_T = [
   { id: 'fuel', e: '⛽', t: 'Benzina', d: 'Rifornimenti, consumi e come guidi', steps: [
     { tab: 'list', sel: '#app .chip.fuelchip', t: 'La benzina', x: 'In Spese tocca ⛽ Benzina: segni ogni rifornimento con prezzo al litro, litri, quanto hai speso e i km.' },
     { big: '🛣️', t: 'Che guidatore sei?', x: 'Con i km di ogni pieno calcolo quanti km fai con un litro. Dopo un paio di mesi ti dico se guidi in modo risparmioso o più aggressivo.' },
-    { big: '📷', t: 'Foto della ricevuta', x: 'Fotografa la ricevuta del distributore: leggo io litri, prezzo al litro, totale, data e distributore, e controllo che prezzo × litri faccia il totale. Inquadra tutta la ricevuta, dritta e con buona luce. La foto resta nel rifornimento (📎); con «📥 Salva la foto nella galleria» la metti anche nelle Foto.' }]},
+    { big: '📷', t: 'Foto della ricevuta', x: 'Fotografa la ricevuta del distributore: leggo io litri, prezzo al litro, totale, data e distributore, e controllo che prezzo × litri faccia il totale: se il totale l\'ho letto male (es. un 3 scambiato per un 8), lo correggo io. Inquadra tutta la ricevuta, dritta e con buona luce. La foto resta nel rifornimento (📎); con «📥 Salva la foto nella galleria» la metti anche nelle Foto.' }]},
   { id: 'goal', e: '🎯', t: 'Obiettivi', d: 'Risparmiare per le cose che vuoi', steps: [
     { tab: 'goal', sel: '#app .card.hero, #app .card.empty', t: 'Obiettivi', x: 'Metti da parte i soldi per le cose che vuoi: macchina, viaggio, fondo emergenze… Anche più di uno.' },
     { tab: 'goal', sel: '#app .btn[data-act="goal-new"]', t: 'Nuovo obiettivo', x: 'Scegli cosa, quanto ed entro quando: ti dico quanto mettere da parte ogni mese. Con «🤖 Quando posso averlo?» ti propongo io i tempi.' },
