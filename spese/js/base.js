@@ -141,6 +141,8 @@ const badAmt = (v, msg) => { if(v > 0) return false; toast(v < 0 ? '⚠️ L\'im
 const cat = id => CATS.find(c => c[0] === id) || CATS[CATS.length-1];
 const PAY_X = { __pos: { id:'__pos', name:'Carta / bancomat', color:'#9aa5a0' }, __cash: { id:'__cash', name:'Contanti', color:'#ffd93d' } };
 const card = id => S.cards.find(c => c.id === id) || PAY_X[id] || { id:'', name:'Non specificato', color:'#555' };
+// con cosa paghi una spesa: «💳 Hype ••1234», «💵 Contanti» o «❔ carta non scelta» (per la riga di «In arrivo»)
+const payTag = it => { const id = it.cardId; if(id === '__cash') return '💵 Contanti'; const c = S.cards.find(x => x.id === id); if(!c) return '❔ carta non scelta'; return `<span class="dot" style="display:inline-block;width:8px;height:8px;vertical-align:1px;margin-right:4px;background:${c.color}"></span>💳 ${esc(c.name)}${c.last4 ? ' ••' + esc(c.last4) : ''}`; };
 const cardOpts = sel => S.cards.map(c => `<option value="${c.id}" ${sel === c.id ? 'selected' : ''}>💳 ${esc(c.name)}${defCardId() === c.id && S.cards.length > 1 ? ' ⭐' : ''}</option>`).join('')
   + `<option value="__pos" ${sel === '__pos' ? 'selected' : ''}>💳 Carta / bancomat (non so quale)</option><option value="__cash" ${sel === '__cash' ? 'selected' : ''}>💵 Contanti</option><option value="" ${!sel ? 'selected' : ''}>❔ Non specificato</option>`;
 const timeTag = it => `<span class="xs mut">🕒 ${it.time ? esc(it.time) : 'orario non specificato'}</span>${it.place ? `<span class="xs mut">📍 ${esc(it.place)}</span>` : ''}`;
