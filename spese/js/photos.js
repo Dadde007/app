@@ -469,10 +469,10 @@ function pdtNext(d){ const t = d && /^\d{4}-\d{2}-\d{2}$/.test(d) ? d : todayStr
 function pdtBox(it){
   const on = !!(it && it.payDate && it.payDate > (it.date || ''));
   return `<div class="acct" id="pdt-row">
-      <button type="button" class="acct-main" data-act="pdt-tog"><span class="ie">🗓️</span><span class="acct-t"><b>Addebito più avanti</b><small id="pdt-sub">La banca la scala un altro giorno (es. carta di credito)</small></span><span class="sw ${on ? 'on' : ''}" id="pdt-sw"><i></i></span></button>
+      <button type="button" class="acct-main" data-act="pdt-tog"><span class="ie">🗓️</span><span class="acct-t"><b id="pdt-t">Addebito più avanti</b><small id="pdt-sub">La banca la scala un altro giorno (es. carta di credito)</small></span><span class="sw ${on ? 'on' : ''}" id="pdt-sw"><i></i></span></button>
     </div>
-    <div id="pdt-box" ${on ? '' : 'hidden'} style="margin-top:8px"><label style="margin-top:0">Giorno in cui la banca scala i soldi</label><input id="pdt-date" type="date" value="${esc(on ? it.payDate : '')}">
-      <div class="xs mut" style="margin-top:4px;line-height:1.4">La spesa resta nel giorno in cui l'hai fatta (statistiche, mese, Spiccio). Dal conto la tolgo solo quel giorno, e fino ad allora la vedi in «In arrivo».</div></div>`;
+    <div id="pdt-box" ${on ? '' : 'hidden'} style="margin-top:8px"><label style="margin-top:0" id="pdt-lbl">Giorno in cui la banca scala i soldi</label><input id="pdt-date" type="date" value="${esc(on ? it.payDate : '')}">
+      <div class="xs mut" id="pdt-info" style="margin-top:4px;line-height:1.4">La spesa resta nel giorno in cui l'hai fatta (statistiche, mese, Spiccio). Dal conto la tolgo solo quel giorno, e fino ad allora la vedi in «In arrivo».</div></div>`;
 }
 const pdtOn = () => { const s = $('#pdt-sw'), r = $('#pdt-row'); return !!(s && s.classList.contains('on') && r && !r.hidden); };
 // da salvare nella spesa: il giorno dell'addebito, solo se è dopo la data della spesa
@@ -482,11 +482,15 @@ function accTogRefresh(){
   const sw = $('#acct-sw'), sub = $('#acct-sub'); if(!sw || !sub) return;
   const cs = $('#q-card') || $('#fu-card') || $('#f-card'), am = $('#q-amount') || $('#fu-amt') || $('#f-amount'), dt = $('#q-date') || $('#fu-date') || $('#f-date'), fq = $('#f-freq');
   const k = accKeyOf({ cardId: cs ? cs.value : '' }), v = num(am ? am.value : 0), d0 = dt ? dt.value : '', one = !fq || fq.value === 'una';
-  // «Addebito più avanti»: solo per le spese singole, tolte dal conto e non pagate in contanti
-  const pr = $('#pdt-row'), pb = $('#pdt-box'), ps = $('#pdt-sub'), pin = $('#pdt-date');
-  if(pr){ pr.hidden = !(one && sw.classList.contains('on') && k !== 'cash'); if(pb) pb.hidden = pr.hidden || !pdtOn(); }
+  // «Addebito più avanti» (con la carta) o «Pago più avanti» (in contanti): solo per le spese singole tolte dal conto
+  const pr = $('#pdt-row'), pb = $('#pdt-box'), ps = $('#pdt-sub'), pin = $('#pdt-date'), kc = k === 'cash';
+  if(pr){ pr.hidden = !(one && sw.classList.contains('on')); if(pb) pb.hidden = pr.hidden || !pdtOn(); }
+  { const T = $('#pdt-t'), L = $('#pdt-lbl'), I = $('#pdt-info');
+    if(T) T.textContent = kc ? 'Pago più avanti' : 'Addebito più avanti';
+    if(L) L.textContent = kc ? 'Giorno in cui paghi (i contanti escono quel giorno)' : 'Giorno in cui la banca scala i soldi';
+    if(I) I.textContent = kc ? 'La spesa resta nel giorno in cui l\'hai fatta (statistiche, mese, Spiccio). Dai contanti la tolgo solo quel giorno, e fino ad allora la vedi in «In arrivo». Se poi non la paghi più (es. hai vinto), elimina la spesa.' : 'La spesa resta nel giorno in cui l\'hai fatta (statistiche, mese, Spiccio). Dal conto la tolgo solo quel giorno, e fino ad allora la vedi in «In arrivo».'; }
   const late = pdtOn() && pin && pin.value && pin.value > (d0 || todayStr()), d = late ? pin.value : d0;
-  if(ps) ps.innerHTML = late ? `La banca scala i soldi il <b>${dMon(pin.value)} ${pin.value.slice(0, 4)}</b>` : pdtOn() && pin && pin.value ? '⚠️ Scegli un giorno dopo la data della spesa' : 'La banca la scala un altro giorno (es. carta di credito)';
+  if(ps) ps.innerHTML = late ? `${kc ? 'I contanti escono' : 'La banca scala i soldi'} il <b>${dMon(pin.value)} ${pin.value.slice(0, 4)}</b>` : pdtOn() && pin && pin.value ? '⚠️ Scegli un giorno dopo la data della spesa' : kc ? 'Li paghi un altro giorno (es. un debito da saldare)' : 'La banca la scala un altro giorno (es. carta di credito)';
   if(!sw.classList.contains('on')){ sub.textContent = 'Resta nelle statistiche, ma i soldi del conto non cambiano'; return; }
   const ref = k === 'cash' ? S.cash : k === 'bank' ? S.balance : accById(k);
   if(!ref){ sub.textContent = 'Questa carta usa la banca, ma il saldo della banca non c\'è ancora'; return; }
