@@ -463,7 +463,9 @@ function accToggle(it){
 }
 /* --- "Addebito più avanti": compri oggi, la banca scala i soldi un altro giorno (es. carta di credito) --- */
 // il giorno in cui la spesa scende davvero dal conto (it.payDate se è dopo la data della spesa)
-const payD = it => { const d = it.date || (it.start + '-' + pad(it.day || 1)); return it.payDate && it.payDate > d ? it.payDate : d; };
+const payD = it => { const d = it.date || (it.start + '-' + pad(it.day || 1)); if(it.paidOn) return it.paidOn > d ? it.paidOn : d; return it.payDate && it.payDate > d ? it.payDate : d; };
+// «Pago più avanti» in contanti: i contanti non escono da soli, ma solo quando tocchi ✓ in «In arrivo» (it.paidOn = il giorno in cui l'hai pagata)
+const waitPay = it => !!(it && isExtra(it) && it.active !== false && !it.noAcc && !it.paidOn && it.payDate && it.payDate > (it.date || '') && accKeyOf(it) === 'cash');
 const mvName = it => it.payDate && it.payDate > (it.date || '') ? `${it.name} · spesa del ${dMon(it.date)}` : it.name;
 function pdtNext(d){ const t = d && /^\d{4}-\d{2}-\d{2}$/.test(d) ? d : todayStr(), M = addM(t.slice(0, 7), 1), last = new Date(+M.slice(0, 4), +M.slice(5, 7), 0).getDate(); return `${M}-${pad(Math.min(+t.slice(8), last))}`; }
 function pdtBox(it){
@@ -487,15 +489,15 @@ function accTogRefresh(){
   if(pr){ pr.hidden = !(one && sw.classList.contains('on')); if(pb) pb.hidden = pr.hidden || !pdtOn(); }
   { const T = $('#pdt-t'), L = $('#pdt-lbl'), I = $('#pdt-info');
     if(T) T.textContent = kc ? 'Pago più avanti' : 'Addebito più avanti';
-    if(L) L.textContent = kc ? 'Giorno in cui paghi (i contanti escono quel giorno)' : 'Giorno in cui la banca scala i soldi';
-    if(I) I.textContent = kc ? 'La spesa resta nel giorno in cui l\'hai fatta (statistiche, mese, Spiccio). Dai contanti la tolgo solo quel giorno, e fino ad allora la vedi in «In arrivo». Se poi non la paghi più (es. hai vinto), elimina la spesa.' : 'La spesa resta nel giorno in cui l\'hai fatta (statistiche, mese, Spiccio). Dal conto la tolgo solo quel giorno, e fino ad allora la vedi in «In arrivo».'; }
+    if(L) L.textContent = kc ? 'Giorno in cui pensi di pagarla' : 'Giorno in cui la banca scala i soldi';
+    if(I) I.textContent = kc ? 'La spesa resta nel giorno in cui l\'hai fatta (statistiche, mese, Spiccio). I contanti non escono da soli: la trovi in «In arrivo» e quando la paghi tocchi ✓, anche prima di quel giorno. Lì puoi cambiare quanto hai pagato, aggiungere quello che hai vinto o dire che non la paghi.' : 'La spesa resta nel giorno in cui l\'hai fatta (statistiche, mese, Spiccio). Dal conto la tolgo solo quel giorno, e fino ad allora la vedi in «In arrivo».'; }
   const late = pdtOn() && pin && pin.value && pin.value > (d0 || todayStr()), d = late ? pin.value : d0;
-  if(ps) ps.innerHTML = late ? `${kc ? 'I contanti escono' : 'La banca scala i soldi'} il <b>${dMon(pin.value)} ${pin.value.slice(0, 4)}</b>` : pdtOn() && pin && pin.value ? '⚠️ Scegli un giorno dopo la data della spesa' : kc ? 'Li paghi un altro giorno (es. un debito da saldare)' : 'La banca la scala un altro giorno (es. carta di credito)';
+  if(ps) ps.innerHTML = late ? `${kc ? 'Da pagare il' : 'La banca scala i soldi il'} <b>${dMon(pin.value)} ${pin.value.slice(0, 4)}</b>${kc ? ' · confermi tu con ✓' : ''}` : pdtOn() && pin && pin.value ? '⚠️ Scegli un giorno dopo la data della spesa' : kc ? 'Li paghi un altro giorno (es. un debito da saldare)' : 'La banca la scala un altro giorno (es. carta di credito)';
   if(!sw.classList.contains('on')){ sub.textContent = 'Resta nelle statistiche, ma i soldi del conto non cambiano'; return; }
   const ref = k === 'cash' ? S.cash : k === 'bank' ? S.balance : accById(k);
   if(!ref){ sub.textContent = 'Questa carta usa la banca, ma il saldo della banca non c\'è ancora'; return; }
   if(one && d && ref.date && d < ref.date){ sub.textContent = `La data è prima dell'ultimo saldo (${String(ref.date).split('-').reverse().join('/')}): è già compresa, non la tolgo`; return; }
-  sub.innerHTML = `Tolgo ${v ? '<b>' + eur(v) + '</b> ' : ''}${accFrom(k)}${late ? ' il ' + dMon(d) : ''}`;
+  sub.innerHTML = `Tolgo ${v ? '<b>' + eur(v) + '</b> ' : ''}${accFrom(k)}${late ? (kc ? ' quando tocchi ✓ in «In arrivo»' : ' il ' + dMon(d)) : ''}`;
 }
 ['input', 'change'].forEach(ev => document.addEventListener(ev, e => { if($('#acct-sw') && e.target && e.target.closest && e.target.closest('.modal')) accTogRefresh(); }));
 /* --- avvisi: conto a zero o in negativo, soldi spostati da un conto all'altro --- */
