@@ -485,7 +485,7 @@ function itemForm(id, preset){
       <div id="f-at-box" class="auto-time" ${it.manual ? 'hidden' : ''}><span class="grow"><b class="sm">🕑 A che ora</b><span class="xs mut" style="display:block;margin-top:2px">Se non lo cambi, alle 11:00</span></span><input id="f-at" type="time" value="${autoAt(it)}"></div>
     </div>
     <div id="w-una" style="${it.freq === 'una' ? '' : 'display:none'}">
-      <div class="inline"><div><label>Data</label><input id="f-date" type="date" value="${esc(it.date || (it.start + '-' + pad(it.day || 1)))}"></div><div><label>Ora</label><input id="f-time" type="time" value="${esc(it.time || '')}"></div></div>
+      <div class="inline"><div><label>Data</label><input id="f-date" type="date" value="${esc(it.date || (it.start + '-' + pad(it.day || 1)))}"></div><div><label>Ora</label><input id="f-time" type="time" value="${esc(it.time || (id ? '' : nowHM()))}"></div></div>
       <div class="xs mut" style="margin-top:4px">Ora vuota = "non specificato"</div>
       <label>Luogo (facoltativo)</label><input id="f-place" value="${esc(it.place || '')}" placeholder="Es. Via Tiburtina, Roma">
     </div>
@@ -646,6 +646,8 @@ function extrasBody(M){
 function quickForm(pre){
   pre = pre || {};
   attInit(null);
+  // spesa segnata a mano: l'ora è già quella di adesso (scontrini e Apple Pay portano la loro, o restano senza)
+  const qAuto = pre.time === undefined && !pre.scanned, qT = pre.time || (qAuto ? nowHM() : '');
   openModal(`
     <h3 style="font-size:20px">🛍️ Spesa veloce</h3>
     ${pre.scanned ? `<div class="scan-ok">🧾 Letto ${pre.scanned.source === 'fattura' ? 'dalla fattura' : pre.scanned.source === 'screenshot' ? 'dallo screenshot' : 'dallo scontrino'}: controlla e premi <b>Salva</b></div>${scanPhotoBtn()}`
@@ -653,9 +655,9 @@ function quickForm(pre){
     <label>Importo (€)</label><input id="q-amount" class="${pre.scanned && pre.amount ? 'flash' : ''}" inputmode="decimal" value="${esc(pre.amount || '')}" placeholder="Es. 100">
     <div class="inline">
       <div><label>Data</label><input id="q-date" class="${pre.scanned && pre.scanned.date ? 'flash' : ''}" type="date" value="${esc(pre.date || todayStr())}"></div>
-      <div><label>Ora</label><div class="row" style="gap:6px"><input id="q-time" class="${pre.time ? 'flash' : ''}" type="time" value="${esc(pre.time || '')}" style="min-width:0"><button type="button" class="btn sm" data-act="q-now" aria-label="Adesso" style="padding:10px 11px">🕒</button></div></div>
+      <div><label>Ora</label><div class="row" style="gap:6px"><input id="q-time" class="${pre.time ? 'flash' : ''}" type="time" value="${esc(qT)}" ${qAuto ? 'data-auto="1"' : ''} style="min-width:0"><button type="button" class="btn sm" data-act="q-now" aria-label="Adesso" style="padding:10px 11px">🕒</button></div></div>
     </div>
-    <div class="xs mut" style="margin-top:4px">Se non sai l'ora lascia vuoto: risulterà "non specificato".</div>
+    <div class="xs mut" style="margin-top:4px">${qAuto ? 'Ho messo l\'ora di adesso: se hai pagato a un\'altra ora cambiala. Se non la sai cancellala: risulterà "non specificato".' : 'Se non sai l\'ora lascia vuoto: risulterà "non specificato".'}</div>
     <label>Cosa hai comprato / dove</label><input id="q-name" class="${pre.scanned && pre.name ? 'flash' : ''}" value="${esc(pre.name || '')}" placeholder="Es. Bar Roma, gioco PS5, cena">
     <label>Luogo (facoltativo)</label><input id="q-place" class="${pre.place ? 'flash' : ''}" value="${esc(pre.place || '')}" placeholder="Es. Via Tiburtina, Roma">
     <label>Pagato con</label><select id="q-card" class="${pre.scanned && pre.cardId ? 'flash' : ''}">${cardOpts(qCardPick(pre))}</select>
@@ -669,6 +671,9 @@ function quickForm(pre){
     if(pre.cat && pre.cat !== 'altro') qa.style.opacity = 1;
     qc.addEventListener('change', () => { manual = true; qa.style.opacity = 0; });
     qn.addEventListener('input', () => { if(manual) return; const g = guessCat(qn.value); if((g || 'altro') !== qc.value){ qc.value = g || 'altro'; qc.classList.remove('flash'); void qc.offsetWidth; if(g) qc.classList.add('flash'); } qa.style.opacity = g ? 1 : 0; }); }
+  // l'ora messa da sola: se cambi giorno la tolgo (oggi la rimetto); se la cambi tu resta la tua
+  { const qt = $('#q-time'), qd = $('#q-date');
+    if(qt && qt.dataset.auto){ qt.addEventListener('input', () => { delete qt.dataset.auto; }); if(qd) qd.addEventListener('change', () => { if(qt.dataset.auto) qt.value = qd.value === todayStr() ? nowHM() : ''; }); } }
   window.__scanSrc = pre.scanned ? pre.scanned.source : '';
   splitQuickInit(pre);
   attBind();
