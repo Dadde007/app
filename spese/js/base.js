@@ -351,7 +351,7 @@ function itemRow(it, M, showMonthAmt){
         <span class="cardtag"><span class="dot" style="width:8px;height:8px;border-radius:3px;background:${cd.color}"></span>${esc(cd.name)}</span>
         ${it.fuel && num(it.fuel.liters) ? `<span class="xs mut">⛽ ${fmtL(num(it.fuel.liters))}${num(it.fuel.ppl) ? ' · ' + fmtPPL(num(it.fuel.ppl)) : ''}</span>` : ''}
         ${it.day && !notYet(it) && !it.fuel ? `<span class="xs mut">${ilN(it.day)}</span>` : ''}
-        ${isExtra(it) ? timeTag(it) + splitTag(it) : ''}${it.att && it.att.length ? `<span class="att-tag">📎 ${it.att.length}</span>` : ''}${it.noAcc && moneyTracked() ? '<span class="xs mut">🏦 non tolta dal conto</span>' : ''}${isExtra(it) && !it.noAcc && it.payDate && payD(it) !== it.date && moneyTracked() ? `<span class="xs mut">🗓️ ${accKeyOf(it) === 'cash' ? (payD(it) > todayStr() ? 'la paghi il' : 'pagata il') : (payD(it) > todayStr() ? 'la banca la scala il' : 'scalata il')} ${dMon(payD(it))}</span>` : ''}
+        ${isExtra(it) ? timeTag(it) + splitTag(it) : ''}${it.att && it.att.length ? `<span class="att-tag">📎 ${it.att.length}</span>` : ''}${it.noAcc && moneyTracked() ? '<span class="xs mut">🏦 non tolta dal conto</span>' : ''}${isExtra(it) && !it.noAcc && it.payDate && payD(it) !== it.date && moneyTracked() ? `<span class="xs mut">🗓️ ${accKeyOf(it) === 'cash' ? (waitPay(it) ? (payD(it) >= todayStr() ? 'da pagare il' : 'ancora da pagare, era il') : 'pagata il') : (payD(it) > todayStr() ? 'la banca la scala il' : 'scalata il')} ${dMon(payD(it))}</span>` : ''}
         ${startTag(it)}
         ${r && ymIdx(it.start) <= ymIdx(ym(new Date())) ? `<span class="xs mut">rata ${r.k}/${r.n}</span>` : ''}
         ${(() => { const k = it.ovr && Object.keys(it.ovr).filter(x => ymIdx(x) >= ymIdx(M) && chargeBase(it, x)).sort()[0]; if(!k) return ''; const mn = MESI[ymParse(k).m - 1].toLowerCase();   // un mese con un importo diverso (quello visto o il prossimo)
@@ -892,7 +892,7 @@ function cashInfo(){
   const k = S.cash; if(!k) return null;
   const from = k.date, to = todayStr(), mv = [];
   const inRange = (d, x) => (d > from && d <= to) || !!(x && d === from && from <= to && k.at && createdAt(x) > k.at);
-  for(const it of S.items){ if(!isExtra(it) || it.cardId !== '__cash' || it.noAcc || it.active === false) continue; const d = payD(it); if(inRange(d, it)) mv.push({ d, name: mvName(it), v: -num(it.amount), cash: 1 }); }
+  for(const it of S.items){ if(!isExtra(it) || it.cardId !== '__cash' || it.noAcc || it.active === false || waitPay(it)) continue; const d = payD(it); if(inRange(d, it.paidAt ? { id: it.paidAt.toString(36) + '_p' } : it)) mv.push({ d, name: mvName(it), v: -num(it.amount), cash: 1 }); }   // «Pago più avanti»: escono solo quando tocchi ✓
   for(let M = addM(from.slice(0,7), -1); ymIdx(M) <= ymIdx(to.slice(0,7)); M = addM(M, 1)){   // anche il mese prima: una spesa pagata in ritardo scende il giorno della spunta
     for(const it of S.items){ if(isExtra(it) || accKeyOf(it) !== 'cash') continue; const c = chargeIn(it, M); if(!c) continue; const d = fixDay(it, M), bd = fixHits(it, d) && fixBookD(it, d, from, to, k.at, inRange); if(bd) mv.push({ d: bd, name: it.name, v: -c, cash: 1 }); }
   }
