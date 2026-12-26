@@ -1,5 +1,5 @@
 /* ---------- "l'ho già pagato": la spunta sui pagamenti di oggi ---------- */
-let DUE_UNDO = null, DUE_SKIP = null;
+let DUE_UNDO = null, DUE_SKIP = null, WAIT_UNDO = null;
 const dueKey = (it, d) => it.id + '|' + dStr(d);
 const dueDone = (it, d) => !!(S.duePaid && S.duePaid[dueKey(it, d)]);
 /* ---------- ⚡ movimenti automatici: scattano il giorno stabilito alle 11, poi quando apri l'app ti chiedo se sono giusti ---------- */
@@ -196,7 +196,7 @@ const INFO = {
   spendi: M => ({ t: '💸 Quanto spendi nel mese', x: `È il totale delle spese ${aMe(mLabel(M).toLowerCase())}: spese fisse (abbonamenti, bollette, rate…) più le spese extra che hai segnato. Nel mese di oggi, sotto, lo dividi in tre: ✅ <b>già speso</b> (dall'1 a oggi), 🕑 <b>da pagare oggi</b> e ⏳ <b>ancora da pagare</b> fino a fine mese. Tocca una riga per vedere la lista. La freccia ti dice quanto in più o in meno rispetto al mese prima; «🔍 Perché così tanto?» ti mostra cosa pesa di più e cosa hai già pagato.` }),
   escono: M => ({ t: '📤 Escono', x: `Tutte le spese ${aMe(mLabel(M).toLowerCase())}: <b>fisse</b> ${eur(fixedIn(M))} (abbonamenti, bollette, rate) ed <b>extra</b> ${eur(extraIn(M))} (quelle che segni tu). Conto anche quelle dei prossimi giorni del mese, non solo quelle già pagate.` }),
   resto: M => ({ t: '🧮 Ti restano questo mese', x: `È <b>Entrano − Escono</b> del mese: ${eur(incomeIn(M))} − ${eur(fixedIn(M) + extraIn(M))}.<br>Non sono i soldi che hai sul conto adesso (quelli li vedi nella scheda Conto): è quanto ti avanza a fine mese, se tutto va come previsto.` }),
-  up7: () => { const n = upDays(), U = upcomingCharges(n), tot = U.reduce((s, u) => s + u.v, 0); return { t: `🔔 In arrivo ${upTxt()}`, x: `Il numero in alto (<b>${eur(tot)}</b>) è quanto <b>devi pagare</b> ${upTxt()}: abbonamenti, bollette, rate e le altre spese fisse. Se è 0,00 € vuol dire che in questi giorni non ti scende niente dal conto.<br>Un pagamento con la scritta rossa <b style="color:var(--red)">«Dovevi pagarla…»</b> non risulta ancora pagato (alla domanda «È giusto?» hai detto «No», oppure è una spesa con la spunta che non hai spuntato): resta qui ed è dentro il totale finché non lo paghi. Toccalo per dire «L\'ho pagata» o «Non la pago, toglila».<br>Sotto ogni pagamento vedi con quale carta lo paghi (o 💵 contanti). Se c\'è «❔ carta non scelta», tocca il pagamento e scegli la carta in «Carta».<br>Lo stipendio e le altre entrate non sono in quel numero: li vedi nella lista in verde, con il +, e sotto il totale c\'è quanto ti entra in quei giorni.<br>Vuoi vedere più giorni? Tocca «${upChip()} ⌄» sotto il titolo e scegli i prossimi 7 giorni, i prossimi 14 oppure fino a fine mese (da oggi all\'ultimo giorno del mese).`, list: U.map(u => [`${cat(u.it.cat)[1]} ${esc(u.it.name)} <span class="xs ${u.over ? '" style="color:var(--red)' : 'mut'}">${u.over ? 'dovevi pagarla ' + lateWhen(u.i, u.d) : u.i === 0 ? 'oggi' : WD[u.d.getDay()] + ' ' + u.d.getDate()}</span><div class="xs mut" style="margin-top:2px">${payTag(u.it)}</div>`, eur(u.v)]), empty: `${Cap(upTxt())} non hai niente da pagare.` }; },
+  up7: () => { const n = upDays(), U = upcomingCharges(n, true), tot = U.reduce((s, u) => s + u.v, 0); return { t: `🔔 In arrivo ${upTxt()}`, x: `Il numero in alto (<b>${eur(tot)}</b>) è quanto <b>devi pagare</b> ${upTxt()}: abbonamenti, bollette, rate e le altre spese fisse. Se è 0,00 € vuol dire che in questi giorni non ti scende niente dal conto.<br>Un pagamento con la scritta rossa <b style="color:var(--red)">«Dovevi pagarla…»</b> non risulta ancora pagato (alla domanda «È giusto?» hai detto «No», oppure è una spesa con la spunta che non hai spuntato): resta qui ed è dentro il totale finché non lo paghi. Toccalo per dire «L\'ho pagata» o «Non la pago, toglila».<br>Le spese in <b>💵 contanti</b> con «Pago più avanti» restano qui (anche se il giorno è lontano) finché non tocchi ✓: lì scrivi quanto hai pagato davvero e, se hai vinto qualcosa, quanto ti è tornato.<br>Sotto ogni pagamento vedi con quale carta lo paghi (o 💵 contanti). Se c\'è «❔ carta non scelta», tocca il pagamento e scegli la carta in «Carta».<br>Lo stipendio e le altre entrate non sono in quel numero: li vedi nella lista in verde, con il +, e sotto il totale c\'è quanto ti entra in quei giorni.<br>Vuoi vedere più giorni? Tocca «${upChip()} ⌄» sotto il titolo e scegli i prossimi 7 giorni, i prossimi 14 oppure fino a fine mese (da oggi all\'ultimo giorno del mese).`, list: U.map(u => [`${cat(u.it.cat)[1]} ${esc(u.it.name)} <span class="xs ${u.over ? '" style="color:var(--red)' : 'mut'}">${u.over ? 'dovevi pagarla ' + lateWhen(u.i, u.d) : u.wait ? (u.i < 0 ? 'in contanti, dovevi pagarla ' + lateWhen(u.i, u.d) : 'in contanti, ' + (u.i === 0 ? 'oggi' : dMon(dStr(u.d)))) : u.i === 0 ? 'oggi' : WD[u.d.getDay()] + ' ' + u.d.getDate()}</span><div class="xs mut" style="margin-top:2px">${payTag(u.it)}</div>`, eur(u.v)]), empty: `${Cap(upTxt())} non hai niente da pagare.` }; },
   tutti: () => ({ t: '💰 Tutti i tuoi soldi oggi', x: 'È la somma di banca, altri conti e contanti. È una <b>stima</b>: parto dal saldo che hai scritto tu e ci aggiungo o tolgo tutto quello che è successo dopo (spese, stipendio, entrate, trasferimenti, prelievi e depositi). Ogni tanto guarda l\'app della banca e tocca «🔄 Aggiorna» per rimetterlo preciso.' }),
   metti: () => ({ t: '💰 Ogni mese metti da parte', x: 'È quanto dovresti mettere da parte questo mese, sommando tutti i tuoi obiettivi, per arrivare in tempo alla scadenza che hai scelto. Se un mese metti meno, all\'inizio del mese dopo ti chiedo se vuoi recuperare un po\' alla volta o allungare la scadenza.' }),
   liberi: () => ({ t: '🧮 Soldi liberi al mese', x: 'Entrate medie − spese fisse medie − risparmio per gli obiettivi. È quanto ti avanza in un mese normale per le spese extra: uscite, giochi, vestiti…' }),
@@ -479,6 +479,44 @@ function dueAction(act, D, t){
     typeof sfx === 'function' && sfx('undo');
     if(DUE_UNDO && S.duePaid){ delete S.duePaid[DUE_UNDO]; if(S.duePaidLate) delete S.duePaidLate[DUE_UNDO]; DUE_UNDO = null; save(); render(); }
     document.querySelectorAll('.toast').forEach(x => x.remove()); toast('↩️ Rimesso tra quelli da pagare', 1600);
+    return true;
+  }
+  // «Pago più avanti» in contanti: la paghi quando vuoi (con l'importo giusto e quello che hai vinto), non la paghi più, o modifichi la spesa
+  if(act === 'wait-menu'){
+    const it = S.items.find(x => x.id === D.id); if(!it) return true;
+    const T = todayStr(), pd = it.payDate || T;
+    openModal(`<div style="text-align:center"><div class="cf-ico" style="background:rgba(255,217,61,.14)">💵</div><h3 style="font-size:20px;margin-top:12px">${esc(it.name)} · ${eur(num(it.amount))}</h3>
+      <div class="sm mut" style="margin-top:6px;line-height:1.45">Spesa del ${dMon(it.date)}, da pagare in contanti ${pd < T ? `(dovevi pagarla il <b style="color:var(--red)">${dMon(pd)}</b>)` : pd === T ? '<b>oggi</b>' : `il <b>${dMon(pd)}</b>`}. Dai contanti la tolgo solo quando tocchi «Pagata».</div></div>
+      <label>Quanto hai pagato?</label><input id="wp-amt" inputmode="decimal" value="${num(it.amount).toFixed(2).replace('.', ',')}">
+      <label>Hai vinto o ti hanno ridato dei soldi? <span class="xs mut">(se no, lascia vuoto)</span></label><input id="wp-win" inputmode="decimal" placeholder="Es. 1,20">
+      <div class="xs mut" style="margin-top:5px;line-height:1.4">Li aggiungo ai contanti, tra i soldi ricevuti.</div>
+      <button class="btn pri full" style="margin-top:16px" data-act="wait-ok" data-id="${it.id}">✓ Pagata, togli i contanti adesso</button>
+      <button class="btn full danger" style="margin-top:10px" data-act="wait-del" data-id="${it.id}">Non la pago, eliminala</button>
+      <div class="xs mut" style="text-align:center;margin-top:5px">I contanti restano come sono e la spesa sparisce</div>
+      <button class="btn full ghost" style="margin-top:10px" data-edit="${it.id}">✏️ Modifica la spesa</button>`);
+    return true;
+  }
+  if(act === 'wait-ok'){
+    const it = S.items.find(x => x.id === D.id); if(!it) return true;
+    const a = num(($('#wp-amt') || {}).value), w = num(($('#wp-win') || {}).value);
+    if(!(a > 0)){ toast('✏️ Scrivi quanto hai pagato. Se non l\'hai pagata tocca «Non la pago, eliminala»', 3000); return true; }
+    if(w < 0){ toast('✏️ I soldi vinti non possono essere sotto zero', 2500); return true; }
+    WAIT_UNDO = { id: it.id, amount: it.amount, x: null };
+    it.amount = Math.round(a * 100) / 100; it.paidOn = todayStr(); it.paidAt = Date.now();
+    if(w > 0){ const x = { id: uid(), date: todayStr(), amount: Math.round(w * 100) / 100, note: `${it.name} · soldi vinti o ridati`, to: 'cash' }; (S.extraIncome = S.extraIncome || []).push(x); WAIT_UNDO.x = x.id; }
+    save(); closeModal(); typeof sfx === 'function' && sfx('tick'); ANIM = ''; render();
+    toast(`✅ «${esc(it.name)}» pagata: −${eur(it.amount)} dai contanti${w > 0 ? `, +${eur(w)} aggiunti` : ''} <button class="undo" data-act="wait-undo">Annulla</button>`, 6000);
+    return true;
+  }
+  if(act === 'wait-undo'){
+    const U = WAIT_UNDO, it = U && S.items.find(x => x.id === U.id);
+    if(it){ it.amount = U.amount; delete it.paidOn; delete it.paidAt; if(U.x) S.extraIncome = (S.extraIncome || []).filter(x => x.id !== U.x); WAIT_UNDO = null; save(); typeof sfx === 'function' && sfx('undo'); ANIM = ''; render(); }
+    document.querySelectorAll('.toast').forEach(x => x.remove()); toast('↩️ Rimessa tra quelle da pagare', 1600);
+    return true;
+  }
+  if(act === 'wait-del'){
+    const it = S.items.find(x => x.id === D.id); if(!it) return true;
+    askConfirm({ t: `Eliminare «${esc(it.name)}»?`, s: 'Non l\'hai pagata: la tolgo da Spese e da «In arrivo». I contanti restano come sono.', yes: () => { S.items = S.items.filter(x => x.id !== it.id); save(); closeModal(); ANIM = ''; render(); toast(`🗑️ «${esc(it.name)}» eliminata`, 2200); } });
     return true;
   }
   return false;
