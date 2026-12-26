@@ -52,7 +52,7 @@ function nextPayDate(){
   let d = mk(t.getFullYear(), t.getMonth()); if(d < t || salHits(dStr(d))) d = mk(t.getFullYear(), t.getMonth() + 1);   // già arrivato (anche in anticipo): il prossimo è il mese dopo
   return d;
 }
-function upcomingCharges(n){
+function upcomingCharges(n, show){   // show: per «In arrivo» (le spese in contanti da pagare ci sono sempre, anche se il giorno è lontano)
   const t = new Date(); t.setHours(0,0,0,0); const out = [];
   // spese "con la spunta" dei giorni scorsi non ancora spuntate: restano da pagare
   const from = S.autoFrom || todayStr(), yd = dStr(new Date(t.getTime() - DAY));
@@ -71,10 +71,12 @@ function upcomingCharges(n){
   }
   // spese con «Addebito più avanti»: la banca le scala in un giorno futuro (quel giorno escono dal conto)
   const T = todayStr(), end = dStr(new Date(t.getFullYear(), t.getMonth(), t.getDate() + n));
+  // in contanti («Pago più avanti») restano finché non tocchi ✓, anche dopo il giorno scelto
   for(const it of S.items){
     if(!isExtra(it) || !it.payDate || it.active === false || !accKeyOf(it)) continue;
-    const pd = payD(it); if(pd <= T || pd > end) continue;
-    const d = new Date(pd + 'T00:00:00'); out.push({ it, d, i: Math.round((d - t) / DAY), v: num(it.amount), late: true });
+    const pd = payD(it), w = waitPay(it);
+    if(w ? pd > end && !show : pd <= T || pd > end) continue;
+    const d = new Date(pd + 'T00:00:00'); out.push({ it, d, i: Math.round((d - t) / DAY), v: num(it.amount), late: true, wait: w });
   }
   out.sort((a, b) => a.d - b.d || (b.over ? 1 : 0) - (a.over ? 1 : 0));   // nello stesso giorno prima quelle che dovevi già pagare
   return out;
@@ -95,13 +97,13 @@ function budgetInfo(){
   let base, days, untilTxt, how, up = 0, zeroTxt;   // zeroTxt: cosa succede se spendi tutta la quota ogni giorno
   if(useConto){
     days = Math.max(1, Math.round((pay - t) / DAY));
-    up = upcomingCharges(days - 1).filter(u => u.i >= 1 || !fixHits(u.it, dStr(u.d))).reduce((s,u) => s + u.v, 0);  // metto da parte anche quelle di oggi non ancora scalate
+    up = upcomingCharges(days - 1).filter(u => u.wait || u.i >= 1 || !fixHits(u.it, dStr(u.d))).reduce((s,u) => s + u.v, 0);  // metto da parte anche quelle di oggi non ancora scalate
     base = est - up; how = 'conto'; untilTxt = `fino al${incType() === 'pag' ? 'la paghetta' : 'lo stipendio'} ${delD(pay)}`;
     zeroTxt = `il giorno dell${incType() === 'pag' ? 'a paghetta' : 'o stipendio'} (${dLabel(pay)}) arrivi a 0 € sul conto, senza andare in negativo`;
   } else if(useSoldi){
     // niente stipendio: i soldi che hai, tolte le fisse dei prossimi 30 giorni, divisi per 30 giorni
     days = 30;
-    up = upcomingCharges(29).filter(u => u.i >= 1 || !fixHits(u.it, dStr(u.d))).reduce((s,u) => s + u.v, 0);
+    up = upcomingCharges(29).filter(u => u.wait || u.i >= 1 || !fixHits(u.it, dStr(u.d))).reduce((s,u) => s + u.v, 0);
     base = est - up; how = 'soldi'; untilTxt = 'per farli durare un mese'; zeroTxt = 'tra 30 giorni arrivi a 0 €, senza andare in negativo';
   } else {
     const last = new Date(t.getFullYear(), t.getMonth() + 1, 0);
@@ -159,15 +161,15 @@ const upChip = () => UI.upDays === 'm' ? `Fino al ${upDM()}` : `Prossimi ${upDay
 const upTxt = () => UI.upDays === 'm' ? `da oggi al ${upDM()}` : `nei prossimi ${upDays()} giorni`;
 const UP_CHEV = '<svg class="up-car" width="11" height="11" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.6l3 3 3-3" stroke="currentColor" stroke-width="1.7" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 function upcomingCard(){
-  const n = upDays(), cur = UI.upDays === 'm' ? 'm' : n, lim = cur === 7 ? 4 : 8, U = upcomingCharges(n), I = upcomingIn(n), SP = salUpcoming(n), SU = salUndoList();
+  const n = upDays(), cur = UI.upDays === 'm' ? 'm' : n, lim = cur === 7 ? 4 : 8, U = upcomingCharges(n, true), I = upcomingIn(n), SP = salUpcoming(n), SU = salUndoList();
   const head = `<div class="row between" style="align-items:flex-start;gap:10px"><div class="up-tl"><b class="up-t"><span class="bell acc-e">🔔</span>In arrivo</b><button class="up-dd" data-act="up-dd" aria-expanded="false">${upChip()}${UP_CHEV}</button></div>`;
   const menu = `<div class="up-menu" hidden style="margin:12px 0 2px"><div class="xs mut" style="margin-bottom:6px">Cosa vuoi vedere?</div><div class="seg up-seg">${[[7, 'Prossimi 7 giorni'], [14, 'Prossimi 14 giorni'], ['m', `Fino a fine ${MESI[upEnd().getMonth()].toLowerCase()}`]].map(([d, l]) => `<button class="${d === cur ? 'on' : ''}" data-act="up-days" data-id="${d}">${l}</button>`).join('')}</div></div>`;
   if(!U.length && !I.length && !SP && !SU.length) return S.items.some(it => !isExtra(it) && it.active !== false) || (S.recur || []).length || S.payDay ? `<div class="card" id="t-up">${head}</div>${menu}<div class="sm mut" style="margin-top:8px">${Cap(upTxt())} non devi pagare niente e non ti arriva niente.</div></div>` : '';
   clearTimeout(window.SU_T); if(SU.length) window.SU_T = setTimeout(() => { if(!document.querySelector('#modal')){ ANIM = ''; render(); } }, Math.min(...SU.map(x => x.until)) - Date.now() + 1000);   // finiti i 20 minuti la riga sparisce
   const tot = U.reduce((s,u) => s + u.v, 0), inTot = I.filter(u => u.r.type === 'in').reduce((s, u) => s + u.v, 0) + (SP ? SP.v : 0);
   return `<div class="card" id="t-up">${head}<div class="row" style="gap:7px;flex:none;align-items:flex-start"><div style="text-align:right"><b>${eur(tot)}</b><div class="xs mut">da pagare</div>${inTot ? `<div class="xs" style="color:var(--a1);font-weight:600;white-space:nowrap">+${eur(inTot)} in entrata</div>` : ''}</div><span style="margin-top:2px">${ib('up7')}</span></div></div>${menu}
-    ${U.slice(0, lim).map(u => `<div class="item uprow" style="padding:9px 0"><button class="upmain" ${u.over ? `data-act="due-menu" data-id="${u.it.id}" data-d="${dStr(u.d)}"` : `data-edit="${u.it.id}"`}><div class="ico" style="width:36px;height:36px;font-size:18px;border-radius:11px">${cat(u.it.cat)[1]}</div><div class="grow"><b class="sm">${esc(u.it.name)}</b><div class="xs mut" style="margin-top:2px">${u.over ? `${lateTxt(u.i, u.d)}<div style="margin-top:3px">pagata? tocca ✓ · se no toccala</div>` : whenTxt(u.i, u.d)}${u.over ? '' : u.late ? ` · 🗓️ spesa del ${dMon(u.it.date)}, ${accKeyOf(u.it) === 'cash' ? 'la paghi quel giorno in contanti' : 'la banca la scala quel giorno'}` : u.it.manual ? (u.i <= 0 ? ' · pagato? tocca ✓' : ' · con la spunta') : u.i === 0 ? ` · ⚡ alle ore ${autoAt(u.it)} la tolgo dal conto da sola` : ` · ⚡ automatica (scende alle ore ${autoAt(u.it)})`}<div class="uppay" style="margin-top:3px">${payTag(u.it)}</div></div></div><div class="price sm">${eur(u.v)}</div></button>${u.i <= 0 ? `<button class="tick duetick" data-act="due-paid" data-id="${u.it.id}" data-d="${dStr(u.d)}" aria-label="L'ho già pagato"></button>` : ''}</div>`).join('')}
-    ${U.length > lim ? `<button class="xs mut" data-act="info" data-k="up7" style="margin-top:4px;text-decoration:underline">+ altre ${U.length - lim}: vedi tutte</button>` : ''}
+    ${(c => U.filter(u => u.wait || c++ < lim))(0).map(u => `<div class="item uprow" style="padding:9px 0"><button class="upmain" ${u.over ? `data-act="due-menu" data-id="${u.it.id}" data-d="${dStr(u.d)}"` : u.wait ? `data-act="wait-menu" data-id="${u.it.id}"` : `data-edit="${u.it.id}"`}><div class="ico" style="width:36px;height:36px;font-size:18px;border-radius:11px">${cat(u.it.cat)[1]}</div><div class="grow"><b class="sm">${esc(u.it.name)}</b><div class="xs mut" style="margin-top:2px">${u.over ? `${lateTxt(u.i, u.d)}<div style="margin-top:3px">pagata? tocca ✓ · se no toccala</div>` : u.wait ? `${whenTxt(u.i, u.d)} · 💵 spesa del ${dMon(u.it.date)}, in contanti<div style="margin-top:3px">pagata? tocca ✓ · se non la paghi toccala</div>` : whenTxt(u.i, u.d)}${u.over || u.wait ? '' : u.late ? ` · 🗓️ spesa del ${dMon(u.it.date)}, ${accKeyOf(u.it) === 'cash' ? 'la paghi quel giorno in contanti' : 'la banca la scala quel giorno'}` : u.it.manual ? (u.i <= 0 ? ' · pagato? tocca ✓' : ' · con la spunta') : u.i === 0 ? ` · ⚡ alle ore ${autoAt(u.it)} la tolgo dal conto da sola` : ` · ⚡ automatica (scende alle ore ${autoAt(u.it)})`}<div class="uppay" style="margin-top:3px">${payTag(u.it)}</div></div></div><div class="price sm">${eur(u.v)}</div></button>${u.wait ? `<button class="tick duetick" data-act="wait-menu" data-id="${u.it.id}" aria-label="L'ho pagata"></button>` : u.i <= 0 ? `<button class="tick duetick" data-act="due-paid" data-id="${u.it.id}" data-d="${dStr(u.d)}" aria-label="L'ho già pagato"></button>` : ''}</div>`).join('')}
+    ${(k => k > 0 ? `<button class="xs mut" data-act="info" data-k="up7" style="margin-top:4px;text-decoration:underline">+ altre ${k}: vedi tutte</button>` : '')(U.filter(u => !u.wait).length - lim)}
     ${I.slice(0, lim).map(u => `<div class="item uprow" style="padding:9px 0"><button class="upmain" data-act="${u.r.type === 'in' ? 'ri-edit' : 'mv-edit'}" data-id="${u.r.id}"><div class="ico" style="width:36px;height:36px;font-size:18px;border-radius:11px">${u.r.type === 'in' ? '📥' : '🔁'}</div><div class="grow"><b class="sm">${esc(u.r.type === 'in' ? u.r.name : recurName(u.r).slice(2))}</b><div class="xs mut" style="margin-top:2px">${u.i < 0 ? `<span class="pill off">dal ${u.d.getDate()}</span>` : whenTxt(u.i, u.d)}${u.r.manual ? (u.i <= 0 ? ` · ${u.r.type === 'in' ? 'arrivati' : 'fatto'}? tocca ✓` : ' · con la spunta') : u.i === 0 ? ` · ⚡ alle ore 11:00 ${u.r.type === 'in' ? 'li aggiungo al conto' : 'li sposto'} da solo` : ` · ⚡ automatico (alle ore 11:00)`}</div></div><div class="price sm" style="color:${u.r.type === 'in' ? 'var(--a1)' : 'var(--txt)'}">${u.r.type === 'in' ? '+' : ''}${eur(u.v)}</div></button>${u.i <= 0 ? `<button class="tick duetick" data-act="due-paid" data-id="${u.r.id}" data-d="${dStr(u.d)}" aria-label="Fatto"></button>` : ''}</div>`).join('')}
     ${SP ? `<div class="item uprow" style="padding:9px 0"><button class="upmain" data-act="sal-set"><div class="ico" style="width:36px;height:36px;font-size:18px;border-radius:11px">💶</div><div class="grow"><b class="sm">${payName()}</b><div class="xs mut" style="margin-top:2px">${S.payA ? `${SP.iw <= 0 ? `<span class="pill soon">${SP.i < 0 ? 'in ritardo' : 'in arrivo'}</span> ` : ''}${salRangeTxt(SP.M)} · ${SP.iw <= 0 ? 'arrivato? tocca ✓' : 'quando arriva tocca ✓'}` : `${SP.i < 0 ? `<span class="pill off">dal ${SP.d.getDate()}</span>` : whenTxt(SP.i, SP.d)} · ${SP.man ? (SP.i <= 0 ? 'arrivato? tocca ✓' : 'quando arriva tocca ✓') : `⚡ ${SP.i === 0 ? 'alle ore 11:00 lo aggiungo al conto da solo' : 'arriva da solo alle ore 11:00 (arrivato prima? tocca ✓)'}`}`}</div></div><div class="price sm" style="color:var(--a1)">+${eur(SP.v)}</div></button><button class="tick duetick" data-act="sal-tick" data-k="${SP.k}" aria-label="È arrivato"></button></div>` : ''}
     ${SU.map(x => `<div class="item uprow" style="padding:9px 0"><div class="ico" style="width:36px;height:36px;font-size:18px;border-radius:11px">💶</div><div class="grow"><b class="sm">${payName()} segnato come arrivato ✓</b><div class="xs mut" style="margin-top:2px">Ti sei sbagliato? Puoi annullare fino alle ${hhmm(x.until)}</div></div><button class="btn sm" data-act="sal-untick" data-k="${esc(x.k)}">↩️ Annulla</button></div>`).join('')}</div>`;
