@@ -716,9 +716,26 @@ function festEnd(){
   whenUnlocked(() => toast(`🎄 Le feste sono finite: ho rimesso lo stile «${st[2]}». Gli stili delle feste tornano l'8 dicembre.`, 4500), 900);
   return true;
 }
+// l'8 dicembre metto da solo lo stile «Natale», il 27 dicembre «Anno nuovo» (una volta sola: se poi lo cambi, resta quello che scegli tu)
+function festAuto(){
+  if(!festSeason()) return false;
+  const t = new Date(), ph = t.getMonth() === 11 && t.getDate() < 27 ? 'xmas' : 'newyr', k = (t.getMonth() === 11 ? t.getFullYear() : t.getFullYear() - 1) + '-' + ph;
+  UI.festAuto = UI.festAuto || {};
+  if(UI.festAuto[k]) return false;
+  for(const x of Object.keys(UI.festAuto)) if(parseInt(x) < parseInt(k)) delete UI.festAuto[x];   // tengo solo le feste di quest'anno
+  UI.festAuto[k] = 1;
+  if(curStyle() === ph){ saveUI(); return false; }
+  if(!festStyle()) UI.styleBefore = curStyle();   // lo stile di prima torna il 7 gennaio
+  UI.style = ph; saveUI(); applyStyle();
+  whenUnlocked(() => { toast(ph === 'xmas' ? '🎄 Sono iniziate le feste: ho messo lo stile «Natale». Se non ti piace lo cambi in ⚙️ → «🎨 Aspetto».' : '🎆 Natale è passato: ho messo lo stile «Anno nuovo». Se preferisci un altro stile lo cambi in ⚙️ → «🎨 Aspetto».', 5000); festHello(ph); }, 900);
+  return true;
+}
 festEnd();
+festAuto();
 festDeco();
-document.addEventListener('visibilitychange', () => { if(document.hidden){ festStop(); return; } if(festEnd()){ if(typeof render === 'function') render(); } else festDeco(); });
+const festCheck = () => { if(festEnd() || festAuto()){ festDeco(); if(typeof render === 'function'){ ANIM = ''; render(); } return true; } return false; };
+document.addEventListener('visibilitychange', () => { if(document.hidden){ festStop(); return; } if(!festCheck()) festDeco(); });
+setInterval(() => { if(document.visibilityState === 'visible' && !$('#modal')) festCheck(); }, 30000);   // con l'app aperta a mezzanotte: cambia lo stesso
 // 🎅 il giorno di Natale, con lo stile «Natale», Spiccio ti fa gli auguri (una volta)
 (function(){
   const t = new Date(); if(festStyle() !== 'xmas' || t.getMonth() !== 11 || t.getDate() !== 25 || UI.xmasSeen === t.getFullYear()) return;
