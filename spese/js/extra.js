@@ -1173,7 +1173,7 @@ function settingsBody(){
     look: () => `
   <div class="set-sec" id="set-style"><div class="set-t">🎨 Stile dell'app</div><div class="xs mut" style="margin-bottom:8px;line-height:1.4">Cambia scritte, emoji, colori e animazioni di tutta l'app. Puoi cambiarlo quando vuoi.</div>
     <div class="stgrid">${STYLES.map(stOpt).join('')}</div>
-    ${festSeason() ? `<div class="set-t" style="margin-top:16px">✨ Stili delle feste</div><div class="xs mut" style="margin-bottom:8px;line-height:1.4">Li puoi scegliere solo <b>dall'8 dicembre al 6 gennaio</b>. Il 7 gennaio torna da solo lo stile «${(STYLES.find(s => s[0] === (festStyle() ? curStyleBefore() : curStyle())) || STYLES[0])[2]}».</div>
+    ${festSeason() ? `<div class="set-t" style="margin-top:16px">✨ Stili delle feste</div><div class="xs mut" style="margin-bottom:8px;line-height:1.4">Ci sono solo <b>dall'8 dicembre al 6 gennaio</b>. L'8 dicembre metto da solo «Natale» e il 27 dicembre «Anno nuovo», ma puoi sempre cambiarlo. Il 7 gennaio torna da solo lo stile «${(STYLES.find(s => s[0] === (festStyle() ? curStyleBefore() : curStyle())) || STYLES[0])[2]}».</div>
     <div class="stgrid fest">${FEST_STYLES.map(stOpt).join('')}</div>` : ''}</div>
   <div class="set-sec"><div class="set-row" style="border:0;padding:2px 0"><span class="set-e">🔠</span><span class="grow"><b>Testo più grande</b><div class="xs mut">Scritte e pulsanti più grandi, più facili da leggere</div></span>${swBtn(UI.big, 'big', '1')}</div></div>`,
     fx: () => `
