@@ -1210,7 +1210,9 @@ function settingsBody(){
     <button class="btn ghost sm full" style="margin-top:6px" data-act="imp-open" data-help="1">❓ Come funziona e chi lo può usare</button></div>`,
     backup: () => `
   <div class="set-sec"><div class="set-t">💾 Backup</div><div class="xs mut" style="margin-bottom:8px;line-height:1.4">Salva in un file tutti i conti, le impostazioni e le foto delle spese (es. su File o iCloud). Serve se cambi telefono o reinstalli l'app: i dati restano solo su questo telefono.</div>
-    <div class="row" style="gap:8px"><button class="btn sm grow" data-act="export">⬇️ Salva backup</button><button class="btn sm grow" data-act="set-import">⬆️ Ripristina</button></div></div>`,
+    <div class="row" style="gap:8px"><button class="btn sm grow" data-act="export">⬇️ Salva backup</button><button class="btn sm grow" data-act="set-import">⬆️ Ripristina</button></div></div>
+  <div class="set-sec"><div class="set-t">🚚 Trasferisci nella nuova RESTO</div><div class="xs mut" style="margin-bottom:8px;line-height:1.4">Crea un file da caricare nella nuova app RESTO, quella definitiva: saldi, spese, entrate, giroconti, spese fisse e rate. Il backup qui sopra resta com'è.</div>
+    <button class="btn sm full" data-act="tr-open">🚚 Crea il file per la nuova app</button></div>`,
     help: () => `
   <div class="set-sec"><div class="set-t">❓ Come funziona</div><div class="sm" style="line-height:1.55">
     • <b>＋</b> in basso a destra: segni una spesa, scansioni uno scontrino, aggiungi abbonamenti e bollette.<br>
