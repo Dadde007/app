@@ -86,13 +86,12 @@ function budgetInfo(){
   const today = todayStr(), cur = ym(t);
   const C = contoInfo(), K = cashInfo(), AI = accInfos(), MN = C || K || AI.length, est = (C ? C.est : 0) + (K ? K.est : 0) + AI.reduce((s, x) => s + x.est, 0), pay = nextPayDate(), ns = noSal(), useConto = !!(MN && pay && !ns), useSoldi = !!(MN && ns);
   // le spese piccole di oggi contano sulla quota di oggi; gli acquisti grossi si spalmano su tutti i giorni.
-  // Se il saldo è stato scritto oggi, le spese di oggi sono già dentro al saldo.
-  const fromC = useConto || useSoldi, refOf = it => { const k = accKeyOf(it); if(k === 'cash' && K) return K.k; const a = accById(k); return a ? a : C ? C.b : null; };
-  const inToday = it => { if(!fromC) return true; const r = refOf(it); if(!r || r.date < today) return true; return !!(r.date === today && r.at && createdAt(it) > r.at); };
+  // Contano tutte, anche se oggi hai aggiornato il saldo dopo averle fatte: qui sotto la quota di oggi riaggiunge le spese di oggi ai soldi che hai adesso.
+  const fromC = useConto || useSoldi;
   const late = it => fromC && it.payDate && payD(it) > today;   // «Addebito più avanti»: la banca la scala in un giorno futuro
   const todays = S.items.filter(it => isExtra(it) && it.active !== false && it.date === today && myAmt(it) < BIG && !(it.noAcc && fromC));
   // anche i soldi ridati oggi a qualcuno contano come spesa di oggi (finché non li ridai restano messi da parte, vedi debt più sotto)
-  let spentToday = todays.filter(it => !late(it) && inToday(it)).reduce((s,it) => s + myAmt(it), 0);
+  let spentToday = todays.filter(it => !late(it)).reduce((s,it) => s + myAmt(it), 0);
   if(ns && !MN) return { base: 0, days: 30, untilTxt: '', how: 'vuoto', up: 0, spentToday, perDay: 0, left: 0 };
   let base, days, untilTxt, how, up = 0, zeroTxt;   // zeroTxt: cosa succede se spendi tutta la quota ogni giorno
   if(useConto){
