@@ -1132,7 +1132,7 @@ function welcomeForm(){
 /* ---------- impostazioni ---------- */
 let SET = { edit: null };
 const NAV_ALL = { home: ['📊','Riepilogo'], list: ['🧾','Spese'], goal: ['🎯','Obiettivi'], conto: ['🏦','Conto'], cards: ['💳','Carte'] };
-const HOME_SECS = [['extra','🛍️ Spese extra del mese'],['carta','💳 Per carta'],['addebiti','📅 Addebiti del mese'],['categorie','📊 Per categoria'],['rate','💳 Rate in corso'],['grafico','📈 Entrate e uscite (grafico)'],['prossimi','🔮 Prossimi 6 mesi']];
+const HOME_SECS = [['appay','💳 Riquadro «Hai pagato con Apple Pay?» (in cima)'],['extra','🛍️ Spese extra del mese'],['carta','💳 Per carta'],['addebiti','📅 Addebiti del mese'],['categorie','📊 Per categoria'],['rate','💳 Rate in corso'],['grafico','📈 Entrate e uscite (grafico)'],['prossimi','🔮 Prossimi 6 mesi']];
 const DIAL_ALL = [['scan','📷 Scansiona scontrino'],['new','📥 Aggiungi altro'],['privacy','🙈 Nascondi gli importi'],['calc','🧮 Calcolatrice'],['ai','🤖 Spiccio, l\'assistente']];
 const PROF_EMOJI = ['😎','🙂','👩','👨','👵','👴','👧','👦','🧑','💼','🏠','🐶'];
 const CAT_EMO = ['🍔','☕','🛒','💡','🔥','💧','🏠','📱','🚗','⛽','🚌','📺','💻','🎮','👕','🏋️','💊','🛡️','💳','🎁','✈️','🐶','👶','🎓','💇','🍺','🚬','📦'];
