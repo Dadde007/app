@@ -1269,6 +1269,8 @@ document.addEventListener('click', e => {
     case 'quick-new': quickForm(); break;
     case 'paste-pay': pastePay(); break;
     case 'ap-quick': case 'ap-edit': case 'ap-undo': apAction(D.act); break;
+    case 'tr-open': trOpen(); break;
+    case 'tr-go': trGo(); break;
     case 'scan': receiptScan(); break;
     case 'q-now': { const t = $('#q-time'); if(t){ t.value = nowHM(); t.classList.remove('flash'); void t.offsetWidth; t.classList.add('flash'); } break; }
     case 'quick-save': {
