@@ -173,6 +173,10 @@ canvas#fx{position:fixed;inset:0;pointer-events:none;z-index:89}
 .ai-banner.warn{background:linear-gradient(var(--card),var(--card)) padding-box,linear-gradient(110deg,#ffc94d,#ff9f43,#ffc94d,#ff9f43) border-box;background-size:100% 100%,300% 100%}
 .ai-banner.bad{background:linear-gradient(var(--card),var(--card)) padding-box,linear-gradient(110deg,#ff5c7a,#ff9f43,#ff5c7a,#ff9f43) border-box;background-size:100% 100%,300% 100%}
 .ai-banner:active{transform:scale(.98)}
+.ap-banner{display:flex;align-items:center;gap:11px;width:100%;text-align:left;margin-bottom:10px;padding:9px 14px;border-radius:16px;background:var(--card);border:1px solid var(--line);color:var(--txt)}
+.ap-banner .ap-e{font-size:21px;line-height:1}
+.ap-banner .grow{display:flex;flex-direction:column;gap:1px}
+.ap-banner:active{transform:scale(.98)}
 @keyframes bord{to{background-position:0 0,-300% 0}}
 .modal.chat{height:88vh;height:88dvh;display:flex;flex-direction:column;padding:0;overflow:hidden}
 .ai-head{display:flex;align-items:center;gap:12px;padding:16px 16px 12px;border-bottom:1px solid var(--line)}
