@@ -2,6 +2,8 @@
 // OGNI nuova versione dell'app: aggiungi qui in cima un elemento con v più alto (senza, la finestra «Resto si è aggiornato» non compare)
 // e aggiorna anche il tutorial (TOUR_T qui sotto): vale sia per il tutorial scelto in ⚙️ sia per il giro proposto al primo avvio
 const NEWS = [
+  { v: 50, items: [
+    ['🤖', 'Aggiorni il saldo? Le spese di oggi restano', 'Se oggi avevi già speso qualcosa (es. 100 € per un gioco) e poi aggiornavi il saldo in <b>Conto → 🔄 Aggiorna</b>, Spiccio dimenticava quelle spese e ti diceva che potevi ancora spendere come se oggi non avessi speso niente. Ora le conta sempre: «Oggi puoi spendere» resta giusto anche dopo l\'aggiornamento.'] ]},
   { v: 49, items: [
     ['🎆', 'Dal 27 dicembre stile «Anno nuovo»', 'Gli stili delle feste ora cambiano da soli: <b>l\'8 dicembre</b> metto «🎄 Natale» e <b>il 27 dicembre</b> «🎆 Anno nuovo» (anche se l\'app è aperta a mezzanotte). Te lo dico con un messaggio. Puoi sempre scegliere un altro stile in ⚙️ → «🎨 Aspetto»: lo cambio da solo una volta sola, poi resta quello che scegli tu. Gli stili delle feste ci sono solo dall\'8 dicembre al 6 gennaio; il 7 gennaio torna lo stile che avevi prima.'] ]},
   { v: 48, items: [
@@ -239,7 +241,7 @@ const TOUR_T = [
     { tab: 'conto', big: '🔁', t: 'Trasferire soldi', x: 'Con «🔁 Trasferisci soldi tra conti» sposti soldi da un conto o una carta all\'altro, per esempio dalla banca a Hype. Puoi farlo una volta o ogni mese in un giorno preciso: il totale dei tuoi soldi non cambia.' },
     { tab: 'conto', sel: '#t-conto', t: 'Tutti i tuoi soldi', x: 'In alto vedi il totale di banca, contanti e altri conti. Se prelevi al bancomat tocca 🏧: scegli da quale conto e sposto i soldi nei contanti.' },
     { tab: 'conto', big: '🎁', t: 'Soldi in più', x: 'Regali, rimborsi, cose vendute: tocca ＋ → «Aggiungi altro» → «🎁 Soldi in più» e scegli dove sono finiti (banca, un altro conto o contanti). Li aggiungo lì.' },
-    { tab: 'conto', big: '🔄', t: 'Aggiorna ogni tanto', x: 'Sono stime che partono dal saldo che scrivi tu. Ogni tanto guarda l\'app della banca e tocca «🔄 Aggiorna». Le spese con una data prima dell\'aggiornamento le considero già comprese.' },
+    { tab: 'conto', big: '🔄', t: 'Aggiorna ogni tanto', x: 'Sono stime che partono dal saldo che scrivi tu. Ogni tanto guarda l\'app della banca e tocca «🔄 Aggiorna». Le spese con una data prima dell\'aggiornamento le considero già comprese. Quelle di oggi però Spiccio le conta lo stesso in «Oggi puoi spendere», anche se le hai fatte prima di aggiornare.' },
     { tab: 'conto', big: '🏧', t: 'Prelievo e deposito', x: 'Con «Prelievo bancomat» sposti soldi da un conto ai contanti; con «Deposito bancomat» dai contanti al conto che scegli.' }]},
   { id: 'split', e: '👥', t: 'Dividere una spesa', d: 'Pizza in gruppo: chi ti deve i soldi', steps: [
     { dial: 1, sel: '#dial [data-act="split-new"]', t: 'Spesa di gruppo', x: 'Hai pagato tu per tutti? Scegli «Spesa di gruppo» (oppure tocca «👥 Dividi con altri» nella spesa veloce). Scrivi il totale e quanti siete: le quote le calcolo io.' },
