@@ -395,7 +395,7 @@ function vHome(){
     <div style="text-align:center"><div class="mut xs">RIEPILOGO${M === cur ? ' · ' + WDL[new Date().getDay()].toUpperCase() + (isBday() ? ' · 🎂' : '') + (typeof isNewYearDay === 'function' && isNewYearDay() ? ' · 🎆' : '') : ''}</div><h3 style="font-size:18px">${M === cur ? new Date().getDate() + ' ' : ''}${mLabel(M)}</h3>${M === cur && typeof festChip === 'function' ? festChip() : ''}</div>
     <button aria-label="Mese dopo" class="btn sm" data-act="m-next">›</button>
   </div>
-  ${M === cur ? (typeof yrHomeCard === 'function' ? yrHomeCard() : '') + (UI.dial.ai ? aiBanner() : '') + debtsHome() + upcomingCard() : ''}
+  ${M === cur ? (typeof yrHomeCard === 'function' ? yrHomeCard() : '') + apBanner() + (UI.dial.ai ? aiBanner() : '') + debtsHome() + upcomingCard() : ''}
   ${moneyCard(M)}
   <div class="card hero">
     <div class="mut sm">${M === cur ? 'Questo mese spendi' : 'In questo mese spendi'} ${ib('spendi', M)}</div>
@@ -709,6 +709,34 @@ async function pastePay(){
   if(!p){ toast('Negli appunti non c\'è un pagamento da incollare'); return; }
   if(p.neg){ toast(`⚠️ Negli appunti c'è un importo <b>negativo</b> (−${esc(p.amount)} €): sembra un rimborso, non una spesa. Se ti hanno ridato dei soldi segnali in ＋ → Aggiungi altro → Soldi in più.`, 6500); return; }
   quickForm(p); toast('📋 Pagamento incollato: controlla e premi Salva');
+}
+// 💳 riquadro in cima al Riepilogo: tocchi, l'iPhone chiede «Incolla» e la spesa Apple Pay è già salvata (con «Modifica» e «Annulla»)
+const apBanner = () => UI.homeHidden.includes('appay') ? '' : `<button class="ap-banner" data-act="ap-quick"><span class="ap-e">💳</span><span class="grow"><b class="sm">Hai pagato con Apple Pay?</b><span class="xs mut">Tocca per aggiungerlo</span></span><span class="mut" style="font-size:22px">›</span></button>`;
+let AP_NEW = null;
+async function apQuick(){
+  let txt = '';
+  try{ txt = await navigator.clipboard.readText(); }catch(e){ toast('Non riesco a leggere gli appunti: tocca "Incolla" quando l\'iPhone te lo chiede'); return; }
+  const p = parsePay(txt);
+  if(!p){ toast('📋 Negli appunti non c\'è un pagamento Apple Pay. Quando paghi col telefono il Comando Rapido lo copia da solo: poi torna qui e tocca il riquadro.', 4500); return; }
+  if(p.neg){ toast(`⚠️ Negli appunti c'è un importo <b>negativo</b> (−${esc(p.amount)} €): sembra un rimborso, non una spesa. Se ti hanno ridato dei soldi segnali in ＋ → Aggiungi altro → Soldi in più.`, 6500); return; }
+  const amount = num(p.amount), key = txt.trim(), nm = p.name.trim().toLowerCase();
+  const dup = UI.apLast === key || S.items.some(it => isExtra(it) && it.active !== false && it.date === p.date && p.time && it.time === p.time && Math.abs(num(it.amount) - amount) < .005 && String(it.name).trim().toLowerCase() === nm);
+  if(dup){ toast(`✋ L'hai già aggiunta: «${esc(p.name)}» ${eur(amount)}${p.time ? ' alle ' + p.time : ''}. Se vuoi segnarla di nuovo usa ＋ → Spesa veloce.`, 4500); return; }
+  const snap = typeof accSnap === 'function' && moneyTracked() ? accSnap() : null;
+  const it = { id: uid(), name: p.name, amount, freq: 'una', cat: p.cat, cardId: p.cardId, day: Number(p.date.slice(8, 10)), start: p.date.slice(0, 7), date: p.date, time: p.time || '', place: '', months: 1, end: '', notes: '📋 Da Apple Pay', active: true };
+  S.items.push(it); AP_NEW = it.id; UI.apLast = key; saveUI(); save();
+  viewMonth = p.date.slice(0, 7); ANIM = 'u'; render(); typeof sfx === 'function' && sfx('ok');
+  const c = S.cards.find(x => x.id === it.cardId);
+  toast(`✅ Salvata: <b>${eur(amount)}</b> · ${esc(p.name)}${c ? `<div class="xs" style="font-weight:600;opacity:.8;margin-top:3px">💳 ${esc(c.name)}${p.time ? ' · ore ' + p.time : ''}</div>` : ''}<div style="margin-top:8px"><button class="undo" style="margin-left:0" data-act="ap-edit">✏️ Modifica</button><button class="undo" data-act="ap-undo">↩️ Annulla</button></div>`, 6000);
+  if(snap) setTimeout(() => moneyWarn(snap, 'spesa'), 1900);
+}
+function apAction(act){
+  if(act === 'ap-quick'){ apQuick(); return true; }
+  if(act !== 'ap-edit' && act !== 'ap-undo') return false;
+  document.querySelectorAll('.toast').forEach(x => x.remove());
+  const i = S.items.findIndex(x => x.id === AP_NEW); if(i < 0) return true;
+  if(act === 'ap-edit'){ itemForm(AP_NEW); return true; }
+  S.items.splice(i, 1); AP_NEW = null; delete UI.apLast; saveUI(); save(); render(); typeof sfx === 'function' && sfx('undo'); toast('↩️ Tolta: non l\'ho salvata', 1800); return true;
 }
 function incomeForm(M){
   const ps = M && S.payslips ? S.payslips[M] : null;
@@ -1240,6 +1268,7 @@ document.addEventListener('click', e => {
     case 'fixed-new': itemForm(); setTimeout(() => $('#f-name') && $('#f-name').focus(), 250); break;
     case 'quick-new': quickForm(); break;
     case 'paste-pay': pastePay(); break;
+    case 'ap-quick': case 'ap-edit': case 'ap-undo': apAction(D.act); break;
     case 'scan': receiptScan(); break;
     case 'q-now': { const t = $('#q-time'); if(t){ t.value = nowHM(); t.classList.remove('flash'); void t.offsetWidth; t.classList.add('flash'); } break; }
     case 'quick-save': {
