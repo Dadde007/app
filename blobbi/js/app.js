@@ -20,7 +20,7 @@ const W = 360, N = 28, GRAV = 1500, STEP = 1 / 120;
 const COS = [...Array(N)].map((_, i) => Math.cos(i / N * 6.28319)), SIN = [...Array(N)].map((_, i) => Math.sin(i / N * 6.28319));
 let H = 580, scale = 1, limit = -485;
 let blobs = [], drops = [], rings = [], texts = [];
-let S = { mode: 'relax', score: 0, best: { relax: 0, sfida: 0 }, seen: 0, pinch: 2, shake: 2, sound: false, drops: 0, cur: 0, next: 1 };
+let S = { mode: 'relax', score: 0, best: { relax: 0, sfida: 0 }, seen: 0, pinch: 2, shake: 2, drops: 0, cur: 0, next: 1 };
 let aim = W / 2, holding = false, cool = 0, clock = 0, lastPlay = 0, combo = 0, comboT = 0, shakeT = 0, quake = 0, pinching = false, over = false, paused = false;
 
 const KEY = 'blobbi-v1';
@@ -40,18 +40,7 @@ function make(x, y, k, from) {
 }
 const pick = () => { const q = Math.random(); return q < .32 ? 0 : q < .6 ? 1 : q < .82 ? 2 : q < .95 ? 3 : 4; };
 
-// ---------- Suoni (spenti all'inizio: così non disturbano la serie) ----------
-let ac;
-function plop(k, up = 1) {
-  if (!S.sound) return;
-  try {
-    ac ||= new (window.AudioContext || window.webkitAudioContext)(); ac.resume();
-    const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime, f = 620 * Math.pow(.84, k) * up;
-    o.frequency.setValueAtTime(f * .6, t); o.frequency.exponentialRampToValueAtTime(f * 1.5, t + .09);
-    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.2, t + .015); g.gain.exponentialRampToValueAtTime(.0001, t + .24);
-    o.connect(g).connect(ac.destination); o.start(t); o.stop(t + .26);
-  } catch {}
-}
+const plop = (k, up = 1) => Suoni.plop(k, up);
 const buzz = ms => { try { navigator.vibrate?.(ms); } catch {} };
 
 // ---------- Fisica ----------
@@ -141,9 +130,9 @@ stage.addEventListener('pointerdown', e => {
 stage.addEventListener('pointermove', e => { if (holding || e.pointerType === 'mouse') aim = clampAim(pos(e)[0]); });
 stage.addEventListener('pointerup', () => { if (holding) { holding = false; drop(); } });
 stage.addEventListener('pointercancel', () => holding = false);
-for (const t of ['touchmove', 'gesturestart']) document.addEventListener(t, e => { if (!e.target.closest?.('.sheet')) e.preventDefault(); }, { passive: false });
+for (const t of ['touchmove', 'gesturestart']) document.addEventListener(t, e => { if (!e.target.closest?.('.sheet,#home')) e.preventDefault(); }, { passive: false });
 addEventListener('keydown', e => {
-  if (paused || over || e.target.closest('button')) return;
+  if (paused || over || away || e.target.closest('button')) return;
   if (e.key === 'ArrowLeft') aim = clampAim(aim - 14); else if (e.key === 'ArrowRight') aim = clampAim(aim + 14);
   else if (e.key === ' ' || e.key === 'ArrowDown') { e.preventDefault(); drop(); } else return;
   lastPlay = clock;
@@ -173,7 +162,7 @@ function hud() {
 function menu(open) {
   paused = open; $('menu').hidden = !open; setPinch(false); if (!open) return;
   document.querySelectorAll('[data-mode]').forEach(b => { b.classList.toggle('on', b.dataset.mode === S.mode); b.setAttribute('aria-pressed', b.dataset.mode === S.mode); });
-  $('sound').lastElementChild.textContent = S.sound ? 'Accesi' : 'Spenti'; $('sound').setAttribute('aria-pressed', S.sound);
+  $('sound').lastElementChild.textContent = Suoni.on ? 'Accesi' : 'Spenti'; $('sound').setAttribute('aria-pressed', Suoni.on);
   const f = $('family'), w = f.clientWidth, d = Math.min(3, devicePixelRatio || 1); f.width = w * d; f.height = 150 * d;
   const c = f.getContext('2d'); c.scale(d, d); c.textAlign = 'center'; c.font = '13px "Lilita One",sans-serif';
   KINDS.forEach((k, i) => {
@@ -187,7 +176,7 @@ function reset() { blobs = []; born = []; drops = []; texts = []; S.score = 0; S
 $('menuBtn').onclick = () => menu(true); $('close').onclick = () => menu(false);
 $('menu').onclick = e => { if (e.target === $('menu')) menu(false); };
 document.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => { if (S.mode !== b.dataset.mode) { S.mode = b.dataset.mode; reset(); } menu(true); });
-$('sound').onclick = () => { S.sound = !S.sound; plop(2); menu(true); save(); };
+$('sound').onclick = () => { Suoni.on = !Suoni.on; plop(2); menu(true); };
 $('restart').onclick = () => { reset(); menu(false); };
 $('again').onclick = reset;
 $('toRelax').onclick = () => { S.mode = 'relax'; S.best.relax = Math.max(S.best.relax, S.score); over = false; $('over').hidden = true; room(); hud(); save(); };
@@ -284,10 +273,11 @@ function render(dt) {
 const cache = []; const make2 = k => { const b = cache[k] ||= make(0, 0, k); b.blink = clock; return b; };
 
 // ---------- Ciclo ----------
-let last = 0, acc = 0, skip = 0;
+let last = 0, acc = 0, skip = 0, away = false;
+addEventListener('vista', e => { away = e.detail !== 'blobbi'; if (away) { holding = false; setPinch(false); save(); } lastPlay = clock; });
 function frame(now) {
   requestAnimationFrame(frame);
-  if (paused) { last = now; return; }
+  if (paused || away) { last = now; return; }
   if (clock - lastPlay > 16 && clock - lastWake > 6 && (skip = (skip + 1) % 4)) return; // blobbi addormentati: meno batteria
   const dt = Math.min(.05, (now - last) / 1000 || 0); last = now; tick(dt); render(dt);
 }
@@ -295,7 +285,7 @@ function tick(dt) {
   clock += dt; cool -= dt; comboT -= dt; quake = Math.max(0, quake - dt * 1.6);
   if (shakeT > 0) { shakeT -= dt; for (const b of blobs) { b.vx += (Math.sin(clock * 34) * 2600 + (Math.random() - .5) * 3500) * dt; b.vy -= Math.random() * 3300 * dt; } }
   acc += dt; while (acc >= STEP) { if (!over) step(); acc -= STEP; }
-  for (const b of blobs) { shape(b, dt / 2); shape(b, dt / 2); b.happy -= dt; b.blink += dt; b.high = b.hit && b.y - b.r < limit && shakeT <= 0 ? b.high + dt : 0; }
+  for (const b of blobs) { shape(b, dt / 2); shape(b, dt / 2); if (b.hit && !b.landed) { b.landed = true; if (b.happy <= 0 && clock > 1) Suoni.tap(b.k); } b.happy -= dt; b.blink += dt; b.high = b.hit && b.y - b.r < limit && shakeT <= 0 ? b.high + dt : 0; }
   if (!over && blobs.some(b => b.high > 1.6)) { if (S.mode === 'relax') { room(); save(); } else gameOver(); }
   for (const p of drops) { p.vy += 700 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.a -= dt * 1.5; if (p.y > -2) { p.y = -2; p.vx *= .8; p.vy = 0; } }
   for (const r of rings) { r.r += 130 * dt; r.a -= dt * 2.6; } for (const t of texts) { t.y -= 36 * dt; t.a -= dt; }

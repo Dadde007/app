@@ -7,7 +7,7 @@ Il sito è pubblicato con GitHub Pages a partire da questo repository (`Dadde007
 |-----|----------|---------|
 | **Resto** | `spese/` | Spese, abbonamenti, rate, carte e risparmi, con l'assistente Spiccio |
 | **GymFire** | `gymfire/` | Allenamenti, serie di giorni, sfide, note sugli esercizi, calorie |
-| **Blobbi** | `blobbi/` | Gioco antistress: gelatine che si fondono in un barattolo |
+| **Blobbi** | `blobbi/` | Mini home con 12 giochini antistress e suoni ASMR (barattolo, pluriball, sabbia, slime, vetro...) |
 
 > La cartella di Resto si chiama ancora `spese/` di proposito: è il link che chi usa l'app
 > ha già salvato sull'iPhone. Se la rinomini, quel link smette di funzionare.
